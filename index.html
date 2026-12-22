@@ -1664,13 +1664,13 @@ function render(){
    return `<details id="memberRow-${uid}" style="border-bottom:1px solid #e5e7eb;padding:8px 0"><summary style="cursor:pointer;font-weight:700">${esc(m.name||m.email||uid)} ${!isAdm&&!Object.values(m.perms||{}).some(Boolean)?'<span class="badge amber">승인 대기</span>':roleBadge?'<span class="badge amber">'+esc(roleBadge)+'</span>':''} <small>${esc(m.email||'')} · ${esc(m.deptId?deptName(m.deptId):'전체 부서')}</small></summary><div class="row" style="align-items:flex-start"><span><b>${esc(m.name||m.email||uid)}</b> ${(uid===ownerUid||(S.data.meta.owners&&S.data.meta.owners[uid]))?'<small>[최고 관리자]</small>':isAdm?'<small>[관리자]</small>':roleBadge?'<span class="badge amber">'+esc(roleBadge)+(m.className?' · '+esc(m.className):'')+'</span>':''}<br><small>${esc(m.email||'')} · ${esc(m.deptId?deptName(m.deptId):'전체 부서')}</small>${officerHtml}${isAdm?(uid===ownerUid?'':'<br><label style="margin-right:8px;font-size:14px"><input type="checkbox" style="width:auto" '+(p.privatePrayer?'checked':'')+' onchange="setPerm(\''+uid+'\',\'privatePrayer\',this.checked)"> 비공개 기도(사역자)</label>'):'<br>'+permLabels.map(([k,lb])=>`<label style="margin-right:8px;font-size:14px"><input type="checkbox" class="permbox-${uid}" data-key="${k}" style="width:auto" ${p[k]?'checked':''} onchange="setPerm('${uid}','${k}',this.checked)"> ${lb}</label>`).join('')}<br><details id="memberProf-${uid}" style="margin:8px 0;padding:10px;background:#f8fafc;border-radius:10px"><summary style="cursor:pointer;font-weight:700">개인정보 수정 (눌러서 펼치기)</summary>
     <label>이름<input id="mpName-${uid}" value="${esc(_mp('name'))}"></label>
     <label>전화번호<input id="mpPhone-${uid}" type="tel" value="${esc(_mp('phone'))}"></label>
-    <label>직분<select id="mpPosition-${uid}">${POSITIONS.map(x=>'<option '+(x===_mp('position')?'selected':'')+'>'+x+'</option>').join('')}</select></label>
+    <label>직분<select id="mpPosition-${uid}"><option value="" ${_mp('position')?'':'selected'}>선택</option>${POSITIONS.map(x=>'<option '+(x===_mp('position')?'selected':'')+'>'+x+'</option>').join('')}</select></label>
     <label>생년월일<input id="mpBirth-${uid}" type="date" value="${esc(_mp('birth'))}"></label>
     <label>주소<input id="mpAddress-${uid}" value="${esc(_mp('address'))}"></label>
     <label>메모<textarea id="mpMemo-${uid}" rows="2">${esc(_mp('memo'))}</textarea></label>
     <button class="sub" style="padding:8px 12px" onclick="saveMemberProfile('${uid}')">이 가입자 정보 저장</button></details><br>${btns}</span></div></details>`;
   }).join('');
-  const _keep={};document.querySelectorAll('#memberAdmin input[id],#memberAdmin textarea[id],#memberAdmin select[id]').forEach(el=>{_keep[el.id]=el.type==='checkbox'?el.checked:el.value});
+  const _keep={};document.querySelectorAll('#memberAdmin input[id],#memberAdmin textarea[id],#memberAdmin select[id]').forEach(el=>{if(el.type==='checkbox'){if(el.checked!==el.defaultChecked)_keep[el.id]=el.checked}else if(el.tagName==='SELECT'){const d=[...el.options].find(o=>o.defaultSelected);if(!d||el.value!==d.value)_keep[el.id]=el.value}else if(el.value!==el.defaultValue)_keep[el.id]=el.value});
   const _open=[...document.querySelectorAll('#memberAdmin details[open][id]')].map(el=>el.id);
   $('memberAdmin').innerHTML='<h3 style="margin:14px 0 4px">가입자 권한 관리</h3><small>최고 관리자: '+esc(ownerNames)+' · 관리자: '+adminNames+'</small>'+(rows||'<br><small>아직 가입한 담당자가 없습니다.</small>')+'<small>임원으로 지정하면 역할에 맞는 권한이 한 번에 적용됩니다. 그 뒤 체크박스로 사람마다 더 조정할 수 있습니다. 관리자 지정은 관리자가, 관리자 해제·최고 관리자 넘기기·최고 관리자 함께 지정은 최고 관리자만 할 수 있습니다. 담임목사님처럼 함께 최고 관리자로 지정하면 두 분 다 최고 관리자로 쓸 수 있습니다.</small>';
   Object.entries(_keep).forEach(([id,val])=>{const el=document.getElementById(id);if(el){if(el.type==='checkbox')el.checked=!!val;else el.value=val}});
@@ -2240,12 +2240,12 @@ function render(){
  if(S.tab==='settings'){
   const _me=S.data.authMembers[S.user.uid]||{};
   let _myRec={};
-  for(const _d of Object.values(S.data.deptData||{})){const _ms=_d.members||{};if(_me.memberId&&_ms[_me.memberId]){_myRec=_ms[_me.memberId];break}const _f=Object.values(_ms).find(o=>o&&o.name&&o.name===(_me.name||(S.user&&S.user.name)));if(_f){_myRec=_f;break}}
-  const _pv=k=>_me[k]||_myRec[k]||'';
+  for(const _d of Object.values(S.data.deptData||{})){const _ms=_d.members||{};if(_me.memberId&&_ms[_me.memberId]){_myRec=_ms[_me.memberId];break}const _f=Object.values(_ms).find(o=>o&&((o.email&&o.email===_me.email)||(o.name&&(o.name===_me.name||o.name===_me.className||o.name===(S.user&&S.user.name)))));if(_f){_myRec=_f;break}}
+  const _pv=k=>{const v=_me[k]||_myRec[k]||'';if(k==='name'&&String(v).includes('@'))return _myRec.name||_me.className||v;return v};
   v.innerHTML=`<div class="card"><h3>내 계정</h3>
   <label>이름<input id="myName" value="${esc(_pv('name')||(S.user?S.user.name:''))}"></label>
   <label>전화번호<input id="myPhone" type="tel" value="${esc(_pv('phone'))}"></label>
-  <label>직분<select id="myPosition">${POSITIONS.map(x=>'<option '+(x===_pv('position')?'selected':'')+'>'+x+'</option>').join('')}</select></label>
+  <label>직분<select id="myPosition"><option value="" ${_pv('position')?'':'selected'}>선택</option>${POSITIONS.map(x=>'<option '+(x===_pv('position')?'selected':'')+'>'+x+'</option>').join('')}</select></label>
   <label>생년월일<input id="myBirth" type="date" value="${esc(_pv('birth'))}"></label>
   <label>주소<input id="myAddress" value="${esc(_pv('address'))}"></label>
   <label>메모<textarea id="myMemo" rows="2">${esc(_pv('memo'))}</textarea></label>
