@@ -1491,10 +1491,10 @@ function monthStats(m){
  teachers.forEach(x=>{const g=classNameOf(x[1])||'(반 없음)';if(!classAtt[g])classAtt[g]={kids:0,teachers:0,total:0,avg:0,rate:0};classAtt[g].teachers++});
  sessions.forEach(r=>Object.keys(r.ids).forEach(id=>{const mem=D().members[id];if(!mem)return;const g=classNameOf(mem)||'(반 없음)';if(!classAtt[g])return;if(isChildMember(mem))classAtt[g].total++;if(isTeacherMember(mem))classAtt[g].teacherTotal=(classAtt[g].teacherTotal||0)+1}));
  Object.values(classAtt).forEach(v=>{v.avg=sessions.length?v.total/sessions.length:0;v.rate=v.kids&&sessions.length?v.avg/v.kids*100:0;v.teacherAvg=sessions.length?(v.teacherTotal||0)/sessions.length:0;v.teacherRate=v.teachers&&sessions.length?v.teacherAvg/v.teachers*100:0});
- const income=sumMonth('offerings',m),expense=sumMonth('expenses',m);
+ const income=sumMonth('offerings',m),expense=sumMonth('expenses',m)-sumExpenseCat('사례비',m);
  const incomeTypes={};INCOME_TYPES.forEach(t=>incomeTypes[t]=sumIncomeType(t,m));
  const offeringTypes={};OFFERING_TYPES.forEach(t=>offeringTypes[t]=sumOfferingType(t,m));
- const expenseCats={};EXPENSE_CATS.forEach(c=>expenseCats[c]=sumExpenseCat(c,m));
+ const expenseCats={};EXPENSE_CATS.filter(c=>c!=='사례비').forEach(c=>expenseCats[c]=sumExpenseCat(c,m));
  const talentRows=Object.values(D().talentLedger||{}).filter(o=>(o.date||'').startsWith(m));
  const talentPlus=talentRows.filter(o=>Number(o.amount)>0).reduce((a,o)=>a+Number(o.amount),0);
  const talentMinus=Math.abs(talentRows.filter(o=>Number(o.amount)<0).reduce((a,o)=>a+Number(o.amount),0));
@@ -1532,7 +1532,7 @@ function monthlyReportText(m){
   lines.push('지출 '+won(prev.expense)+' → '+won(cur.expense)+' ('+deltaText(cur.expense,prev.expense,'원')+')');
   lines.push('차액 '+won(prev.diff)+' → '+won(cur.diff)+' ('+deltaText(cur.diff,prev.diff,'원')+')');
   lines.push('수입 구분: '+INCOME_TYPES.map(t=>t+' '+won(cur.incomeTypes[t])).join(', '));
-  lines.push('지출 분류: '+EXPENSE_CATS.filter(c=>cur.expenseCats[c]).map(c=>c+' '+won(cur.expenseCats[c])).join(', '));
+  lines.push('지출 분류: '+EXPENSE_CATS.filter(c=>c!=='사례비'&&cur.expenseCats[c]).map(c=>c+' '+won(cur.expenseCats[c])).join(', '));
  }
  if(can('attendance')){
   lines.push('');
@@ -1717,11 +1717,11 @@ function render(){
   if(can('members')||can('financeView')||can('attendance'))menu.push(['🗂️','월례회 자료',"go('monthly')"]);
   if(can('export'))menu.push(['📗','Excel공유',"go('excel')"]);
   if(can('members'))menu.push(['➕','교인등록',"go('members')"],['📥','엑셀가져오기',"go('import')"],['🌱','새신자',"S.memberFilter='새신자';go('members')"],['👨‍👩‍👧','모임·구역',"go('groups')"]);
-  if(talentEnabled()&&can('members'))menu.push(['🧒','아이들 한눈에',"S.kidId='';go('kids')"]);
+  if(talentEnabled()&&can('members'))menu.push(['🧒','아이들',"S.kidId='';go('kids')"]);
   if(talentEnabled()&&can('talent'))menu.push(['🪙','달란트통장',"go('talent')"]);
   if(isAdmin())menu.push(['⛪','전교인',"go('allmembers')"]);
-  if(bandUrlForDept(S.deptId))menu.push(['🟢','네이버밴드',"window.open(decodeURIComponent('"+encodeURIComponent(bandUrlForDept(S.deptId))+"'),'_blank','noopener')"]);menu.push(['📌','게시판·공지',"go('board')"],['💬','질문하기',"go('ask')"]);
-  const menuOrder={'네이버밴드':-1,'아이들 한눈에':0,'출석체크':1,'달란트통장':2,'심방기록':3,'수입입력':4,'재정 보기':4,'지출입력':5,'교인관리':6,'리포트':7,'월례회 자료':8,'기도제목':9,'질문하기':10,'교인등록':11,'엑셀가져오기':12,'새신자':13,'모임·구역':14,'Excel공유':15,'전교인':16};
+  if(bandUrlForDept(S.deptId))menu.push(['🟢','네이버밴드',"window.open(decodeURIComponent('"+encodeURIComponent(bandUrlForDept(S.deptId))+"'),'_blank','noopener')"]);if(can('members'))menu.push(['📌','게시판·공지',"go('board')"],['💬','질문하기',"go('ask')"]);
+  const menuOrder={'네이버밴드':-1,'아이들':0,'출석체크':1,'달란트통장':2,'심방기록':3,'수입입력':4,'재정 보기':4,'지출입력':5,'교인관리':6,'리포트':7,'월례회 자료':8,'기도제목':9,'질문하기':10,'교인등록':11,'엑셀가져오기':12,'새신자':13,'모임·구역':14,'Excel공유':15,'전교인':16};
   menu.sort((a,b)=>(menuOrder[a[1]]??99)-(menuOrder[b[1]]??99));
   const dashUrl=S.deptId?dashboardUrlForDept(S.deptId):'';
   const acts=[];
@@ -1744,9 +1744,9 @@ function render(){
   const classHtml=homeClasses.length?`<div class="card"><h3>반별 바로가기</h3><small>반 아이콘을 누르면 그 반으로 바로 들어갑니다.</small><div class="menu" style="margin-top:10px">${homeClasses.map(g=>{const ck=mems.filter(x=>isChildMember(x[1])&&classNameOf(x[1])===g).length;const ct=mems.filter(x=>isTeacherMember(x[1])&&classNameOf(x[1])===g).length;return `<button onclick="openClass('${esc(g)}')"><i>${classIcon(g)}</i><b>${esc(g)}</b><br><small>아이 ${ck}명 · 교사 ${ct}명</small></button>`}).join('')}</div></div>`:'';
   const menuHtml=menu.length?`<div class="card"><h3>빠른 메뉴</h3><div class="menu">${menu.map(m=>`<button onclick="${m[2]}"><i>${m[0]}</i>${m[1]}</button>`).join('')}</div></div>`:'';
   v.innerHTML=`<div style="margin:4px 2px 8px"><small>지금 보는 부서</small> <b>${esc(deptName(S.deptId))}</b></div>`
-  +tickerHtml()+noticesHtml()+officerHtml
+  +(can('members')?tickerHtml()+noticesHtml()+officerHtml:'')
   +classHtml
-  +dashboardBannerHtml()+menuHtml+nextMonthPlanHtml(today().slice(0,7))
+  +(can('members')?dashboardBannerHtml():'')+menuHtml+(can('members')?nextMonthPlanHtml(today().slice(0,7)):'')
   +(stats.length?`<div class="grid">${stats.map(s2=>`<button class="stat" onclick="${s2[4]}"><span>${s2[0]}</span><b data-countup="${s2[1]}" data-format="${s2[2]}" data-count-key="${s2[5]}">${s2[2]==='won'?won(s2[1]):s2[1].toLocaleString()+(s2[2]==='myeong'?'명':'건')}</b>${s2[3]?'<small>'+s2[3]+'</small>':''}</button>`).join('')}</div>`:'<div class="card warn">관리자 승인 대기 중입니다. 관리자가 영역 권한을 켜 주면 자료가 보입니다.</div>')
   +miniGraph
   +((nextVisits.length||birthdays.length)?`<div class="card"><h3>챙길 것</h3>${nextVisits.map(x=>`<div class="row"><span>🏠 다음 심방 · <b>${esc(x[1].name)}</b></span><small>${esc(x[1].nextDate)}</small></div>`).join('')}${birthdays.slice(0,5).map(x=>`<div class="row"><span>🎂 ${esc(x[1].name)} <small>${esc((x[1].birth||'').slice(5))}</small></span>${x[1].phone?`<a href="tel:${esc(String(x[1].phone).replace(/[^0-9+]/g,''))}"><button class="sub" style="padding:6px 12px;font-size:13px">전화걸기</button></a>`:''}</div>`).join('')}</div>`:'')
@@ -1785,7 +1785,7 @@ function render(){
   const edKind=isTeacherMember(ed)?'교사':'아이';
   const classOptions=deptClassNames();
   S._visibleSelKeys=mems.map(x=>S.deptId+':'+x[0]);
-  v.innerHTML=`<div class="card"><h3>${S.edit&&S.edit.kind==='members'?'교인 수정':'교인 등록'}</h3>
+  v.innerHTML=`<div class="card"><details ${S.edit&&S.edit.kind==='members'?'open':''}><summary style="cursor:pointer;font-weight:700;font-size:18px">${S.edit&&S.edit.kind==='members'?'교인 수정':'교인 등록 (눌러서 펼치기)'}</summary>
   <div class="formgrid">
   <label>이름 *<input id="mName" value="${esc(ed.name||'')}" placeholder="이름"></label>
   <div><label>사진</label><div style="display:flex;gap:10px;align-items:center;margin:6px 0">${avatarHtml({name:ed.name,photo:S._photo!==undefined?S._photo:ed.photo},64)}<span><label class="badge" style="cursor:pointer;padding:10px 14px;font-size:14px">📷 사진 선택 (카메라·앨범)<input type="file" accept="image/*" style="display:none" onchange="onPhotoPick(this)"></label> ${(S._photo!==undefined?S._photo:ed.photo)?'<button type="button" class="del" onclick="removePhoto()">사진 삭제</button>':''}<br><small>사진은 작게 줄여 저장됩니다. 이 부서 사람들만 봅니다.</small></span></div></div>
@@ -1804,7 +1804,7 @@ function render(){
   </div>
   <button onclick="saveMember()">${S.edit&&S.edit.kind==='members'?'수정 저장':'교인 등록'}</button>
   ${S.edit&&S.edit.kind==='members'?'<button class="sub" onclick="cancelEdit()">취소</button>':''}
-  <button class="sub" onclick="go('import')">엑셀 가져오기</button></div>
+  <button class="sub" onclick="go('import')">엑셀 가져오기</button></details></div>
   <div class="card"><input id="memberSearch" placeholder="이름·전화·${classDept?'반':'구역'}·부서 검색" value="${esc(S.memberSearch)}" oninput="S.memberSearch=this.value;renderKeep('memberSearch')">
   <div class="chips">${['전체','활동','새신자','휴면','전출','이달생일'].map(f=>`<button class="${S.memberFilter===f?'on':''}" onclick="S.memberFilter='${f}';render()">${f}</button>`).join('')}</div>
   <small>${mems.length}명 표시 중</small>${bulkBarHtml()}
@@ -1978,7 +1978,7 @@ function render(){
   <h4>이번달 헌금 종류</h4>
   ${OFFERING_TYPES.map(t=>wonRow(t,prev.offeringTypes[t],cur.offeringTypes[t])).join('')}
   <h4>이번달 지출 분류</h4>
-  ${EXPENSE_CATS.map(c=>wonRow(c,prev.expenseCats[c],cur.expenseCats[c])).join('')}
+  ${EXPENSE_CATS.filter(c=>c!=='사례비').map(c=>wonRow(c,prev.expenseCats[c],cur.expenseCats[c])).join('')}
   ${!can('finance')?'<div class="warn">재정 보기 전용입니다. 입력·수정·삭제는 회계와 관리자만 합니다.</div>':''}
   </div>`:''}
   ${can('attendance')?`<div class="card"><h3>✅ 출석 보고</h3>
