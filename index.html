@@ -906,7 +906,7 @@ function saveIncome(){
 function saveExpense(){
  const amt=+$('eAmt').value;
  if(!amt||amt<=0){alert('금액을 입력해 주세요.');return}
- saveForm('expenses',{date:$('eDate').value||today(),category:window._eCat||'기타',amount:amt,payee:$('ePayee').value.trim(),name:$('ePayee').value.trim(),memo:$('eMemo').value});
+ saveForm('expenses',{date:$('eDate').value||today(),category:($('eCat')?$('eCat').value.trim():'')||'기타',amount:amt,payee:$('ePayee').value.trim(),name:$('ePayee').value.trim(),memo:$('eMemo').value});
 }
 function avatarHtml(o,size){
  size=size||44;
@@ -1856,7 +1856,7 @@ function render(){
    v.innerHTML=monthNav+`<div class="card"><h3>${m} 지출 분류별 합계</h3>
    ${EXPENSE_CATS.map(c=>`<div class="row"><span>${c}</span><span>${won(sumExpenseCat(c,m))}</span></div>`).join('')}</div>
    ${can('finance')?`<div class="card"><h3>${S.edit&&S.edit.kind==='expenses'?'지출 수정':'지출 입력'}</h3>
-   <label>분류</label><div class="chips" id="eCatChips">${EXPENSE_CATS.map(c=>`<button type="button" class="${curCat===c?'on':''}" onclick="setExpenseCat(this,'${c}')">${c}</button>`).join('')}</div>
+   <label>분류 (직접 입력)<input id="eCat" value="${esc(curCat==='기타'?'':curCat)}" placeholder="예: 간식, 교재, 행사" list="eCatList"><datalist id="eCatList">${EXPENSE_CATS.map(c=>`<option value="${c}">`).join('')}</datalist></label>
    <label>금액 *<input id="eAmt" type="number" value="${ed.amount||''}" placeholder="금액"></label>
    <div class="amtbtns">${[10000,30000,50000,100000,300000].map(n=>`<button type="button" class="sub" onclick="addAmtTo('eAmt',${n})">+${n/10000}만원</button>`).join('')}</div>
    <div class="formgrid"><label>날짜<input id="eDate" type="date" value="${esc(ed.date||today())}"></label>
