@@ -72,6 +72,7 @@ label{font-size:14px;color:#475569}
 @keyframes micPulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 #dc262655}50%{transform:scale(1.08);box-shadow:0 0 0 8px #dc262600}}
 @media print{header,nav,.headbtns{display:none!important}body{padding:0;background:#fff}main{max-width:none}.card{box-shadow:none;border:1px solid #ddd}button{display:none!important}}
 h3{margin:6px 0 8px}h4{margin:10px 0 6px}.row{padding:8px 0}
+.ticker{overflow:hidden;background:#1e3a5f;color:#fff;border-radius:10px;padding:8px 0;margin-bottom:10px;white-space:nowrap}.ticker span{display:inline-block;padding-left:100%;animation:tick 22s linear infinite}@keyframes tick{to{transform:translateX(-100%)}}
 </style></head><body>
 <header><div class="headbar"><div><b id="headChurch" style="cursor:pointer" onclick="go('home')">⛪ 교회 관리 시스템</b><small id="who"></small></div><div class="headbtns hide" id="headBtns"><input id="headSearch" type="search" name="church-member-search" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" placeholder="🔍 교인 검색" readonly onfocus="this.removeAttribute('readonly');if(this.value.includes('@'))this.value=''" style="width:130px;padding:9px 12px" onkeydown="if(event.key==='Enter')headMemberSearch()"><span id="headDepts" style="display:flex;gap:6px;flex-wrap:wrap"></span><button id="headAddMember" onclick="go('members')">+ 교인등록</button><button class="sub" onclick="go('settings')">설정</button></div></div></header>
 <main>
@@ -1604,6 +1605,7 @@ function downloadMonthlyDoc(){
  const blob=new Blob(['\ufeff'+html],{type:'application/msword;charset=utf-8'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='월례회자료-'+deptName(S.deptId)+'-'+m+'.doc';a.click();
 }
+function tickerHtml(){const items=[];try{list('notices').slice(-5).forEach(x=>items.push('📢 '+(x[1].title||'공지')));list('board').slice(-5).forEach(x=>items.push('📌 새 글: '+(x[1].title||'')));list('members').slice(-5).forEach(x=>items.push('🌱 새 등록: '+(x[1].name||'')))}catch(e){}if(!items.length)return '';return '<div class="ticker"><span>'+esc(items.join('   ·   '))+'</span></div>'}
 function noticesHtml(){
  const items=list('notices').sort((a,b)=>String(b[1].date||'').localeCompare(String(a[1].date||'')));
  const _now=new Date(today()+'T00:00:00');const _from=new Date(_now-6*864e5).toISOString().slice(0,10);const _to=new Date(_now.getTime()+7*864e5).toISOString().slice(0,10);const recent=items.filter(x=>(x[1].date||'')>=_from&&(x[1].date||'')<=_to).slice(0,3);
@@ -1742,7 +1744,7 @@ function render(){
   const classHtml=homeClasses.length?`<div class="card"><h3>반별 바로가기</h3><small>반 아이콘을 누르면 그 반으로 바로 들어갑니다.</small><div class="menu" style="margin-top:10px">${homeClasses.map(g=>{const ck=mems.filter(x=>isChildMember(x[1])&&classNameOf(x[1])===g).length;const ct=mems.filter(x=>isTeacherMember(x[1])&&classNameOf(x[1])===g).length;return `<button onclick="openClass('${esc(g)}')"><i>${classIcon(g)}</i><b>${esc(g)}</b><br><small>아이 ${ck}명 · 교사 ${ct}명</small></button>`}).join('')}</div></div>`:'';
   const menuHtml=menu.length?`<div class="card"><h3>빠른 메뉴</h3><div class="menu">${menu.map(m=>`<button onclick="${m[2]}"><i>${m[0]}</i>${m[1]}</button>`).join('')}</div></div>`:'';
   v.innerHTML=`<div style="margin:4px 2px 8px"><small>지금 보는 부서</small> <b>${esc(deptName(S.deptId))}</b></div>`
-  +noticesHtml()+officerHtml
+  +tickerHtml()+noticesHtml()+officerHtml
   +classHtml
   +dashboardBannerHtml()+menuHtml+nextMonthPlanHtml(today().slice(0,7))
   +(stats.length?`<div class="grid">${stats.map(s2=>`<button class="stat" onclick="${s2[4]}"><span>${s2[0]}</span><b data-countup="${s2[1]}" data-format="${s2[2]}" data-count-key="${s2[5]}">${s2[2]==='won'?won(s2[1]):s2[1].toLocaleString()+(s2[2]==='myeong'?'명':'건')}</b>${s2[3]?'<small>'+s2[3]+'</small>':''}</button>`).join('')}</div>`:'<div class="card warn">관리자 승인 대기 중입니다. 관리자가 영역 권한을 켜 주면 자료가 보입니다.</div>')
