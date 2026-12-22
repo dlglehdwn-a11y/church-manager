@@ -1456,7 +1456,7 @@ function nextMonthPlanHtml(m){
  const plan=nextMonthPlan(m);
  if(!plan)return '';
  const url=dashboardUrlForDept(S.deptId);
- return `<div class="card" style="border:2px solid #bfdbfe"><details><summary style="cursor:pointer;font-weight:700;font-size:18px">🗓️ 다음달 계획 · ${monthLabel(plan.month)} (눌러서 펼치기)</summary><small>${esc(plan.unit)} · 행사를 누르면 내용이 열립니다</small><div class="menu" style="margin-top:10px">${plan.items.map((x,i)=>`<button onclick="openPlan('${plan.month}',decodeURIComponent('${encodeURIComponent(x)}'))"><i>${['📌','🎂','🙏','📖','🤝','🏆'][i%6]}</i>${esc(x)}</button>`).join('')}</div></details></div>`;
+ return `<div class="card" style="border:2px solid #bfdbfe"><details><summary style="cursor:pointer;font-weight:700;font-size:18px">🗓️ 다음달 계획 · ${monthLabel(plan.month)} (눌러서 펼치기)</summary><small>${esc(plan.unit)} · 행사를 누르면 내용이 열립니다</small><div class="menu" style="margin-top:10px">${plan.items.map((x,i)=>`<button onclick="openPlan('${plan.month}',decodeURIComponent('${encodeURIComponent(x)}'))"><i>${['📌','🎂','🙏','📖','🤝','🏆'][i%6]}</i>${esc(x)}</button>`).join('')}<button onclick="openPlan('${plan.month}','교육내용')"><i>📚</i>교육내용</button></div></details></div>`;
 }
 function nextMonthPlanText(m){
  const plan=nextMonthPlan(m);
