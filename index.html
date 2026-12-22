@@ -1715,13 +1715,12 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
   const birthdays=mems.filter(x=>(x[1].birth||'').slice(5,7)===today().slice(5,7)).sort((a,b)=>(a[1].birth||'').slice(8).localeCompare((b[1].birth||'').slice(8)));
   const stats=[];
   if(can('members'))stats.push(['전체 교인',mems.length,'myeong','활동 '+active+'명',"go('members')",'home-members']);
-  if(can('financeView'))stats.push(['누적 잔액',bal,'won','수입-지출',"go('money')",'home-bal'],['이달 수입',sumMonth('offerings',thisMonth),'won','헌금·교회재정·찬조',"go('money',{finTab:'income'})",'home-in'],['이달 지출',sumMonth('expenses',thisMonth),'won','',"go('money',{finTab:'expense'})",'home-out']);
+  if(can('financeView'))stats.push(['누적 잔액',bal,'won','수입-지출',(S.isTeacher&&!S.officerRole?"go('monthly')":"go('money')"),'home-bal'],['이달 수입',sumMonth('offerings',thisMonth),'won','헌금·교회재정·찬조',(S.isTeacher&&!S.officerRole?"go('monthly')":"go('money',{finTab:'income'})"),'home-in'],['이달 지출',sumMonth('expenses',thisMonth),'won','',(S.isTeacher&&!S.officerRole?"go('monthly')":"go('money',{finTab:'expense'})"),'home-out']);
   if(can('ministry')||canPrivatePrayer())stats.push(['기도 중',praying,'geon','미응답',"go('care',{careTab:'prayers'})",'home-pray']);
   if(can('members'))stats.push(['이달 생일',birthdays.length,'myeong','',"S.memberFilter='이달생일';go('members')",'home-birth']);
   const menu=[];
   if(can('members')&&(isAdmin()||['부장','총무'].includes(S.officerRole)))menu.push(['👥','교인관리',"go('members')"]);
   if(can('finance')&&(isAdmin()||['부장','총무','회계'].includes(S.officerRole)))menu.push(['💵','수입입력',"go('money',{finTab:'income'})"],['🧾','지출입력',"go('money',{finTab:'expense'})"]);
-  else if(can('financeView'))menu.push(['💰','재정 보기',"go('money')"]);
       if(can('attendance')&&!S.isTeacher)menu.push(['✅','출석체크',"go('att')"]);
   if((can('financeView')||can('members'))&&!(S.isTeacher&&!S.officerRole))menu.push(['📊','리포트',"go('report')"]);
   if(can('members')||can('financeView')||can('attendance'))menu.push(['🗂️','월례회 자료',"go('monthly')"]);
