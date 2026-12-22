@@ -1723,7 +1723,7 @@ function render(){
   if(can('finance')&&(isAdmin()||['부장','총무','회계'].includes(S.officerRole)))menu.push(['💵','수입입력',"go('money',{finTab:'income'})"],['🧾','지출입력',"go('money',{finTab:'expense'})"]);
   else if(can('financeView'))menu.push(['💰','재정 보기',"go('money')"]);
       if(can('attendance')&&!S.isTeacher)menu.push(['✅','출석체크',"go('att')"]);
-  if(can('financeView')||can('members'))menu.push(['📊','리포트',"go('report')"]);
+  if((can('financeView')||can('members'))&&!(S.isTeacher&&!S.officerRole))menu.push(['📊','리포트',"go('report')"]);
   if(can('members')||can('financeView')||can('attendance'))menu.push(['🗂️','월례회 자료',"go('monthly')"]);
   if(can('export'))menu.push(['📗','Excel공유',"go('excel')"]);
   if(can('members'))menu.push(['➕','교인등록',"go('members')"],['📥','엑셀가져오기',"go('import')"],['🌱','새신자',"S.memberFilter='새신자';go('members')"],['👨‍👩‍👧','모임·구역',"go('groups')"]);
