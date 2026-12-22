@@ -702,7 +702,7 @@ function dashboardBannerHtml(){
  <b style="display:block;font-size:22px;margin:4px 0">${isElem?'2027 유초등부 사역 대시보드':'부서 대시보드 열기'} →</b>
  <small style="color:#dbeafe">${isElem?'연간 계획 · 예배 콘티 · 결산·예산 · 앤드류 작전 · THE BASIC':'눌러서 대시보드를 엽니다'}${nextMonthPlan(today().slice(0,7))?'<br>다음달: '+esc(nextMonthPlan(today().slice(0,7)).unit):''}</small></button>`;
 }
-function bandUrlForDept(deptId){const d=S.data.departments[deptId||S.deptId]||{};return d.bandUrl||''}
+function bandUrlForDept(deptId){const d=S.data.departments[deptId||S.deptId]||{};if(d.bandUrl!==undefined)return d.bandUrl||'';return String(d.name||'').includes('유초등부')?'https://band.us/n/aba2AfS106t9s':''}
 async function setBandUrl(){
  if(!isAdmin()||!S.deptId){alert('밴드 연결은 관리자만 바꿀 수 있습니다.');return}
  const url=$('bandUrl').value.trim();
