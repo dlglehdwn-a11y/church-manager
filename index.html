@@ -487,7 +487,7 @@ async function addDefaultDepts(){
  }catch(e){alert('기본 부서 만들기 실패: '+e.message)}
  render();
 }
-function switchDept(id){if(!isAdmin())return;S.deptId=id;S.tab='home';localStorage.setItem('cm-dept',id);render();window.scrollTo(0,0)}
+function switchDept(id){if(!isAdmin())return;S.deptId=id;if(S.tab!=='settings')S.tab='home';localStorage.setItem('cm-dept',id);render();window.scrollTo(0,0)}
 function moveMember(fromDept,memberId,toDept){
  if(!isAdmin()||!toDept||toDept===fromDept)return;
  const src=deptDataOf(fromDept),dst=deptDataOf(toDept);
