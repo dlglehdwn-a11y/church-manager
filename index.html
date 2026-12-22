@@ -949,7 +949,7 @@ function attLoadDraft(){
  if(S.attKey!==key){S.attKey=key;S.attDraft=Object.assign({},attRecord(S.attDate,S.attService))}
 }
 function attToggle(id){attLoadDraft();if(S.attDraft[id])delete S.attDraft[id];else S.attDraft[id]=1;render()}
-function attAll(on){attLoadDraft();S.attDraft={};if(on)list('members').forEach(x=>S.attDraft[x[0]]=1);render()}
+function attAll(on){attLoadDraft();const q=(S.attSearch||'').trim();const shown=list('members').filter(x=>!q||String(x[1].name||'').includes(q)).filter(x=>!S.attClass||classNameOf(x[1])===S.attClass);shown.forEach(x=>{if(on)S.attDraft[x[0]]=1;else delete S.attDraft[x[0]]});render()}
 function attSave(){
  if(!can('attendance')){alert('출석 권한이 없습니다.');return}
  attLoadDraft();
@@ -1534,6 +1534,8 @@ function monthlyReportText(m){
   if(can('visits'))lines.push('심방 '+prev.visits+'건 → '+cur.visits+'건');
   if(can('ministry')||canPrivatePrayer())lines.push('새 기도제목 '+cur.prayersNew+'건, 응답 '+cur.prayersAnswered+'건, 기도 중 '+cur.praying+'건');
  }
+ const note=((D().meetingNotes||{})[m]||{}).text||'';
+ if(note.trim()){lines.push('');lines.push('■ 월례회 회의록 메모');lines.push(note.trim())}
  return lines.join('\n');
 }
 async function copyMonthlyReport(){
@@ -1576,7 +1578,7 @@ function downloadMonthlyDoc(){
 }
 function noticesHtml(){
  const items=list('notices').sort((a,b)=>String(b[1].date||'').localeCompare(String(a[1].date||'')));
- const recent=items.filter(x=>(x[1].date||'')>=shiftMonth(today().slice(0,7),0)+'-01').slice(0,3);
+ const _now=new Date(today()+'T00:00:00');const _from=new Date(_now-6*864e5).toISOString().slice(0,10);const _to=new Date(_now.getTime()+7*864e5).toISOString().slice(0,10);const recent=items.filter(x=>(x[1].date||'')>=_from&&(x[1].date||'')<=_to).slice(0,3);
  if(!recent.length)return '';
  return '<div class="card" style="border:2px solid #fde68a;background:#fffbeb"><h3>📢 이번 주 공지</h3>'+recent.map(x=>'<div class="row"><span><b>'+esc(x[1].title)+'</b><br><small>'+esc(x[1].body||'')+'</small></span><small>'+esc(x[1].date||'')+'</small></div>').join('')+'</div>';
 }
