@@ -616,7 +616,7 @@ async function setOfficer(uid){
   if(role&&(!memberObj.position||memberObj.position==='성도'||memberObj.position==='교사'))memberObj.position=role;
   if(!role&&isTeacher&&(!memberObj.position||memberObj.position==='성도'))memberObj.position='교사';
   const authUpdate={officerRole:role,className,memberId,isTeacher};
-  if(role||isTeacher)authUpdate.perms=officerPerms(role,isTeacher);
+  authUpdate.perms=officerPerms(role,isTeacher);
   await wsRef().child('authMembers/'+uid).update(authUpdate);
   if(deptId)await wsRef().child('deptData/'+deptId+'/members/'+memberId).set(memberObj);
   S.data.authMembers[uid]=Object.assign({},m,authUpdate);
@@ -1634,7 +1634,7 @@ function render(){
   const ownerUid=S.data.meta.admin;
   const owner=S.data.authMembers[ownerUid]||{};const ownerNames=[ownerUid,...Object.keys(S.data.meta.owners||{})].filter((v,i,a)=>a.indexOf(v)===i).map(id=>{const a=S.data.authMembers[id]||{};return a.name||a.email||id}).join(', ');
   const adminNames=Object.entries(S.data.authMembers||{}).filter(([uid,m])=>m.role==='admin'||uid===ownerUid).map(([uid,m])=>esc(m.name||m.email||uid)+(uid===ownerUid?' (최고)':'')).join(', ');
-  const rows=Object.entries(S.data.authMembers||{}).map(([uid,m])=>{
+  const rows=Object.entries(S.data.authMembers||{}).filter(([uid,m])=>m.role==='admin'||uid===ownerUid||!Object.values(m.perms||{}).some(Boolean)||window._showAllMembers).map(([uid,m])=>{
    const p=Object.assign(noPerms(),m.perms||{});
    const isAdm=m.role==='admin'||uid===ownerUid;
    let btns='';
@@ -1650,20 +1650,20 @@ function render(){
    const roleBadge=[officer,teacherChecked?'반교사':''].filter(Boolean).join(' · ');
    const classOpts=m.deptId?classNamesForDept(m.deptId):[];
    const officerHtml=isAdm?'':`<br><span style="display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0">
-    <select id="officerRole-${uid}" style="width:auto;padding:8px"><option value="" ${!officer?'selected':''}>일반 담당자</option>${['부장','총무','회계'].map(r=>`<option value="${r}" ${officer===r?'selected':''}>${r}</option>`).join('')}</select>
+    <select id="officerRole-${uid}" style="width:auto;padding:8px" onchange="setOfficer('${uid}')"><option value="" ${!officer?'selected':''}>일반 담당자</option>${['부장','총무','회계'].map(r=>`<option value="${r}" ${officer===r?'selected':''}>${r}</option>`).join('')}</select>
     <select id="officerClass-${uid}" style="width:auto;padding:8px"><option value="">담당 반 없음</option>${classOpts.map(c=>`<option value="${esc(c)}" ${m.className===c?'selected':''}>${esc(c)}</option>`).join('')}</select>
     <input id="officerClassNew-${uid}" placeholder="새 반 직접 입력" style="width:150px;padding:8px">
-    <label style="font-size:14px"><input type="checkbox" id="officerTeacher-${uid}" style="width:auto" ${teacherChecked?'checked':''}> 반교사 겸임</label>
+    <label style="font-size:14px"><input type="checkbox" id="officerTeacher-${uid}" style="width:auto" ${teacherChecked?'checked':''} onchange="setOfficer('${uid}')"> 반교사 겸임</label>
     <button class="sub" style="padding:8px 12px;font-size:13px" onclick="setOfficer('${uid}')">임원 지정·권한 적용</button></span>
     <br><small>부장·총무: 부서 전체 보기·관리, 반별 수정 가능, 재정은 보기만 · 회계: 수입·지출 입력·수정 · 반교사 겸임: 임원과 함께 담당 반 아이들 출석·달란트·심방 관리</small>`;
-   return `<div class="row" style="align-items:flex-start"><span><b>${esc(m.name||m.email||uid)}</b> ${(uid===ownerUid||(S.data.meta.owners&&S.data.meta.owners[uid]))?'<small>[최고 관리자]</small>':isAdm?'<small>[관리자]</small>':roleBadge?'<span class="badge amber">'+esc(roleBadge)+(m.className?' · '+esc(m.className):'')+'</span>':''}<br><small>${esc(m.email||'')} · ${esc(m.deptId?deptName(m.deptId):'전체 부서')}</small>${officerHtml}${isAdm?(uid===ownerUid?'':'<br><label style="margin-right:8px;font-size:14px"><input type="checkbox" style="width:auto" '+(p.privatePrayer?'checked':'')+' onchange="setPerm(\''+uid+'\',\'privatePrayer\',this.checked)"> 비공개 기도(사역자)</label>'):'<br>'+permLabels.map(([k,lb])=>`<label style="margin-right:8px;font-size:14px"><input type="checkbox" style="width:auto" ${p[k]?'checked':''} onchange="setPerm('${uid}','${k}',this.checked)"> ${lb}</label>`).join('')}<br><details style="margin:8px 0;padding:10px;background:#f8fafc;border-radius:10px"><summary style="cursor:pointer;font-weight:700">개인정보 수정 (눌러서 펼치기)</summary>
+   return `<details style="border-bottom:1px solid #e5e7eb;padding:8px 0"><summary style="cursor:pointer;font-weight:700">${esc(m.name||m.email||uid)} <small>${esc(m.email||'')} · ${esc(m.deptId?deptName(m.deptId):'전체 부서')}</small></summary><div class="row" style="align-items:flex-start"><span><b>${esc(m.name||m.email||uid)}</b> ${(uid===ownerUid||(S.data.meta.owners&&S.data.meta.owners[uid]))?'<small>[최고 관리자]</small>':isAdm?'<small>[관리자]</small>':roleBadge?'<span class="badge amber">'+esc(roleBadge)+(m.className?' · '+esc(m.className):'')+'</span>':''}<br><small>${esc(m.email||'')} · ${esc(m.deptId?deptName(m.deptId):'전체 부서')}</small>${officerHtml}${isAdm?(uid===ownerUid?'':'<br><label style="margin-right:8px;font-size:14px"><input type="checkbox" style="width:auto" '+(p.privatePrayer?'checked':'')+' onchange="setPerm(\''+uid+'\',\'privatePrayer\',this.checked)"> 비공개 기도(사역자)</label>'):'<br>'+permLabels.map(([k,lb])=>`<label style="margin-right:8px;font-size:14px"><input type="checkbox" style="width:auto" ${p[k]?'checked':''} onchange="setPerm('${uid}','${k}',this.checked)"> ${lb}</label>`).join('')}<br><details style="margin:8px 0;padding:10px;background:#f8fafc;border-radius:10px"><summary style="cursor:pointer;font-weight:700">개인정보 수정 (눌러서 펼치기)</summary>
     <label>이름<input id="mpName-${uid}" value="${esc(m.name||'')}"></label>
     <label>전화번호<input id="mpPhone-${uid}" type="tel" value="${esc(m.phone||'')}"></label>
     <label>직분<select id="mpPosition-${uid}">${POSITIONS.map(x=>'<option '+(x===(m.position||'')?'selected':'')+'>'+x+'</option>').join('')}</select></label>
     <label>생년월일<input id="mpBirth-${uid}" type="date" value="${esc(m.birth||'')}"></label>
     <label>주소<input id="mpAddress-${uid}" value="${esc(m.address||'')}"></label>
     <label>메모<textarea id="mpMemo-${uid}" rows="2">${esc(m.memo||'')}</textarea></label>
-    <button class="sub" style="padding:8px 12px" onclick="saveMemberProfile('${uid}')">이 가입자 정보 저장</button></details><br>${btns}</span></div>`;
+    <button class="sub" style="padding:8px 12px" onclick="saveMemberProfile('${uid}')">이 가입자 정보 저장</button></details><br>${btns}</span></div></details>`;
   }).join('');
   $('memberAdmin').innerHTML='<h3 style="margin:14px 0 4px">가입자 권한 관리</h3><small>최고 관리자: '+esc(ownerNames)+' · 관리자: '+adminNames+'</small>'+(rows||'<br><small>아직 가입한 담당자가 없습니다.</small>')+'<small>임원으로 지정하면 역할에 맞는 권한이 한 번에 적용됩니다. 그 뒤 체크박스로 사람마다 더 조정할 수 있습니다. 관리자 지정은 관리자가, 관리자 해제·최고 관리자 넘기기·최고 관리자 함께 지정은 최고 관리자만 할 수 있습니다. 담임목사님처럼 함께 최고 관리자로 지정하면 두 분 다 최고 관리자로 쓸 수 있습니다.</small>';
  }else{
