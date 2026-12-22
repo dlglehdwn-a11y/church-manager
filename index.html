@@ -593,7 +593,7 @@ async function setOfficer(uid){
  const isTeacher=!!(teacherEl&&teacherEl.checked);
  const className=isTeacher?(m.name||''):'';
  if((role||isTeacher)&&!m.deptId){alert('먼저 부서 초대 링크로 가입한 사람만 임원·교사로 지정할 수 있습니다.');return}
- const roleLabel=[role,isTeacher?'반교사':''].filter(Boolean).join(' · ')||'일반 담당자';
+ const roleLabel=[role,isTeacher?'반교사':''].filter(Boolean).join(' · ')||'임원 아님';
  const desc=(role==='부장'||role==='총무'?'자기 부서 전체를 보고 관리하며 수입·지출 입력과 수정도 할 수 있습니다. '
   :role==='회계'?'수입·지출을 입력하고 수정할 수 있습니다. ':'')
   +(isTeacher?'반교사로 아이들 출석·달란트·심방을 관리합니다.':'')
@@ -1654,9 +1654,9 @@ function render(){
    const roleBadge=[officer,teacherChecked?'반교사':''].filter(Boolean).join(' · ');
    const classOpts=m.deptId?classNamesForDept(m.deptId):[];
    const officerHtml=isAdm?'':`<br><span style="display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0">
-    <select id="officerRole-${uid}" style="width:auto;padding:8px" onchange="previewOfficer('${uid}')"><option value="" ${!officer?'selected':''}>일반 담당자</option>${['부장','총무','회계'].map(r=>`<option value="${r}" ${officer===r?'selected':''}>${r}</option>`).join('')}</select>
+    <select id="officerRole-${uid}" style="width:auto;padding:8px" onchange="previewOfficer('${uid}')"><option value="" ${!officer?'selected':''}>임원 아님</option>${['부장','총무','회계'].map(r=>`<option value="${r}" ${officer===r?'selected':''}>${r}</option>`).join('')}</select>
     <span style="font-size:14px">담당 반: <b>${esc(m.name||'')}</b> (교사 이름)</span>
-    <label style="font-size:14px"><input type="checkbox" id="officerTeacher-${uid}" style="width:auto" ${teacherChecked?'checked':''} onchange="previewOfficer('${uid}')"> 반교사 겸임</label>
+    <label style="font-size:14px"><input type="checkbox" id="officerTeacher-${uid}" style="width:auto" ${teacherChecked?'checked':''} onchange="previewOfficer('${uid}')"> 반교사</label>
     <button class="sub" style="padding:8px 12px;font-size:13px" onclick="setOfficer('${uid}')">임원 지정·권한 적용</button></span>
     <br><small>부장·총무: 부서 전체 보기·관리, 반별 수정, 수입·지출 입력·수정 가능 · 회계: 수입·지출 입력·수정 · 반교사 겸임: 임원과 함께 담당 반 아이들 출석·달란트·심방 관리</small>`;
    return `<details id="memberRow-${uid}" style="border-bottom:1px solid #e5e7eb;padding:8px 0"><summary style="cursor:pointer;font-weight:700">${esc(m.name||m.email||uid)} ${!isAdm&&!Object.values(m.perms||{}).some(Boolean)?'<span class="badge amber">승인 대기</span>':roleBadge?'<span class="badge amber">'+esc(roleBadge)+'</span>':''} <small>${esc(m.email||'')} · ${esc(m.deptId?deptName(m.deptId):'전체 부서')}</small></summary><div class="row" style="align-items:flex-start"><span><b>${esc(m.name||m.email||uid)}</b> ${(uid===ownerUid||(S.data.meta.owners&&S.data.meta.owners[uid]))?'<small>[최고 관리자]</small>':isAdm?'<small>[관리자]</small>':roleBadge?'<span class="badge amber">'+esc(roleBadge)+(m.className?' · '+esc(m.className):'')+'</span>':''}<br><small>${esc(m.email||'')} · ${esc(m.deptId?deptName(m.deptId):'전체 부서')}</small>${officerHtml}${isAdm?(uid===ownerUid?'':'<br><label style="margin-right:8px;font-size:14px"><input type="checkbox" style="width:auto" '+(p.privatePrayer?'checked':'')+' onchange="setPerm(\''+uid+'\',\'privatePrayer\',this.checked)"> 비공개 기도(사역자)</label>'):'<br>'+permLabels.map(([k,lb])=>`<label style="margin-right:8px;font-size:14px"><input type="checkbox" class="permbox-${uid}" data-key="${k}" style="width:auto" ${p[k]?'checked':''} onchange="setPerm('${uid}','${k}',this.checked)"> ${lb}</label>`).join('')}<br><details id="memberProf-${uid}" style="margin:8px 0;padding:10px;background:#f8fafc;border-radius:10px"><summary style="cursor:pointer;font-weight:700">개인정보 수정 (눌러서 펼치기)</summary>
