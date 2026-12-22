@@ -202,7 +202,7 @@ async function subscribeInner(){
  S.data.meta=meta;
  let mine=null;
  try{mine=(await ref.child('authMembers/'+S.user.uid).once('value')).val()}catch(e){}
- S.isOwner=meta.admin===S.user.uid;
+ S.isOwner=meta.admin===S.user.uid||!!(meta.owners&&meta.owners[S.user.uid]);
  if(S.isOwner||(mine&&mine.role==='admin')){
   S.role='admin';S.myDeptId=(mine&&mine.deptId)||'';S.officerRole='';S.className='';S.memberId='';S.perms=Object.assign(allPerms(),{privatePrayer:!!(mine&&mine.perms&&mine.perms.privatePrayer)});
   if(S.isOwner&&(!mine||mine.role!=='admin')){try{await ref.child('authMembers/'+S.user.uid).set({role:'admin',deptId:'',name:S.user.name||'',email:S.user.email||'',perms:allPerms(),joinedAt:today()})}catch(e){}}
@@ -216,7 +216,7 @@ async function subscribeInner(){
   listen(ref.child('deptSecrets'),s=>{S.data.deptSecrets=s.val()||{};render()});
   subscribeAdminDeptData(ref);
   listen(ref.child('authMembers'),s=>{S.data.authMembers=s.val()||{};render()});
-  listen(ref.child('meta'),s=>{if(s.val()){S.data.meta=s.val();S.isOwner=s.val().admin===S.user.uid;render()}});
+  listen(ref.child('meta'),s=>{if(s.val()){S.data.meta=s.val();S.isOwner=s.val().admin===S.user.uid||!!(s.val().owners&&s.val().owners[S.user.uid]);render()}});
  }else{
   if(!mine||!mine.deptId)throw new Error('이 교회의 부서 담당자로 등록되어 있지 않습니다. 부서 초대 링크로 가입하세요.');
   S.role='member';S.myDeptId=mine.deptId;S.deptId=mine.deptId;
@@ -644,6 +644,24 @@ async function transferOwner(uid){
   await wsRef().child('meta/admin').set(uid);
   S.isOwner=false;alert('최고 관리자를 넘겼습니다. 본인은 일반 관리자로 남습니다.');
  }catch(e){alert('넘기기 실패: '+e.message)}
+ render();
+}
+
+async function setCoOwner(uid,on){
+ if(!S.isOwner){alert('최고 관리자 지정은 최고 관리자만 할 수 있습니다.');return}
+ const m=S.data.authMembers[uid];if(!m)return;
+ if(on&&!confirm((m.name||m.email)+' 님을 최고 관리자로 함께 지정할까요? 모든 부서·자료·권한 설정을 함께 할 수 있게 됩니다.'))return;
+ if(!on&&!confirm((m.name||m.email)+' 님의 최고 관리자 지정을 해제할까요? 일반 관리자로 남습니다.'))return;
+ try{
+  if(on){
+   await wsRef().child('authMembers/'+uid+'/role').set('admin');
+   await wsRef().child('authMembers/'+uid+'/perms').set(Object.assign(allPerms(),{privatePrayer:true}));
+   await wsRef().child('meta/owners/'+uid).set(true);
+  }else{
+   await wsRef().child('meta/owners/'+uid).set(null);
+  }
+  alert(on?'최고 관리자로 함께 지정했습니다.':'최고 관리자 지정을 해제했습니다.');
+ }catch(e){alert('변경 실패: '+e.message)}
  render();
 }
 const ELEMENTARY_DASHBOARD_URL='https://dlglehdwn-a11y.github.io/church-manager/dashboard/';
@@ -1609,6 +1627,8 @@ function render(){
     if(!isAdm)btns+=' <button class="sub" style="padding:6px 10px;font-size:13px" onclick="setRole(\''+uid+'\',\'admin\')">관리자 지정</button>';
     if(isAdm&&S.isOwner)btns+=' <button class="sub" style="padding:6px 10px;font-size:13px" onclick="setRole(\''+uid+'\',\'member\')">관리자 해제</button>';
     if(S.isOwner)btns+=' <button class="sub" style="padding:6px 10px;font-size:13px" onclick="transferOwner(\''+uid+'\')">최고 관리자 넘기기</button>';
+    if(S.isOwner&&!(S.data.meta.owners&&S.data.meta.owners[uid]))btns+=' <button class="sub" style="padding:6px 10px;font-size:13px" onclick="setCoOwner(\''+uid+'\',true)">최고 관리자 함께 지정</button>';
+    if(S.isOwner&&(S.data.meta.owners&&S.data.meta.owners[uid]))btns+=' <button class="sub" style="padding:6px 10px;font-size:13px" onclick="setCoOwner(\''+uid+'\',false)">최고 관리자 해제</button>';
    }
    const officer=['부장','총무','회계'].includes(m.officerRole)?m.officerRole:'';
    const teacherChecked=!!m.isTeacher||m.officerRole==='교사';
@@ -1621,9 +1641,9 @@ function render(){
     <label style="font-size:14px"><input type="checkbox" id="officerTeacher-${uid}" style="width:auto" ${teacherChecked?'checked':''}> 반교사 겸임</label>
     <button class="sub" style="padding:8px 12px;font-size:13px" onclick="setOfficer('${uid}')">임원 지정·권한 적용</button></span>
     <br><small>부장·총무: 부서 전체 보기·관리, 반별 수정 가능, 재정은 보기만 · 회계: 수입·지출 입력·수정 · 반교사 겸임: 임원과 함께 담당 반 아이들 출석·달란트·심방 관리</small>`;
-   return `<div class="row" style="align-items:flex-start"><span><b>${esc(m.name||m.email||uid)}</b> ${uid===ownerUid?'<small>[최고 관리자]</small>':isAdm?'<small>[관리자]</small>':roleBadge?'<span class="badge amber">'+esc(roleBadge)+(m.className?' · '+esc(m.className):'')+'</span>':''}<br><small>${esc(m.email||'')} · ${esc(m.deptId?deptName(m.deptId):'전체 부서')}</small>${officerHtml}${isAdm?(uid===ownerUid?'':'<br><label style="margin-right:8px;font-size:14px"><input type="checkbox" style="width:auto" '+(p.privatePrayer?'checked':'')+' onchange="setPerm(\''+uid+'\',\'privatePrayer\',this.checked)"> 비공개 기도(사역자)</label>'):'<br>'+permLabels.map(([k,lb])=>`<label style="margin-right:8px;font-size:14px"><input type="checkbox" style="width:auto" ${p[k]?'checked':''} onchange="setPerm('${uid}','${k}',this.checked)"> ${lb}</label>`).join('')}<br>${btns}</span></div>`;
+   return `<div class="row" style="align-items:flex-start"><span><b>${esc(m.name||m.email||uid)}</b> ${(uid===ownerUid||(S.data.meta.owners&&S.data.meta.owners[uid]))?'<small>[최고 관리자]</small>':isAdm?'<small>[관리자]</small>':roleBadge?'<span class="badge amber">'+esc(roleBadge)+(m.className?' · '+esc(m.className):'')+'</span>':''}<br><small>${esc(m.email||'')} · ${esc(m.deptId?deptName(m.deptId):'전체 부서')}</small>${officerHtml}${isAdm?(uid===ownerUid?'':'<br><label style="margin-right:8px;font-size:14px"><input type="checkbox" style="width:auto" '+(p.privatePrayer?'checked':'')+' onchange="setPerm(\''+uid+'\',\'privatePrayer\',this.checked)"> 비공개 기도(사역자)</label>'):'<br>'+permLabels.map(([k,lb])=>`<label style="margin-right:8px;font-size:14px"><input type="checkbox" style="width:auto" ${p[k]?'checked':''} onchange="setPerm('${uid}','${k}',this.checked)"> ${lb}</label>`).join('')}<br>${btns}</span></div>`;
   }).join('');
-  $('memberAdmin').innerHTML='<h3 style="margin:14px 0 4px">가입자 권한 관리</h3><small>최고 관리자: '+esc(owner.name||owner.email||ownerUid)+' · 관리자: '+adminNames+'</small>'+(rows||'<br><small>아직 가입한 담당자가 없습니다.</small>')+'<small>임원으로 지정하면 역할에 맞는 권한이 한 번에 적용됩니다. 그 뒤 체크박스로 사람마다 더 조정할 수 있습니다. 관리자 지정은 관리자가, 관리자 해제와 최고 관리자 넘기기는 최고 관리자만 할 수 있습니다.</small>';
+  $('memberAdmin').innerHTML='<h3 style="margin:14px 0 4px">가입자 권한 관리</h3><small>최고 관리자: '+esc(owner.name||owner.email||ownerUid)+' · 관리자: '+adminNames+'</small>'+(rows||'<br><small>아직 가입한 담당자가 없습니다.</small>')+'<small>임원으로 지정하면 역할에 맞는 권한이 한 번에 적용됩니다. 그 뒤 체크박스로 사람마다 더 조정할 수 있습니다. 관리자 지정은 관리자가, 관리자 해제·최고 관리자 넘기기·최고 관리자 함께 지정은 최고 관리자만 할 수 있습니다. 담임목사님처럼 함께 최고 관리자로 지정하면 두 분 다 최고 관리자로 쓸 수 있습니다.</small>';
  }else{
   $('deptBox').innerHTML=S.deptId?'<b>'+esc(deptName(S.deptId))+'</b> <small>자기 부서 자료만 보입니다.</small>':'';
   $('memberAdmin').innerHTML='';
