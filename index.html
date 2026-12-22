@@ -73,7 +73,7 @@ label{font-size:14px;color:#475569}
 @media print{header,nav,.headbtns{display:none!important}body{padding:0;background:#fff}main{max-width:none}.card{box-shadow:none;border:1px solid #ddd}button{display:none!important}}
 h3{margin:6px 0 8px}h4{margin:10px 0 6px}.row{padding:8px 0}
 </style></head><body>
-<header><div class="headbar"><div><b id="headChurch" style="cursor:pointer" onclick="go('home')">⛪ 교회 관리 시스템</b><small id="who"></small></div><div class="headbtns hide" id="headBtns"><span id="headDepts" style="display:flex;gap:6px;flex-wrap:wrap"></span><button id="headAddMember" onclick="go('members')">+ 교인등록</button><button class="sub" onclick="go('settings')">설정</button></div></div></header>
+<header><div class="headbar"><div><b id="headChurch" style="cursor:pointer" onclick="go('home')">⛪ 교회 관리 시스템</b><small id="who"></small></div><div class="headbtns hide" id="headBtns"><input id="headSearch" placeholder="🔍 교인 검색" style="width:130px;padding:9px 12px" onkeydown="if(event.key==='Enter')headMemberSearch()"><span id="headDepts" style="display:flex;gap:6px;flex-wrap:wrap"></span><button id="headAddMember" onclick="go('members')">+ 교인등록</button><button class="sub" onclick="go('settings')">설정</button></div></div></header>
 <main>
 <section id="setup" class="card hide">
 <h2>처음 설정 — 무료 서버(Firebase) 연결</h2>
@@ -126,7 +126,7 @@ function officerPerms(role,isTeacher){
  if(isTeacher||role==='교사'){p.members=true;p.attendance=true;p.talent=true;p.visits=true}
  return p;
 }
-function emptyDept(){return{members:{},offerings:{},expenses:{},visits:{},prayers:{},prayersPrivate:{},attendance:{},talentLedger:{},classList:{},classIcons:{},auditLog:{}}}
+function emptyDept(){return{members:{},offerings:{},expenses:{},visits:{},prayers:{},prayersPrivate:{},attendance:{},talentLedger:{},classList:{},classIcons:{},auditLog:{},notices:{},board:{},meetingNotes:{}}}
 function empty(){return{meta:{church:''},authMembers:{},departments:{},deptSecrets:{},deptData:{}}}
 function isAdmin(){return S.demo||S.role==='admin'}
 function can(p){
@@ -137,8 +137,8 @@ function can(p){
  return !!S.perms[p];
 }
 function canPrivatePrayer(){return can('privatePrayer')}
-const KIND_PERM={members:'members',offerings:'financeView',expenses:'financeView',visits:'visits',prayers:'ministry',prayersPrivate:'privatePrayer',attendance:'attendance',talentLedger:'talent',classList:'members',classIcons:'members',auditLog:'financeView'};
-const KIND_WRITE_PERM={members:'members',offerings:'finance',expenses:'finance',visits:'visits',prayers:'ministry',prayersPrivate:'privatePrayer',attendance:'attendance',talentLedger:'talent',classList:'members',classIcons:'members',auditLog:'finance'};
+const KIND_PERM={notices:'members',board:'members',meetingNotes:'members',members:'members',offerings:'financeView',expenses:'financeView',visits:'visits',prayers:'ministry',prayersPrivate:'privatePrayer',attendance:'attendance',talentLedger:'talent',classList:'members',classIcons:'members',auditLog:'financeView'};
+const KIND_WRITE_PERM={notices:'members',board:'members',meetingNotes:'members',members:'members',offerings:'finance',expenses:'finance',visits:'visits',prayers:'ministry',prayersPrivate:'privatePrayer',attendance:'attendance',talentLedger:'talent',classList:'members',classIcons:'members',auditLog:'finance'};
 function canManageClasses(){return isAdmin()||S.officerRole==='부장'||S.officerRole==='총무'}
 const INCOME_TYPES=['헌금','교회 재정','찬조','기타'];
 function incomeType(x){return x&&INCOME_TYPES.includes(x.type)?x.type:'헌금'}
@@ -1550,6 +1550,36 @@ function downloadMonthlyReport(){
  const blob=new Blob(['\ufeff'+monthlyReportText(m)],{type:'text/plain;charset=utf-8'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='월례회자료-'+deptName(S.deptId)+'-'+m+'.txt';a.click();
 }
+
+function headMemberSearch(){S.memberSearch=$('headSearch').value.trim();go('members')}
+function saveNotice(){const t=$('noticeTitle').value.trim(),b=$('noticeBody').value.trim();if(!t&&!b)return alert('공지 내용을 입력하세요');add('notices',{title:t||'공지',body:b,date:$('noticeDate').value||today(),byName:S.user?S.user.name:''});}
+function saveBoardPost(){
+ const t=$('boardTitle').value.trim(),b=$('boardBody').value.trim(),f=$('boardFile').files[0];
+ if(!t)return alert('제목을 입력하세요');
+ const done=(file)=>{add('board',{title:t,body:b,file:file||null,byName:S.user?S.user.name:'',date:today()})};
+ if(!f)return done(null);
+ if(f.size>700*1024)return alert('첨부 파일은 700KB 이하만 가능합니다. 큰 문서는 드라이브 링크를 본문에 적어 주세요.');
+ const r=new FileReader();r.onload=()=>done({name:f.name,data:r.result});r.readAsDataURL(f);
+}
+function saveMeetingNote(m){const txt=$('meetingNote').value;const obj={month:m,text:txt,byName:S.user?S.user.name:'',updatedAt:new Date().toISOString()};D().meetingNotes[m]=obj;persist('deptData/'+S.deptId+'/meetingNotes/'+m,obj);alert('회의록 메모를 저장했습니다.');render()}
+function downloadMonthlyExcel(){
+ const m=S.monthlyMonth||today().slice(0,7);
+ const rows=monthlyReportText(m).split('\n').map(l=>'"'+l.replace(/"/g,'""')+'"');
+ const blob=new Blob(['\ufeff'+rows.join('\r\n')],{type:'text/csv;charset=utf-8'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='월례회자료-'+deptName(S.deptId)+'-'+m+'.csv';a.click();
+}
+function downloadMonthlyDoc(){
+ const m=S.monthlyMonth||today().slice(0,7);
+ const html='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"></head><body><pre style="font-family:Malgun Gothic;font-size:12pt;white-space:pre-wrap">'+esc(monthlyReportText(m))+'</pre></body></html>';
+ const blob=new Blob(['\ufeff'+html],{type:'application/msword;charset=utf-8'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='월례회자료-'+deptName(S.deptId)+'-'+m+'.doc';a.click();
+}
+function noticesHtml(){
+ const items=list('notices').sort((a,b)=>String(b[1].date||'').localeCompare(String(a[1].date||'')));
+ const recent=items.filter(x=>(x[1].date||'')>=shiftMonth(today().slice(0,7),0)+'-01').slice(0,3);
+ if(!recent.length)return '';
+ return '<div class="card" style="border:2px solid #fde68a;background:#fffbeb"><h3>📢 이번 주 공지</h3>'+recent.map(x=>'<div class="row"><span><b>'+esc(x[1].title)+'</b><br><small>'+esc(x[1].body||'')+'</small></span><small>'+esc(x[1].date||'')+'</small></div>').join('')+'</div>';
+}
 function render(){
  const myMember=(S.memberId&&D().members&&D().members[S.memberId])||Object.values(D().members||{}).find(x=>x.name===(S.user&&S.user.name))||{};
  const myPosition=myMember.position&&![S.officerRole,'교사'].includes(myMember.position)?myMember.position:'';
@@ -1608,7 +1638,7 @@ function render(){
  if(can('visits')||can('ministry')||canPrivatePrayer())tabs.push(['care','🙏','사역','']);
  if(can('attendance'))tabs.push(['att','✅','출석','']);
  if(can('financeView')||can('members')||can('ministry')||can('visits')||can('attendance'))tabs.push(['report','📊','리포트','wideOnly']);
- const subTabs=['settings','excel','import','groups','report','monthly','talent','kids','ask','allmembers','plan'];
+ const subTabs=['settings','excel','import','groups','report','monthly','talent','kids','ask','allmembers','plan','board'];
  if(!tabs.some(t=>t[0]===S.tab)&&!subTabs.includes(S.tab))S.tab='home';
  if($('headDepts')){
   let hd='';
@@ -1649,7 +1679,7 @@ function render(){
   if(talentEnabled()&&can('members'))menu.push(['🧒','아이들 한눈에',"S.kidId='';go('kids')"]);
   if(talentEnabled()&&can('talent'))menu.push(['🪙','달란트통장',"go('talent')"]);
   if(isAdmin())menu.push(['⛪','전교인',"go('allmembers')"]);
-  menu.push(['💬','질문하기',"go('ask')"]);
+  menu.push(['📌','게시판·공지',"go('board')"],['💬','질문하기',"go('ask')"]);
   const menuOrder={'아이들 한눈에':0,'출석체크':1,'달란트통장':2,'심방기록':3,'수입입력':4,'재정 보기':4,'지출입력':5,'교인관리':6,'리포트':7,'월례회 자료':8,'기도제목':9,'질문하기':10,'교인등록':11,'엑셀가져오기':12,'새신자':13,'모임·구역':14,'Excel공유':15,'전교인':16};
   menu.sort((a,b)=>(menuOrder[a[1]]??99)-(menuOrder[b[1]]??99));
   const dashUrl=S.deptId?dashboardUrlForDept(S.deptId):'';
@@ -1673,7 +1703,7 @@ function render(){
   const classHtml=homeClasses.length?`<div class="card"><h3>반별 바로가기</h3><small>반 아이콘을 누르면 그 반으로 바로 들어갑니다.</small><div class="menu" style="margin-top:10px">${homeClasses.map(g=>{const ck=mems.filter(x=>isChildMember(x[1])&&classNameOf(x[1])===g).length;const ct=mems.filter(x=>isTeacherMember(x[1])&&classNameOf(x[1])===g).length;return `<button onclick="openClass('${esc(g)}')"><i>${classIcon(g)}</i><b>${esc(g)}</b><br><small>아이 ${ck}명 · 교사 ${ct}명</small></button>`}).join('')}</div></div>`:'';
   const menuHtml=menu.length?`<div class="card"><h3>빠른 메뉴</h3><div class="menu">${menu.map(m=>`<button onclick="${m[2]}"><i>${m[0]}</i>${m[1]}</button>`).join('')}</div></div>`:'';
   v.innerHTML=`<div style="margin:4px 2px 8px"><small>지금 보는 부서</small> <b>${esc(deptName(S.deptId))}</b></div>`
-  +officerHtml
+  +noticesHtml()+officerHtml
   +classHtml
   +dashboardBannerHtml()+menuHtml+nextMonthPlanHtml(today().slice(0,7))
   +(stats.length?`<div class="grid">${stats.map(s2=>`<button class="stat" onclick="${s2[4]}"><span>${s2[0]}</span><b data-countup="${s2[1]}" data-format="${s2[2]}" data-count-key="${s2[5]}">${s2[2]==='won'?won(s2[1]):s2[1].toLocaleString()+(s2[2]==='myeong'?'명':'건')}</b>${s2[3]?'<small>'+s2[3]+'</small>':''}</button>`).join('')}</div>`:'<div class="card warn">관리자 승인 대기 중입니다. 관리자가 영역 권한을 켜 주면 자료가 보입니다.</div>')
@@ -1835,7 +1865,7 @@ function render(){
   attLoadDraft();
   const mems=can('members')?list('members'):[];
   const q=S.attSearch.trim();
-  const shown=mems.filter(x=>!q||String(x[1].name||'').includes(q));
+  const shown=mems.filter(x=>!q||String(x[1].name||'').includes(q)).filter(x=>!S.attClass||classNameOf(x[1])===S.attClass||isTeacherMember(x[1])&&classNameOf(x[1])===S.attClass);
   const count=Object.keys(S.attDraft||{}).length;
   const teacherMems=mems.filter(x=>isTeacherMember(x[1])||isOfficerMember(x[1]));
   const kidMems=mems.filter(x=>isChildMember(x[1]));
@@ -1848,7 +1878,7 @@ function render(){
   v.innerHTML=`<div class="card"><h3>출석 체크</h3>
   <div class="formgrid"><label>날짜<input type="date" value="${S.attDate}" onchange="S.attDate=this.value;S.attKey='';render()"></label>
   <label>예배<select onchange="S.attService=this.value;S.attKey='';render()">${SERVICES.map(s2=>`<option ${S.attService===s2?'selected':''}>${s2}</option>`).join('')}</select></label></div>
-  ${can('members')?`<input id="attSearch" placeholder="이름 검색" value="${esc(S.attSearch)}" oninput="S.attSearch=this.value;renderKeep('attSearch')">
+  ${can('members')?`${isClassDept()?`<div class="chips"><button class="${!S.attClass?'on':''}" onclick="S.attClass='';render()">전체 반</button>${deptClassNames().map(g=>`<button class="${S.attClass===g?'on':''}" onclick="S.attClass='${esc(g)}';render()">${classIcon(g)} ${esc(g)}</button>`).join('')}</div><small>반 선생님·부장·총무 모두 반별로 출결을 체크할 수 있습니다.</small>`:''}<input id="attSearch" placeholder="이름 검색" value="${esc(S.attSearch)}" oninput="S.attSearch=this.value;renderKeep('attSearch')">
   <p><b>출석 ${count}명</b> / 전체 ${mems.length}명 · 교사·임원 ${teacherCount}/${teacherMems.length}명 · 아이 ${kidCount}/${kidMems.length}명</p>
   ${isClassDept()?`<h4>👩‍🏫 교사·임원 출석</h4><div class="attgrid">${shownTeachers.map(attBtn).join('')||'<p>등록된 교사·임원이 없습니다. 교인 등록에서 구분을 교사로 정하거나 임원으로 지정하세요.</p>'}</div>
   <h4>🧒 아이 출석</h4><div class="attgrid">${shownKids.map(attBtn).join('')||'<p>등록된 아이가 없습니다.</p>'}</div>
@@ -1885,7 +1915,7 @@ function render(){
   const maxAtt=Math.max(1,prev.attAvg,cur.attAvg);
   const maxFin=Math.max(1,prev.income,cur.income,prev.expense,cur.expense);
   v.innerHTML=dashboardBannerHtml()+`<div class="card"><div class="classhead"><div><h3>🗂️ ${esc(deptName(S.deptId))} 월례회 자료</h3><small>지난달 통계와 이번달 통계를 한눈에 비교합니다. 재정보고 · 출석 보고 · 다음달 계획 순서로 보여줍니다.</small></div>
-  <span><button class="sub" onclick="copyMonthlyReport()">자료 복사</button> <button class="sub" onclick="downloadMonthlyReport()">파일 받기</button> <button onclick="window.print()">인쇄</button></span></div>
+  <span><button class="sub" onclick="copyMonthlyReport()">자료 복사</button> <button class="sub" onclick="downloadMonthlyExcel()">엑셀 받기</button> <button class="sub" onclick="downloadMonthlyDoc()">문서 받기</button> <button onclick="window.print()">인쇄</button></span></div>
   <div class="monthnav"><button class="sub" onclick="S.monthlyMonth=shiftMonth(S.monthlyMonth||'${m}',-1);render()">◀ 이전 달</button><input type="month" value="${m}" onchange="S.monthlyMonth=this.value;render()"><button class="sub" onclick="S.monthlyMonth=shiftMonth(S.monthlyMonth||'${m}',1);render()">다음 달 ▶</button></div>
   <div class="grid" style="margin-top:12px">
   ${can('financeView')?`<div class="stat"><span>이번달 수입</span><b>${won(cur.income)}</b><small>지난달 ${won(prev.income)} · ${deltaText(cur.income,prev.income,'원')}</small></div>
@@ -1926,8 +1956,24 @@ function render(){
   ${can('visits')?row('심방',prev.visits,cur.visits,'건'):''}
   ${(can('ministry')||canPrivatePrayer())?row('새 기도제목',prev.prayersNew,cur.prayersNew,'건')+row('기도 응답',prev.prayersAnswered,cur.prayersAnswered,'건')+row('기도 중',prev.praying,cur.praying,'건'):''}
   </div>
+  <div class="card"><h3>📝 월례회 회의록 메모</h3><small>안건·결정 사항·다음 달 준비를 적어 저장하세요. 복사·엑셀·문서 파일에도 함께 들어갑니다.</small><textarea id="meetingNote" rows="8" placeholder="예: 안건 1. 겨울나들이 차량 준비\n결정: ...">${esc(((D().meetingNotes||{})[m]||{}).text||'')}</textarea><p><button onclick="saveMeetingNote('${m}')">회의록 저장</button> ${((D().meetingNotes||{})[m]||{}).updatedAt?'<small>마지막 저장 '+esc(String(((D().meetingNotes||{})[m]).updatedAt).slice(0,16).replace('T',' '))+' · '+esc(((D().meetingNotes||{})[m]).byName||'')+'</small>':''}</p></div>
   <div class="card"><h3>복사해서 쓰는 월례회 자료</h3><textarea rows="14" readonly>${esc(monthlyReportText(m))}</textarea>
   <p><button onclick="copyMonthlyReport()">자료 복사</button> <button class="sub" onclick="downloadMonthlyReport()">파일 받기</button></p></div>`;
+ }
+ if(S.tab==='board'){
+  const notices=list('notices').sort((a,b)=>String(b[1].date||'').localeCompare(String(a[1].date||'')));
+  const posts=list('board').sort((a,b)=>String(b[1].createdAt||b[1].date||'').localeCompare(String(a[1].createdAt||a[1].date||'')));
+  v.innerHTML=`<div class="card"><h3>📢 공지 사항</h3><small>그 주 공지를 올리면 홈 맨 위에 뜹니다.</small>
+  <div class="formgrid"><label>날짜<input type="date" id="noticeDate" value="${today()}"></label><label>제목<input id="noticeTitle" placeholder="예: 이번 주일 공지"></label></div>
+  <label>내용<textarea id="noticeBody" rows="3" placeholder="공지 내용을 적으세요"></textarea></label>
+  <p><button onclick="saveNotice()">공지 올리기</button></p>
+  ${notices.map(x=>`<div class="row"><span><b>${esc(x[1].title)}</b><br><small>${esc(x[1].body||'')}</small><br><small>${esc(x[1].date||'')} · ${esc(x[1].byName||'')}</small></span>${delBtn('notices',x[0])}</div>`).join('')||'<p>아직 공지가 없습니다.</p>'}</div>
+  <div class="card"><h3>📌 게시판</h3><small>간단한 글과 문서 첨부(700KB 이하)를 올릴 수 있습니다.</small>
+  <label>제목<input id="boardTitle" placeholder="글 제목"></label>
+  <label>내용<textarea id="boardBody" rows="4" placeholder="내용을 적으세요"></textarea></label>
+  <label>문서 첨부<input type="file" id="boardFile"></label>
+  <p><button onclick="saveBoardPost()">글 올리기</button></p>
+  ${posts.map(x=>`<div class="row" style="align-items:flex-start"><span><b>${esc(x[1].title)}</b><br><small style="white-space:pre-wrap">${esc(x[1].body||'')}</small><br><small>${esc(x[1].date||'')} · ${esc(x[1].byName||'')}</small>${x[1].file?'<br><a href="'+x[1].file.data+'" download="'+esc(x[1].file.name)+'">📎 '+esc(x[1].file.name)+' 받기</a>':''}</span>${delBtn('board',x[0])}</div>`).join('')||'<p>아직 글이 없습니다.</p>'}</div>`;
  }
  if(S.tab==='report'){
   const m=S.reportMonth;
