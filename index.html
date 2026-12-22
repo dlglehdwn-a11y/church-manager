@@ -72,14 +72,23 @@ label{font-size:14px;color:#475569}
 @keyframes micPulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 #dc262655}50%{transform:scale(1.08);box-shadow:0 0 0 8px #dc262600}}
 @media print{header,nav,.headbtns,.cm-alertbar{display:none!important}body{padding:0;background:#fff}main{max-width:none}.card{box-shadow:none;border:1px solid #ddd}button{display:none!important}}
 h3{margin:6px 0 8px}h4{margin:10px 0 6px}.row{padding:8px 0}
-.cm-alertbar{display:flex;align-items:center;gap:2px;background:#fff;border:1px solid #d7e3f2;border-radius:12px;margin:6px 0 8px;padding:0 0 0 7px;min-height:36px;max-height:40px;box-shadow:0 2px 8px #1e3a5f14;overflow:hidden}
-.cm-alertchips{display:flex;align-items:center;gap:5px;flex:1;min-width:0;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:4px 0}
-.cm-alertchips::-webkit-scrollbar{display:none}
-.cm-alertchip{flex:0 0 auto;display:inline-block;background:#eef4fb;color:#1c2733;border-radius:999px;padding:4px 9px;font-size:12px;line-height:1.3;font-weight:600;max-width:76vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cm-alertchip:active{background:#dbe7f5}
-.cm-alertchip.cm-pending{background:#fef3c7;color:#92400e}
+.cm-alertbar{display:flex;align-items:center;background:#fff;border:1px solid #d7e3f2;border-radius:12px;margin:6px 0 8px;height:36px;box-shadow:0 2px 8px #1e3a5f14;overflow:hidden}
+.cm-alertbadge{flex:0 0 auto;align-self:stretch;display:flex;align-items:center;background:#1e3a5f;color:#fff;font-size:12px;font-weight:700;padding:0 9px;white-space:nowrap;letter-spacing:-.2px}
+.cm-tickwrap{flex:1;min-width:0;overflow:hidden;height:100%;display:flex;align-items:center}
+.cm-ticktrack{display:flex;align-items:center;width:max-content;white-space:nowrap;animation:cmTick 20s linear infinite;will-change:transform}
+.cm-tickgroup{display:flex;align-items:center;flex:0 0 auto;padding-left:8px}
+.cm-alertbar:hover .cm-ticktrack,.cm-alertbar.cm-held .cm-ticktrack{animation-play-state:paused}
+@keyframes cmTick{0%{transform:translateX(0)}100%{transform:translateX(var(--cm-shift,-50%))}}
+.cm-alertchip{flex:0 0 auto;display:inline-block;background:transparent;color:#1c2733;border:0;border-radius:0;padding:5px 2px;font-size:12.5px;line-height:1.3;font-weight:600;white-space:nowrap;cursor:pointer}
+.cm-alertchip:active{color:#1d4ed8}
+.cm-alertchip.cm-pending{background:#fef3c7;color:#92400e;border-radius:999px;padding:3px 9px;margin:0 2px}
 .cm-alertchip .cm-alert-dept{font-weight:400;color:#64748b}
-.cm-alertall{flex:0 0 auto;align-self:stretch;background:#f1f5f9;color:#475569;border-left:1px solid #e2e8f0;border-radius:0;padding:0 7px;font-size:10.5px;line-height:1;white-space:nowrap;letter-spacing:-.3px}
+.cm-ticksep{flex:0 0 auto;color:#94a3b8;margin:0 12px;font-size:12px;font-weight:700}
+.cm-alertclose{flex:0 0 auto;align-self:stretch;width:34px;background:#f1f5f9;color:#475569;border-left:1px solid #e2e8f0;border-radius:0;padding:0;font-size:18px;line-height:1;white-space:nowrap;font-weight:400}
+.cm-alertbar.cm-reduced .cm-tickwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.cm-alertbar.cm-reduced .cm-tickwrap::-webkit-scrollbar{display:none}
+.cm-alertbar.cm-reduced .cm-ticktrack{animation:none}
+@media (prefers-reduced-motion: reduce){.cm-ticktrack{animation:none!important}.cm-tickwrap{overflow-x:auto!important;-webkit-overflow-scrolling:touch}}
 .cm-flash{animation:cmFlash 3s ease}
 @keyframes cmFlash{0%,55%{background:#fef3c7;box-shadow:0 0 0 2px #f59e0b inset}100%{background:transparent;box-shadow:0 0 0 0 #f59e0b00}}
 </style></head><body>
@@ -1722,18 +1731,54 @@ function cmAlertItems(opts){
  const pending=admin?cmPendingUids().length:0;
  return{items,pending,multi};
 }
+function cmTickItemHtml(x,a,dup){
+ const tb=dup?' tabindex="-1"':'',ah=dup?' aria-hidden="true"':'';
+ if(x.kind==='pending')return '<button type="button" class="cm-alertchip cm-pending" data-k="pending" onclick="cmAlertPending()" title="가입자 권한 관리로 이동"'+tb+ah+'>👤 가입 승인 대기 '+x.pending+'명</button><span class="cm-ticksep"'+ah+'>·</span>';
+ const dt=a.multi?' <span class="cm-alert-dept">· '+esc(deptName(x.deptId))+'</span>':'';
+ return '<button type="button" class="cm-alertchip" data-k="'+esc(x.kind)+'" data-d="'+esc(x.deptId)+'" data-i="'+esc(x.id)+'" onclick="cmAlertOpen(this.dataset.k,this.dataset.d,this.dataset.i)" title="'+esc(x.label+' · '+x.title+(a.multi?' · '+deptName(x.deptId):''))+'"'+tb+ah+'>'+x.icon+' '+esc(x.label)+' · '+esc(cmClip(x.title,26))+dt+'</button><span class="cm-ticksep"'+ah+'>·</span>';
+}
 function cmAlertBarHtml(opts){
  const a=cmAlertItems(opts);
  if(!a.items.length&&!a.pending)return '';
- let chips='';
- if(a.pending)chips+='<button type="button" class="cm-alertchip cm-pending" data-k="pending" onclick="cmAlertPending()" title="가입자 권한 관리로 이동">👤 가입 승인 대기 '+a.pending+'명</button>';
- a.items.forEach(it=>{
-  const dt=a.multi?' <span class="cm-alert-dept">· '+esc(deptName(it.deptId))+'</span>':'';
-  chips+='<button type="button" class="cm-alertchip" data-k="'+esc(it.kind)+'" data-d="'+esc(it.deptId)+'" data-i="'+esc(it.id)+'" onclick="cmAlertOpen(this.dataset.k,this.dataset.d,this.dataset.i)" title="'+esc(it.label+' · '+it.title+(a.multi?' · '+deptName(it.deptId):''))+'"'+'>'+it.icon+' '+esc(it.label)+' · '+esc(cmClip(it.title))+dt+'</button>';
- });
- const allBtn=a.items.length?'<button type="button" class="cm-alertall" onclick="cmAlertsReadAll()" title="모두 읽음" aria-label="모두 읽음">모두 읽음</button>':'';
- return '<div class="cm-alertbar" id="cmAlertBar" role="region" aria-label="새소식 한 줄 알림"><div class="cm-alertchips">'+chips+'</div>'+allBtn+'</div>';
+ const list=[];
+ if(a.pending)list.push({kind:'pending',pending:a.pending});
+ a.items.forEach(it=>list.push(it));
+ let group='';list.forEach(x=>{group+=cmTickItemHtml(x,a,false)});
+ const close=a.items.length?'<button type="button" class="cm-alertclose" onclick="cmAlertsReadAll()" title="모두 읽음" aria-label="모두 읽음">×</button>':'';
+ return '<div class="cm-alertbar" id="cmAlertBar" role="region" aria-label="새소식 한 줄 알림">'
+  +'<span class="cm-alertbadge">🆕 새소식</span>'
+  +'<div class="cm-tickwrap" id="cmTickWrap" onpointerdown="cmTickPause()" onpointerup="cmTickResume()" onpointercancel="cmTickResume()" onpointerleave="cmTickResume()" ontouchstart="cmTickPause()" ontouchend="cmTickResume()" ontouchcancel="cmTickResume()">'
+  +'<div class="cm-ticktrack" id="cmTickTrack"><div class="cm-tickgroup" id="cmTickGroup">'+group+'</div></div>'
+  +'</div>'+close+'</div>';
 }
+// 뉴스 단신 티커: 한 묶음(gw)을 50px/s로 왼쪽으로 흘린다. 묶음을 복제해 끊김 없이 이어 붙이고, 묶음 너비만큼(-gw) 이동하면 처음과 같아진다.
+function cmTickPause(){const b=$('cmAlertBar');if(b)b.classList.add('cm-held')}
+function cmTickResume(){const b=$('cmAlertBar');if(b)b.classList.remove('cm-held')}
+function cmTickInit(){
+ const bar=$('cmAlertBar');if(!bar)return;
+ const wrap=$('cmTickWrap'),track=$('cmTickTrack'),g=$('cmTickGroup');
+ if(!wrap||!track||!g)return;
+ [...track.querySelectorAll('.cm-tickgroup')].slice(1).forEach(x=>x.remove());
+ bar.classList.remove('cm-reduced');bar.removeAttribute('data-tick-speed');track.style.animationDuration='';track.style.removeProperty('--cm-shift');
+ let reduce=false;try{reduce=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)}catch(e){}
+ if(reduce){bar.classList.add('cm-reduced');return}
+ const gw=g.getBoundingClientRect().width;if(!gw)return;
+ const ww=wrap.clientWidth||300;
+ const copies=Math.max(2,Math.ceil(ww/gw)+1);
+ for(let i=1;i<copies;i++){
+  const c=g.cloneNode(true);c.removeAttribute('id');c.setAttribute('aria-hidden','true');
+  c.querySelectorAll('button').forEach(b=>b.setAttribute('tabindex','-1'));
+  c.querySelectorAll('.cm-ticksep').forEach(s=>s.setAttribute('aria-hidden','true'));
+  track.appendChild(c);
+ }
+ // 한 묶음 너비를 50px/s로 지나가게 한다(짧은 묶음은 최소 2.4초).
+ const dur=Math.max(2.4,gw/50);
+ track.style.animationDuration=(Math.round(dur*10)/10)+'s';
+ track.style.setProperty('--cm-shift','-'+(Math.round(gw*10)/10)+'px');
+ bar.setAttribute('data-tick-speed',String(Math.round(gw/dur*10)/10));
+}
+let _cmTickRz=null;
+window.addEventListener('resize',()=>{if(_cmTickRz)clearTimeout(_cmTickRz);_cmTickRz=setTimeout(cmTickInit,150)});
 function cmAlertFocus(elId){
  setTimeout(()=>{
   const el=$(elId);if(!el)return;
@@ -2391,6 +2436,7 @@ function render(){
   <small>부서 추가·대시보드 연결·초대 링크·가입자 권한 관리는 위 카드에서 합니다.</small></div>`:''}`;
  }
  animateCounts();
+ cmTickInit();
 }
 async function copyInvite(){
  if(!isAdmin()||!S.deptId){alert('초대 링크는 관리자만 복사할 수 있습니다.');return}
