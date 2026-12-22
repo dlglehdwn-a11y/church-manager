@@ -1617,7 +1617,7 @@ function noticesHtml(){
  if(!recent.length)return '';
  return '<div class="card" style="border:2px solid #fde68a;background:#fffbeb"><h3>📢 이번 주 공지</h3>'+recent.map(x=>'<div class="row"><span><b>'+esc(x[1].title)+'</b><br><small>'+esc(x[1].body||'')+'</small></span><small>'+esc(x[1].date||'')+'</small></div>').join('')+'</div>';
 }
-function render(){
+function render(){const _dOpen={};document.querySelectorAll('#view details[id]').forEach(el=>{_dOpen[el.id]=el.open});window._dOpen=_dOpen;
  const myMember=(S.memberId&&D().members&&D().members[S.memberId])||Object.values(D().members||{}).find(x=>x.name===(S.user&&S.user.name))||{};
  const myPosition=myMember.position&&![S.officerRole,'교사'].includes(myMember.position)?myMember.position:'';
  const myOfficer=['부장','총무','회계','서기'].includes(S.officerRole||myMember.officerRole)?(S.officerRole||myMember.officerRole):'';
@@ -1974,8 +1974,8 @@ function render(){
   ${can('attendance')?`<div class="stat"><span>이번달 평균 출석</span><b>${cur.attAvg.toFixed(1)}명</b><small>${cur.sessions}회 · 출석률 ${cur.attRate.toFixed(1)}% · 지난달 ${prev.attAvg.toFixed(1)}명</small></div>`:''}
   ${can('members')?`<div class="stat"><span>아이 / 교사</span><b>${cur.kids}명 / ${cur.teachers}명</b><small>새로 등록한 아이 ${cur.newKids}명</small></div>`:''}
   </div></div>
-  <div class="card"><details open><summary style="cursor:pointer;font-weight:700;font-size:18px">📝 안건 기록·회의록 메모</summary><small>안건·결정 사항·다음 달 준비를 적어 저장하세요. 복사·엑셀·문서 파일에도 함께 들어갑니다.</small><textarea id="meetingNote" rows="8" placeholder="예: 안건 1. 겨울나들이 차량 준비\n결정: ...">${esc(((D().meetingNotes||{})[m]||{}).text||'')}</textarea><p><button onclick="saveMeetingNote('${m}')">회의록 저장</button> ${((D().meetingNotes||{})[m]||{}).updatedAt?'<small>마지막 저장 '+esc(new Date(((D().meetingNotes||{})[m]).updatedAt).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:false}).slice(0,20))+' · '+esc(((D().meetingNotes||{})[m]).byName||'')+'</small>':''}</p></details></div>
-  ${can('financeView')?`<div class="card"><details><summary style="cursor:pointer;font-weight:700;font-size:18px">💰 재정보고 (눌러서 펼치기)</summary>
+  <div class="card"><details id="monthlyNote" open><summary style="cursor:pointer;font-weight:700;font-size:18px">📝 안건 기록·회의록 메모</summary><small>안건·결정 사항·다음 달 준비를 적어 저장하세요. 복사·엑셀·문서 파일에도 함께 들어갑니다.</small><textarea id="meetingNote" rows="8" placeholder="예: 안건 1. 겨울나들이 차량 준비\n결정: ...">${esc(((D().meetingNotes||{})[m]||{}).text||'')}</textarea><p><button onclick="saveMeetingNote('${m}')">회의록 저장</button> ${((D().meetingNotes||{})[m]||{}).updatedAt?'<small>마지막 저장 '+esc(new Date(((D().meetingNotes||{})[m]).updatedAt).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:false}).slice(0,20))+' · '+esc(((D().meetingNotes||{})[m]).byName||'')+'</small>':''}</p></details></div>
+  ${can('financeView')?`<div class="card"><details id="monthlyFinance"><summary style="cursor:pointer;font-weight:700;font-size:18px">💰 재정보고 (눌러서 펼치기)</summary>
   <div class="hbar"><span>지난달 수입</span><div class="track"><div class="fill" style="width:${Math.round(prev.income/maxFin*100)}%"></div></div><b>${won(prev.income)}</b></div>
   <div class="hbar"><span>이번달 수입</span><div class="track"><div class="fill" style="width:${Math.round(cur.income/maxFin*100)}%;background:#16a34a"></div></div><b>${won(cur.income)}</b></div>
   <div class="hbar"><span>지난달 지출</span><div class="track"><div class="fill" style="width:${Math.round(prev.expense/maxFin*100)}%;background:#f59e0b"></div></div><b>${won(prev.expense)}</b></div>
@@ -1990,7 +1990,7 @@ function render(){
   <h4>이번달 지출 분류</h4>
   ${EXPENSE_CATS.filter(c=>c!=='사례비').map(c=>wonRow(c,prev.expenseCats[c],cur.expenseCats[c])).join('')}
   ${!can('finance')?'<div class="warn">재정 보기 전용입니다. 입력·수정·삭제는 회계와 관리자만 합니다.</div>':''}</details></div>`:''}
-  ${can('attendance')?`<div class="card"><details><summary style="cursor:pointer;font-weight:700;font-size:18px">✅ 출석 보고 (눌러서 펼치기)</summary>
+  ${can('attendance')?`<div class="card"><details id="monthlyAttendance"><summary style="cursor:pointer;font-weight:700;font-size:18px">✅ 출석 보고 (눌러서 펼치기)</summary>
   <div class="hbar"><span>${monthLabel(prev.month)} 평균</span><div class="track"><div class="fill" style="width:${Math.round(prev.attAvg/maxAtt*100)}%"></div></div><b>${prev.attAvg.toFixed(1)}명</b></div>
   <div class="hbar"><span>${monthLabel(cur.month)} 평균</span><div class="track"><div class="fill" style="width:${Math.round(cur.attAvg/maxAtt*100)}%;background:#16a34a"></div></div><b>${cur.attAvg.toFixed(1)}명</b></div>
   ${row('아이 평균',prev.attAvg,cur.attAvg,'명',1)}
@@ -1999,12 +1999,12 @@ function render(){
   <h4>반별 출석</h4>
   ${Object.entries(cur.classAtt).sort((a,b)=>classSort(a[0],b[0])).map(([g,val])=>{const pv=prev.classAtt[g]||{avg:0,rate:0};return `<div class="row"><span><b>${classIcon(g)} ${esc(g)}</b><br><small>아이 ${val.kids}명 · 교사 ${val.teachers}명</small></span><span style="text-align:right">평균 ${pv.avg.toFixed(1)}명 → <b>${val.avg.toFixed(1)}명</b><br><small>출석률 ${val.rate.toFixed(1)}% · ${deltaText(val.avg,pv.avg,'명',1)}</small></span></div>`}).join('')||'<p>반 자료가 없습니다.</p>'}</details></div>`:''}
   ${nextMonthPlanHtml(m)}
-  <div class="card"><details><summary style="cursor:pointer;font-weight:700;font-size:18px">📌 그 밖의 통계 (눌러서 펼치기)</summary>
+  <div class="card"><details id="monthlyStats"><summary style="cursor:pointer;font-weight:700;font-size:18px">📌 그 밖의 통계 (눌러서 펼치기)</summary>
   ${can('members')?row('전체 교인',prev.members,cur.members,'명')+row('아이',prev.kids,cur.kids,'명')+row('교사',prev.teachers,cur.teachers,'명')+row('새로 등록한 아이',prev.newKids,cur.newKids,'명')+row('생일인 사람',prev.birthdays,cur.birthdays,'명'):''}
   ${can('talent')&&talentEnabled()?row('달란트 적립',prev.talentPlus,cur.talentPlus,'')+row('달란트 사용',prev.talentMinus,cur.talentMinus,'')+row('달란트 잔액 합계',prev.talentBalance,cur.talentBalance,''):''}
   ${can('visits')?row('심방',prev.visits,cur.visits,'건'):''}
   ${(can('ministry')||canPrivatePrayer())?row('새 기도제목',prev.prayersNew,cur.prayersNew,'건')+row('기도 응답',prev.prayersAnswered,cur.prayersAnswered,'건')+row('기도 중',prev.praying,cur.praying,'건'):''}</details></div>
-  <div class="card"><details><summary style="cursor:pointer;font-weight:700;font-size:18px">📋 복사해서 쓰는 월례회 자료 (눌러서 펼치기)</summary><textarea rows="14" readonly>${esc(monthlyReportText(m))}</textarea>
+  <div class="card"><details id="monthlyCopy"><summary style="cursor:pointer;font-weight:700;font-size:18px">📋 복사해서 쓰는 월례회 자료 (눌러서 펼치기)</summary><textarea rows="14" readonly>${esc(monthlyReportText(m))}</textarea>
   <p><button onclick="copyMonthlyReport()">자료 복사</button> <button class="sub" onclick="downloadMonthlyReport()">파일 받기</button></p></details></div>`;
  }
  if(S.tab==='board'){
@@ -2259,6 +2259,7 @@ function render(){
   ${isAdmin()?`<div class="card"><h3>교회 설정</h3><label>교회 이름<input id="churchRename" value="${esc(S.data.meta.church||'')}"></label><button onclick="renameChurch()">교회 이름 저장</button>
   <small>부서 추가·대시보드 연결·초대 링크·가입자 권한 관리는 위 카드에서 합니다.</small></div>`:''}`;
  }
+ document.querySelectorAll('#view details[id]').forEach(el=>{if(el.id in (window._dOpen||{}))el.open=window._dOpen[el.id]});
  animateCounts();
 }
 
