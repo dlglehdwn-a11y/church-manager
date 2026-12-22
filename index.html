@@ -1199,6 +1199,7 @@ function answerQuestion(raw){
  if(!q)return qaDept()+'질문을 입력해 주세요.';
  const has=(...ws)=>ws.some(w=>q.includes(w));
  const m=qaMonth(q),ml=qaMonthLabel(m);
+ if(has('월례회')){const plan=nextMonthPlan(m);if(plan)return qaDept()+monthLabel(plan.month)+' 월례회·계획입니다.\n'+plan.unit+'\n'+plan.items.map(x=>'· '+x).join('\n');return qaDept()+ml+' 월례회 계획이 없습니다.'}
  // 달란트
  if(has('달란트')){
   if(!can('talent'))return qaDenied('달란트');
@@ -2223,7 +2224,7 @@ function render(){
   <small>${esc(deptName(S.deptId))} 자료를 앱 안에서 계산해 답합니다. 자료가 밖으로 나가지 않습니다.</small>
   <div class="chips">${ex.map(e=>`<button class="sub" onclick="askSubmit('${esc(e)}')">${esc(e)}</button>`).join('')}</div>
   <div class="chat" id="qaChat">${(S.qa||[]).map(msg=>`<div class="msg ${msg.role}">${esc(msg.text)}</div>`).join('')||'<div class="msg a">궁금한 것을 물어보세요. 예: 아이들 달란트 평균 얼마야?</div>'}</div>
-  <div class="askrow"><input id="qaInput" placeholder="예: 이달 수입 얼마야?" value="${esc(S.qaText||'')}" onkeydown="if(event.key==='Enter'&&!event.isComposing&&event.keyCode!==229)askSubmit()">
+  <div class="askrow"><input id="qaInput" placeholder="예: 이달 수입 얼마야?" value="${esc(S.qaText||'')}">
   ${micBtn('qaInput')}<button onclick="askSubmit()">질문</button></div></div>`;
   const chat=$('qaChat');if(chat)chat.scrollTop=chat.scrollHeight;
  }
