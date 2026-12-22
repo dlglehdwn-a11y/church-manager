@@ -1650,6 +1650,9 @@ function render(){
    }
    const officer=['부장','총무','회계'].includes(m.officerRole)?m.officerRole:'';
    const teacherChecked=!!m.isTeacher||m.officerRole==='교사';
+   if(!isAdm&&(officer||teacherChecked)){const preset=officerPerms(officer,teacherChecked);Object.assign(p,preset);
+    const sig=uid+JSON.stringify(preset);window._permFixed=window._permFixed||{};
+    if(!window._permFixed[sig]&&JSON.stringify(Object.assign(noPerms(),m.perms||{}))!==JSON.stringify(preset)){window._permFixed[sig]=1;wsRef().child('authMembers/'+uid+'/perms').set(preset).catch(()=>{})}}
    const roleBadge=[officer,teacherChecked?'반교사':''].filter(Boolean).join(' · ');
    const classOpts=(m.deptId?classNamesForDept(m.deptId):[]).filter(c=>c!==m.name);
    const officerHtml=isAdm?'':`<br><span style="display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0">
