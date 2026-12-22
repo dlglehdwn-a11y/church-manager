@@ -122,9 +122,9 @@ function noPerms(){return{members:false,finance:false,financeView:false,ministry
 function allPerms(){return{members:true,finance:true,financeView:true,ministry:true,visits:true,attendance:true,delete:true,export:true,privatePrayer:false,talent:true}}
 function officerPerms(role,isTeacher){
  const p=noPerms();
- if(role==='부장'||role==='총무'){p.members=true;p.financeView=true;p.ministry=true;p.visits=true;p.attendance=true;p.talent=true}
+ if(role==='부장'||role==='총무'){p.members=true;p.finance=true;p.financeView=true;p.ministry=true;p.visits=true;p.attendance=true;p.talent=true}
  else if(role==='회계'){p.members=true;p.finance=true;p.financeView=true;p.export=true}
- if(isTeacher||role==='교사'){p.members=true;p.attendance=true;p.talent=true;p.visits=true}
+ if(isTeacher||role==='교사'){p.members=true;p.attendance=true;p.talent=true;p.visits=true;p.financeView=true}
  return p;
 }
 function emptyDept(){return{members:{},offerings:{},expenses:{},visits:{},prayers:{},prayersPrivate:{},attendance:{},talentLedger:{},classList:{},classIcons:{},auditLog:{},notices:{},board:{},meetingNotes:{}}}
@@ -133,7 +133,8 @@ function isAdmin(){return S.demo||S.role==='admin'}
 function can(p){
  if(p==='privatePrayer')return S.demo||S.isOwner||!!S.perms.privatePrayer;
  if(isAdmin())return true;
- if(p==='financeView')return !!(S.perms.finance||S.perms.financeView);
+ if(p==='finance')return !!(S.perms.finance||['부장','총무','회계'].includes(S.officerRole));
+ if(p==='financeView')return !!(S.perms.finance||S.perms.financeView||S.perms.members);
  if(p==='visits')return !!(S.perms.visits||S.perms.ministry);
  return !!S.perms[p];
 }
@@ -1453,8 +1454,7 @@ function nextMonthPlanHtml(m){
  const plan=nextMonthPlan(m);
  if(!plan)return '';
  const url=dashboardUrlForDept(S.deptId);
- return `<div class="card" style="border:2px solid #bfdbfe"><div class="classhead"><div style="cursor:pointer" onclick="openPlan('${plan.month}','')"><h3>🗓️ 다음달 계획 · ${monthLabel(plan.month)} ›</h3><small>${esc(plan.unit)} · 행사를 누르면 내용이 열립니다</small></div>${url?`<button class="sub" onclick="openDashboard(decodeURIComponent('${encodeURIComponent(url)}'))">대시보드 열기</button>`:''}</div>
- <div class="menu" style="margin-top:10px">${plan.items.map((x,i)=>`<button onclick="openPlan('${plan.month}',decodeURIComponent('${encodeURIComponent(x)}'))"><i>${['📌','🎂','🙏','📖','🤝','🏆'][i%6]}</i>${esc(x)}</button>`).join('')}</div></div>`;
+ return `<div class="card" style="border:2px solid #bfdbfe"><details><summary style="cursor:pointer;font-weight:700;font-size:18px">🗓️ 다음달 계획 · ${monthLabel(plan.month)} (눌러서 펼치기)</summary><small>${esc(plan.unit)} · 행사를 누르면 내용이 열립니다</small><div class="menu" style="margin-top:10px">${plan.items.map((x,i)=>`<button onclick="openPlan('${plan.month}',decodeURIComponent('${encodeURIComponent(x)}'))"><i>${['📌','🎂','🙏','📖','🤝','🏆'][i%6]}</i>${esc(x)}</button>`).join('')}</div></details></div>`;
 }
 function nextMonthPlanText(m){
  const plan=nextMonthPlan(m);
@@ -1710,15 +1710,13 @@ function render(){
   if(can('members'))menu.push(['👥','교인관리',"go('members')"]);
   if(can('finance'))menu.push(['💵','수입입력',"go('money',{finTab:'income'})"],['🧾','지출입력',"go('money',{finTab:'expense'})"]);
   else if(can('financeView'))menu.push(['💰','재정 보기',"go('money')"]);
-  if(can('visits'))menu.push(['🏠','심방기록',"go('care',{careTab:'visits'})"]);
-  if(can('ministry')||canPrivatePrayer())menu.push(['🙏','기도제목',"go('care',{careTab:'prayers'})"]);
-  if(can('attendance'))menu.push(['✅','출석체크',"go('att')"]);
+      if(can('attendance')&&!S.isTeacher)menu.push(['✅','출석체크',"go('att')"]);
   if(can('financeView')||can('members'))menu.push(['📊','리포트',"go('report')"]);
   if(can('members')||can('financeView')||can('attendance'))menu.push(['🗂️','월례회 자료',"go('monthly')"]);
   if(can('export'))menu.push(['📗','Excel공유',"go('excel')"]);
   if(can('members'))menu.push(['➕','교인등록',"go('members')"],['📥','엑셀가져오기',"go('import')"],['🌱','새신자',"S.memberFilter='새신자';go('members')"],['👨‍👩‍👧','모임·구역',"go('groups')"]);
-  if(talentEnabled()&&can('members'))menu.push(['🧒','아이들',"S.kidId='';go('kids')"]);
-  if(talentEnabled()&&can('talent'))menu.push(['🪙','달란트통장',"go('talent')"]);
+  if(talentEnabled()&&can('members')&&!S.isTeacher)menu.push(['🧒','아이들',"S.kidId='';go('kids')"]);
+  if(talentEnabled()&&can('talent')&&!S.isTeacher)menu.push(['🪙','달란트통장',"go('talent')"]);
   if(isAdmin())menu.push(['⛪','전교인',"go('allmembers')"]);
   if(bandUrlForDept(S.deptId))menu.push(['🟢','네이버밴드',"window.open(decodeURIComponent('"+encodeURIComponent(bandUrlForDept(S.deptId))+"'),'_blank','noopener')"]);if(can('members'))menu.push(['📌','게시판·공지',"go('board')"],['💬','질문하기',"go('ask')"]);
   const menuOrder={'네이버밴드':-1,'아이들':0,'출석체크':1,'달란트통장':2,'심방기록':3,'수입입력':4,'재정 보기':4,'지출입력':5,'교인관리':6,'리포트':7,'월례회 자료':8,'기도제목':9,'질문하기':10,'교인등록':11,'엑셀가져오기':12,'새신자':13,'모임·구역':14,'Excel공유':15,'전교인':16};
