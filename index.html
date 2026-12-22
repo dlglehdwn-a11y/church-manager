@@ -2259,6 +2259,7 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
   <small>부서 추가·대시보드 연결·초대 링크·가입자 권한 관리는 위 카드에서 합니다.</small></div>`:''}`;
  }
  document.querySelectorAll('#view details[id]').forEach(el=>{if(el.id in (window._dOpen||{}))el.open=window._dOpen[el.id]});
+ if(!window._finFold){window._finFold=1;document.addEventListener('click',e=>{const d=document.getElementById('monthlyFinance');if(d&&d.open&&!e.target.closest('#monthlyFinance summary'))d.open=false})}
  animateCounts();
 }
 
