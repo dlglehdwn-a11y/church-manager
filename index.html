@@ -26,7 +26,7 @@ nav{position:fixed;left:0;right:0;bottom:0;background:#fff;display:flex;box-shad
 nav button{flex:1;background:none;color:#64748b;border-radius:0;padding:10px 0 12px;font-size:13px}
 nav button i{display:block;font-size:22px;font-style:normal}nav button.on{color:#1e3a5f;font-weight:700}
 .row{display:flex;justify-content:space-between;gap:8px;padding:11px 0;border-bottom:1px solid #eef2f7;align-items:center}
-small{color:#64748b}.hide{display:none}.warn{background:#fff7e0;border-radius:12px;padding:12px}
+small{color:#64748b}.hide{display:none!important}.warn{background:#fff7e0;border-radius:12px;padding:12px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.chips button{background:#e8eef7;color:#334155;padding:9px 14px;font-size:14px}.chips button.on{background:#1e3a5f;color:#fff}
 @media(max-width:600px){.grid{grid-template-columns:repeat(3,1fr)}.menu{grid-template-columns:repeat(4,1fr)}}
 @media(min-width:900px){nav{left:50%;transform:translateX(-50%);max-width:980px;border-radius:18px 18px 0 0}}
@@ -158,7 +158,7 @@ function delBtn(kind,id){return can('delete')&&canWriteKind(kind)?`<button class
 function D(){if(!S.deptId)return emptyDept();if(!S.data.deptData[S.deptId])S.data.deptData[S.deptId]=emptyDept();const d=S.data.deptData[S.deptId];for(const k in emptyDept())if(!d[k])d[k]={};return d}
 function deptName(id){return (S.data.departments[id]||{}).name||id||''}
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const won=n=>Number(n||0).toLocaleString()+'원', today=()=>new Date().toISOString().slice(0,10);
+const won=n=>Number(n||0).toLocaleString()+'원', today=()=>new Date(Date.now()+9*3600*1000).toISOString().slice(0,10);
 const code6=()=>Math.random().toString(36).slice(2,8).toUpperCase();
 const DEFAULT_CFG={apiKey:"AIzaSyCC6fBPU1WdT8QRbF0KrZ5W8bfRob1Ayzc",authDomain:"church-manager-56f17.firebaseapp.com",databaseURL:"https://church-manager-56f17-default-rtdb.firebaseio.com",projectId:"church-manager-56f17",storageBucket:"church-manager-56f17.firebasestorage.app",messagingSenderId:"285882206638",appId:"1:285882206638:web:44a41870a73886b63ba03f"};
 function cfg(){try{return JSON.parse(localStorage.getItem('cm-cfg')||'null')||DEFAULT_CFG}catch(e){return DEFAULT_CFG}}
@@ -627,6 +627,7 @@ async function setRole(uid,role){
  const m=S.data.authMembers[uid];if(!m)return;
  if(role!=='admin'&&!S.isOwner){alert('관리자 해제는 최고 관리자만 할 수 있습니다.');return}
  if(uid===S.data.meta.admin){alert('최고 관리자는 해제할 수 없습니다. 먼저 최고 관리자 넘기기를 하세요.');return}
+ if(S.data.meta.owners&&S.data.meta.owners[uid]){alert('공동 최고 관리자는 먼저 최고 관리자 해제를 한 뒤 관리자 해제를 하세요.');return}
  if(!confirm((m.name||m.email)+' 님을 '+(role==='admin'?'관리자로 지정할까요? 모든 부서와 자료를 보고 권한을 설정할 수 있게 됩니다.':'관리자에서 해제할까요? 권한이 모두 꺼집니다.')))return;
  try{
   await wsRef().child('authMembers/'+uid+'/role').set(role);
@@ -642,7 +643,7 @@ async function transferOwner(uid){
   await wsRef().child('authMembers/'+uid+'/role').set('admin');
   await wsRef().child('authMembers/'+uid+'/perms').set(Object.assign(allPerms(),{privatePrayer:!!(m.perms&&m.perms.privatePrayer)}));
   await wsRef().child('meta/admin').set(uid);
-  S.isOwner=false;alert('최고 관리자를 넘겼습니다. 본인은 일반 관리자로 남습니다.');
+  S.isOwner=!!(S.data.meta.owners&&S.data.meta.owners[S.user.uid]);alert(S.isOwner?'최고 관리자를 넘겼습니다. 본인은 공동 최고 관리자로 남습니다.':'최고 관리자를 넘겼습니다. 본인은 일반 관리자로 남습니다.');
  }catch(e){alert('넘기기 실패: '+e.message)}
  render();
 }
@@ -659,6 +660,7 @@ async function setCoOwner(uid,on){
    await wsRef().child('meta/owners/'+uid).set(true);
   }else{
    await wsRef().child('meta/owners/'+uid).set(null);
+   await wsRef().child('authMembers/'+uid+'/perms').set(Object.assign(allPerms(),{privatePrayer:false}));
   }
   alert(on?'최고 관리자로 함께 지정했습니다.':'최고 관리자 지정을 해제했습니다.');
  }catch(e){alert('변경 실패: '+e.message)}
@@ -1589,7 +1591,7 @@ function saveBoardPost(){
  if(f.size>700*1024)return alert('첨부 파일은 700KB 이하만 가능합니다. 큰 문서는 드라이브 링크를 본문에 적어 주세요.');
  const r=new FileReader();r.onload=()=>done({name:f.name,data:r.result});r.readAsDataURL(f);
 }
-function saveMeetingNote(m){const txt=$('meetingNote').value;const obj={month:m,text:txt,byName:S.user?S.user.name:'',updatedAt:new Date().toISOString()};D().meetingNotes[m]=obj;persist('deptData/'+S.deptId+'/meetingNotes/'+m,obj);alert('회의록 메모를 저장했습니다.');render()}
+function saveMeetingNote(m){if(!canWriteKind('meetingNotes')){alert('회의록을 저장할 권한이 없습니다.');return}const txt=$('meetingNote').value;const obj={month:m,text:txt,byName:S.user?S.user.name:'',updatedAt:new Date().toISOString()};D().meetingNotes[m]=obj;persist('deptData/'+S.deptId+'/meetingNotes/'+m,obj);alert('회의록 메모를 저장했습니다.');render()}
 function downloadMonthlyExcel(){
  const m=S.monthlyMonth||today().slice(0,7);
  const rows=monthlyReportText(m).split('\n').map(l=>'"'+l.replace(/"/g,'""')+'"');
@@ -1625,7 +1627,7 @@ function render(){
   $('deptBox').innerHTML='<b>부서</b><div class="chips">'+Object.entries(S.data.departments).map(([id,d])=>`<button class="${S.deptId===id?'on':''}" onclick="switchDept('${id}')">${esc(d.name)}</button>`).join('')+'<button onclick="addDept()">＋ 부서 추가</button></div><small>관리자는 모든 부서를 볼 수 있습니다. 부서마다 초대 링크가 따로 있어 담당자는 자기 부서만 봅니다.</small>'+(S.deptId?'<div style="margin-top:10px"><b>'+esc(deptName(S.deptId))+' 대시보드 연결</b><input id="dashUrl" placeholder="https://... (비우면 연결 해제)" value="'+esc(dashboardUrlForDept(S.deptId))+'"><button class="sub" onclick="setDashboardUrl()">대시보드 링크 저장</button><div style="margin-top:10px"><b>'+esc(deptName(S.deptId))+' 네이버 밴드 연결</b><input id="bandUrl" placeholder="밴드 초대 링크 https://band.us/..." value="'+esc(bandUrlForDept(S.deptId))+'"><button class="sub" onclick="setBandUrl()">밴드 링크 저장</button><small>유초등부·유아유치부마다 따로 넣으면 그 부서 빠른 메뉴에 네이버밴드 버튼이 뜹니다.</small></div><label style="display:block;margin-top:10px"><input type="checkbox" style="width:auto" '+(talentEnabled(S.deptId)?'checked':'')+' onchange="setTalentEnabled(this.checked)"> 달란트 통장 사용 (유초등부는 기본 켜짐)</label></div>':'');
   const permLabels=[['members','교인'],['finance','재정 입력·수정'],['financeView','재정 보기'],['ministry','기도·사역'],['visits','심방'],['attendance','출석'],['delete','삭제'],['export','엑셀'],['privatePrayer','비공개 기도(사역자)'],['talent','달란트']];
   const ownerUid=S.data.meta.admin;
-  const owner=S.data.authMembers[ownerUid]||{};
+  const owner=S.data.authMembers[ownerUid]||{};const ownerNames=[ownerUid,...Object.keys(S.data.meta.owners||{})].filter((v,i,a)=>a.indexOf(v)===i).map(id=>{const a=S.data.authMembers[id]||{};return a.name||a.email||id}).join(', ');
   const adminNames=Object.entries(S.data.authMembers||{}).filter(([uid,m])=>m.role==='admin'||uid===ownerUid).map(([uid,m])=>esc(m.name||m.email||uid)+(uid===ownerUid?' (최고)':'')).join(', ');
   const rows=Object.entries(S.data.authMembers||{}).map(([uid,m])=>{
    const p=Object.assign(noPerms(),m.perms||{});
@@ -1651,7 +1653,7 @@ function render(){
     <br><small>부장·총무: 부서 전체 보기·관리, 반별 수정 가능, 재정은 보기만 · 회계: 수입·지출 입력·수정 · 반교사 겸임: 임원과 함께 담당 반 아이들 출석·달란트·심방 관리</small>`;
    return `<div class="row" style="align-items:flex-start"><span><b>${esc(m.name||m.email||uid)}</b> ${(uid===ownerUid||(S.data.meta.owners&&S.data.meta.owners[uid]))?'<small>[최고 관리자]</small>':isAdm?'<small>[관리자]</small>':roleBadge?'<span class="badge amber">'+esc(roleBadge)+(m.className?' · '+esc(m.className):'')+'</span>':''}<br><small>${esc(m.email||'')} · ${esc(m.deptId?deptName(m.deptId):'전체 부서')}</small>${officerHtml}${isAdm?(uid===ownerUid?'':'<br><label style="margin-right:8px;font-size:14px"><input type="checkbox" style="width:auto" '+(p.privatePrayer?'checked':'')+' onchange="setPerm(\''+uid+'\',\'privatePrayer\',this.checked)"> 비공개 기도(사역자)</label>'):'<br>'+permLabels.map(([k,lb])=>`<label style="margin-right:8px;font-size:14px"><input type="checkbox" style="width:auto" ${p[k]?'checked':''} onchange="setPerm('${uid}','${k}',this.checked)"> ${lb}</label>`).join('')}<br>${btns}</span></div>`;
   }).join('');
-  $('memberAdmin').innerHTML='<h3 style="margin:14px 0 4px">가입자 권한 관리</h3><small>최고 관리자: '+esc(owner.name||owner.email||ownerUid)+' · 관리자: '+adminNames+'</small>'+(rows||'<br><small>아직 가입한 담당자가 없습니다.</small>')+'<small>임원으로 지정하면 역할에 맞는 권한이 한 번에 적용됩니다. 그 뒤 체크박스로 사람마다 더 조정할 수 있습니다. 관리자 지정은 관리자가, 관리자 해제·최고 관리자 넘기기·최고 관리자 함께 지정은 최고 관리자만 할 수 있습니다. 담임목사님처럼 함께 최고 관리자로 지정하면 두 분 다 최고 관리자로 쓸 수 있습니다.</small>';
+  $('memberAdmin').innerHTML='<h3 style="margin:14px 0 4px">가입자 권한 관리</h3><small>최고 관리자: '+esc(ownerNames)+' · 관리자: '+adminNames+'</small>'+(rows||'<br><small>아직 가입한 담당자가 없습니다.</small>')+'<small>임원으로 지정하면 역할에 맞는 권한이 한 번에 적용됩니다. 그 뒤 체크박스로 사람마다 더 조정할 수 있습니다. 관리자 지정은 관리자가, 관리자 해제·최고 관리자 넘기기·최고 관리자 함께 지정은 최고 관리자만 할 수 있습니다. 담임목사님처럼 함께 최고 관리자로 지정하면 두 분 다 최고 관리자로 쓸 수 있습니다.</small>';
  }else{
   $('deptBox').innerHTML=S.deptId?'<b>'+esc(deptName(S.deptId))+'</b> <small>자기 부서 자료만 보입니다.</small>':'';
   $('memberAdmin').innerHTML='';
@@ -1986,7 +1988,7 @@ function render(){
   ${can('visits')?row('심방',prev.visits,cur.visits,'건'):''}
   ${(can('ministry')||canPrivatePrayer())?row('새 기도제목',prev.prayersNew,cur.prayersNew,'건')+row('기도 응답',prev.prayersAnswered,cur.prayersAnswered,'건')+row('기도 중',prev.praying,cur.praying,'건'):''}
   </div>
-  <div class="card"><h3>📝 월례회 회의록 메모</h3><small>안건·결정 사항·다음 달 준비를 적어 저장하세요. 복사·엑셀·문서 파일에도 함께 들어갑니다.</small><textarea id="meetingNote" rows="8" placeholder="예: 안건 1. 겨울나들이 차량 준비\n결정: ...">${esc(((D().meetingNotes||{})[m]||{}).text||'')}</textarea><p><button onclick="saveMeetingNote('${m}')">회의록 저장</button> ${((D().meetingNotes||{})[m]||{}).updatedAt?'<small>마지막 저장 '+esc(String(((D().meetingNotes||{})[m]).updatedAt).slice(0,16).replace('T',' '))+' · '+esc(((D().meetingNotes||{})[m]).byName||'')+'</small>':''}</p></div>
+  <div class="card"><h3>📝 월례회 회의록 메모</h3><small>안건·결정 사항·다음 달 준비를 적어 저장하세요. 복사·엑셀·문서 파일에도 함께 들어갑니다.</small><textarea id="meetingNote" rows="8" placeholder="예: 안건 1. 겨울나들이 차량 준비\n결정: ...">${esc(((D().meetingNotes||{})[m]||{}).text||'')}</textarea><p><button onclick="saveMeetingNote('${m}')">회의록 저장</button> ${((D().meetingNotes||{})[m]||{}).updatedAt?'<small>마지막 저장 '+esc(new Date(((D().meetingNotes||{})[m]).updatedAt).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:false}).slice(0,20))+' · '+esc(((D().meetingNotes||{})[m]).byName||'')+'</small>':''}</p></div>
   <div class="card"><h3>복사해서 쓰는 월례회 자료</h3><textarea rows="14" readonly>${esc(monthlyReportText(m))}</textarea>
   <p><button onclick="copyMonthlyReport()">자료 복사</button> <button class="sub" onclick="downloadMonthlyReport()">파일 받기</button></p></div>`;
  }
