@@ -1739,13 +1739,12 @@ function render(){
   ${can('attendance')&&attSeries.length?`<small>최근 출석 인원 추이</small><div class="minibars">${attSeries.map(r=>`<div class="barcol"><small>${r.count}명</small><div class="barpair"><div class="bar" style="height:${Math.max(2,Math.round(r.count/maxAtt*56))}px"></div></div><small>${r.date.slice(5)}</small></div>`).join('')}</div>`:''}
   </div>`:'';
   const homeOfficers=mems.filter(x=>isOfficerMember(x[1])||isTeacherMember(x[1]));
-  const officerHtml=homeOfficers.length?`<div class="card"><h3>부서 임원·교사</h3><div class="teacherstrip">${homeOfficers.map(x=>`<span class="teachercard">${avatarHtml(x[1],40)}<span><b>${esc(x[1].name)}</b> <span class="badge amber">${memberKind(x[1])}</span><small>${x[1].group?classIcon(x[1].group)+' '+esc(x[1].group):esc(deptName(S.deptId))}</small></span></span>`).join('')}</div></div>`:'';
+  const officerHtml=homeOfficers.length?`<div class="card"><h3>부서 임원·교사</h3><div class="teacherstrip">${homeOfficers.map(x=>`<button class="teachercard" onclick="openClass('${esc(x[1].group||'전체')}')">${avatarHtml(x[1],40)}<span><b>${esc(x[1].name)}</b> <span class="badge amber">${memberKind(x[1])}</span><small>${x[1].group?classIcon(x[1].group)+' '+esc(x[1].group):esc(deptName(S.deptId))}</small></span></button>`).join('')}</div></div>`:'';
   const homeClasses=(talentEnabled()&&can('members'))?deptClassNames():[];
   const classHtml=homeClasses.length?`<div class="card"><h3>반별 바로가기</h3><small>반 아이콘을 누르면 그 반으로 바로 들어갑니다.</small><div class="menu" style="margin-top:10px">${homeClasses.map(g=>{const ck=mems.filter(x=>isChildMember(x[1])&&classNameOf(x[1])===g).length;const ct=mems.filter(x=>isTeacherMember(x[1])&&classNameOf(x[1])===g).length;return `<button onclick="openClass('${esc(g)}')"><i>${classIcon(g)}</i><b>${esc(g)}</b><br><small>아이 ${ck}명 · 교사 ${ct}명</small></button>`}).join('')}</div></div>`:'';
   const menuHtml=menu.length?`<div class="card"><h3>빠른 메뉴</h3><div class="menu">${menu.map(m=>`<button onclick="${m[2]}"><i>${m[0]}</i>${m[1]}</button>`).join('')}</div></div>`:'';
   v.innerHTML=`<div style="margin:4px 2px 8px"><small>지금 보는 부서</small> <b>${esc(deptName(S.deptId))}</b></div>`
   +(can('members')?tickerHtml()+noticesHtml()+officerHtml:'')
-  +classHtml
   +(can('members')?dashboardBannerHtml():'')+menuHtml+(can('members')?nextMonthPlanHtml(today().slice(0,7)):'')
   +(stats.length?`<div class="grid">${stats.map(s2=>`<button class="stat" onclick="${s2[4]}"><span>${s2[0]}</span><b data-countup="${s2[1]}" data-format="${s2[2]}" data-count-key="${s2[5]}">${s2[2]==='won'?won(s2[1]):s2[1].toLocaleString()+(s2[2]==='myeong'?'명':'건')}</b>${s2[3]?'<small>'+s2[3]+'</small>':''}</button>`).join('')}</div>`:'<div class="card warn">관리자 승인 대기 중입니다. 관리자가 영역 권한을 켜 주면 자료가 보입니다.</div>')
   +miniGraph
