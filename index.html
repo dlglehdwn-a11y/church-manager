@@ -70,8 +70,18 @@ label{font-size:14px;color:#475569}
 .micbtn{background:#e8eef7;color:#1c2733;padding:12px 14px;font-size:18px;line-height:1;white-space:nowrap}
 .micbtn.on{background:#dc2626;color:#fff;animation:micPulse 1s ease-in-out infinite}
 @keyframes micPulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 #dc262655}50%{transform:scale(1.08);box-shadow:0 0 0 8px #dc262600}}
-@media print{header,nav,.headbtns{display:none!important}body{padding:0;background:#fff}main{max-width:none}.card{box-shadow:none;border:1px solid #ddd}button{display:none!important}}
+@media print{header,nav,.headbtns,.cm-alertbar{display:none!important}body{padding:0;background:#fff}main{max-width:none}.card{box-shadow:none;border:1px solid #ddd}button{display:none!important}}
 h3{margin:6px 0 8px}h4{margin:10px 0 6px}.row{padding:8px 0}
+.cm-alertbar{display:flex;align-items:center;gap:2px;background:#fff;border:1px solid #d7e3f2;border-radius:12px;margin:6px 0 8px;padding:0 0 0 8px;min-height:36px;max-height:40px;box-shadow:0 2px 8px #1e3a5f14;overflow:hidden}
+.cm-alertchips{display:flex;align-items:center;gap:6px;flex:1;min-width:0;overflow-x:auto;white-space:nowrap;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:4px 0}
+.cm-alertchips::-webkit-scrollbar{display:none}
+.cm-alertchip{flex:0 0 auto;display:inline-block;background:#eef4fb;color:#1c2733;border-radius:999px;padding:5px 11px;font-size:13px;line-height:1.25;font-weight:600;max-width:76vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cm-alertchip:active{background:#dbe7f5}
+.cm-alertchip.cm-pending{background:#fef3c7;color:#92400e}
+.cm-alertchip .cm-alert-dept{font-weight:400;color:#64748b}
+.cm-alertall{flex:0 0 auto;align-self:stretch;background:#f1f5f9;color:#475569;border-left:1px solid #e2e8f0;border-radius:0;padding:0 9px;font-size:11px;line-height:1;white-space:nowrap}
+.cm-flash{animation:cmFlash 3s ease}
+@keyframes cmFlash{0%,55%{background:#fef3c7;box-shadow:0 0 0 2px #f59e0b inset}100%{background:transparent;box-shadow:0 0 0 0 #f59e0b00}}
 </style></head><body>
 <header><div class="headbar"><div><b id="headChurch" style="cursor:pointer" onclick="go('home')">⛪ 교회 관리 시스템</b><small id="who"></small></div><div class="headbtns hide" id="headBtns"><input id="headSearch" placeholder="🔍 교인 검색" style="width:130px;padding:9px 12px" onkeydown="if(event.key==='Enter')headMemberSearch()"><span id="headDepts" style="display:flex;gap:6px;flex-wrap:wrap"></span><button id="headAddMember" onclick="go('members')">+ 교인등록</button><button class="sub" onclick="go('settings')">설정</button></div></div></header>
 <main>
@@ -1659,6 +1669,101 @@ function noticesHtml(){
  if(!recent.length)return '';
  return '<div class="card" style="border:2px solid #fde68a;background:#fffbeb"><h3>📢 이번 주 공지</h3>'+recent.map(x=>'<div class="row"><span><b>'+esc(x[1].title)+'</b><br><small>'+esc(x[1].body||'')+'</small></span><small>'+esc(x[1].date||'')+'</small></div>').join('')+'</div>';
 }
+// ── 상단 새소식 1줄 알림 바 ──
+// 최근 7일 안에 올라온 새 게시글·공지·신규등록 교인(이 기기에서 아직 안 읽은 것)과 관리자의 가입 승인 대기를 홈 맨 위 얇은 한 줄로 보여 준다.
+// 읽음 상태는 이 기기의 localStorage 'cm_seen_v1'(키=부서|종류|ID → 읽은 시각)에만 저장한다. 새 항목이 없으면 아무것도 그리지 않는다.
+const CM_SEEN_KEY='cm_seen_v1';
+function cmSeenLoad(){try{const o=JSON.parse(localStorage.getItem(CM_SEEN_KEY)||'{}');return(o&&typeof o==='object'&&!Array.isArray(o))?o:{}}catch(e){return{}}}
+function cmSeenSave(o){try{const cut=Date.now()-30*864e5;const ks=Object.keys(o).filter(k=>!(o[k]<cut));if(ks.length>500)ks.sort((a,b)=>o[a]-o[b]).slice(0,ks.length-500).forEach(k=>delete o[k]);const out={};ks.forEach(k=>{out[k]=o[k]});localStorage.setItem(CM_SEEN_KEY,JSON.stringify(out))}catch(e){}}
+function cmSeenKey(deptId,kind,id){return deptId+'|'+kind+'|'+id}
+function cmAlertTs(o){o=o||{};if(o.createdAt){const t=Date.parse(o.createdAt);if(isFinite(t))return t}const d=o.regDate||o.date||'';if(/^\d{4}-\d{2}-\d{2}$/.test(d)){const t=Date.parse(d+'T00:00:00+09:00');if(isFinite(t))return t}return 0}
+function cmAlertFresh(ts){const now=Date.now();return ts>0&&now-ts<=7*864e5&&ts-now<=864e5}
+function cmClip(s,n){s=String(s||'');n=n||22;return s.length>n?s.slice(0,n-1)+'…':s}
+function cmPendingUids(){
+ if(!isAdmin())return [];
+ const meta=S.data.meta||{},ownerUid=meta.admin||'',owners=meta.owners||{};
+ const out=[];
+ Object.entries(S.data.authMembers||{}).forEach(([uid,m])=>{
+  if(!m||uid===S.user.uid||uid===ownerUid||owners[uid]||m.role==='admin')return;
+  const p=Object.assign(noPerms(),m.perms||{});
+  if(Object.keys(p).some(k=>!!p[k]))return;
+  if(['부장','총무','회계','교사'].includes(m.officerRole)||m.isTeacher)return;
+  out.push(uid);
+ });
+ return out;
+}
+function cmAlertItems(opts){
+ opts=opts||{};
+ const admin=isAdmin();
+ const multi=!!opts.allDepts&&admin;
+ let depts=[];
+ if(multi)depts=Object.keys(S.data.departments||{});
+ else if(S.deptId)depts=[S.deptId];
+ const seen=cmSeenLoad();
+ const items=[];
+ if(can('members')){
+  const defs=[['board','🆕','새 글'],['notices','📢','새 공지'],['members','👤','신규등록']];
+  depts.forEach(deptId=>{
+   const dd=deptDataOf(deptId)||{};
+   defs.forEach(([kind,icon,label])=>{
+    Object.entries(dd[kind]||{}).forEach(([id,o])=>{
+     if(!o)return;
+     const key=cmSeenKey(deptId,kind,id);
+     if(seen[key])return;
+     const ts=cmAlertTs(o);
+     if(!cmAlertFresh(ts))return;
+     const title=kind==='members'?String(o.name||'(이름 없음)'):String(o.title||'(제목 없음)');
+     items.push({kind,icon,label,title,deptId,id,ts,key});
+    });
+   });
+  });
+ }
+ items.sort((a,b)=>b.ts-a.ts);
+ const pending=admin?cmPendingUids().length:0;
+ return{items,pending,multi};
+}
+function cmAlertBarHtml(opts){
+ const a=cmAlertItems(opts);
+ if(!a.items.length&&!a.pending)return '';
+ let chips='';
+ if(a.pending)chips+='<button type="button" class="cm-alertchip cm-pending" data-k="pending" onclick="cmAlertPending()" title="가입자 권한 관리로 이동">👤 가입 승인 대기 '+a.pending+'명</button>';
+ a.items.forEach(it=>{
+  const dt=a.multi?' <span class="cm-alert-dept">· '+esc(deptName(it.deptId))+'</span>':'';
+  chips+='<button type="button" class="cm-alertchip" data-k="'+esc(it.kind)+'" data-d="'+esc(it.deptId)+'" data-i="'+esc(it.id)+'" onclick="cmAlertOpen(this.dataset.k,this.dataset.d,this.dataset.i)" title="'+esc(it.label+' · '+it.title+(a.multi?' · '+deptName(it.deptId):''))+'"'+'>'+it.icon+' '+esc(it.label)+' · '+esc(cmClip(it.title))+dt+'</button>';
+ });
+ const allBtn=a.items.length?'<button type="button" class="cm-alertall" onclick="cmAlertsReadAll()" title="모두 읽음" aria-label="모두 읽음">모두 읽음</button>':'';
+ return '<div class="cm-alertbar" id="cmAlertBar" role="region" aria-label="새소식 한 줄 알림"><div class="cm-alertchips">'+chips+'</div>'+allBtn+'</div>';
+}
+function cmAlertFocus(elId){
+ setTimeout(()=>{
+  const el=$(elId);if(!el)return;
+  try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){try{el.scrollIntoView()}catch(e2){}}
+  el.classList.add('cm-flash');
+  setTimeout(()=>{try{el.classList.remove('cm-flash')}catch(e){}},3200);
+ },80);
+}
+function cmAlertOpen(kind,deptId,id){
+ const seen=cmSeenLoad();seen[cmSeenKey(deptId,kind,id)]=Date.now();cmSeenSave(seen);
+ const sw=(deptId&&deptId!==S.deptId&&isAdmin())?deptId:'';
+ if(sw){try{localStorage.setItem('cm-dept',sw)}catch(e){}}
+ const dopt=sw?{deptId:sw}:{};
+ if(kind==='board'||kind==='notices'){go('board',dopt);cmAlertFocus('cm-row-'+kind+'-'+id);}
+ else if(kind==='members'){
+  const o=(deptDataOf(sw||S.deptId).members||{})[id]||{};
+  go('members',Object.assign({memberFilter:'전체',memberSearch:String(o.name||'')},dopt));
+  cmAlertFocus('cm-row-members-'+id);
+ }else render();
+}
+function cmAlertPending(){
+ go('settings');
+ const u=cmPendingUids()[0];
+ cmAlertFocus(u?('cm-row-pending-'+u):'memberAdmin');
+}
+function cmAlertsReadAll(){
+ const a=cmAlertItems({allDepts:S.tab==='allmembers'});
+ if(a.items.length){const o=cmSeenLoad(),t=Date.now();a.items.forEach(it=>{o[it.key]=t});cmSeenSave(o)}
+ render();
+}
 function render(){
  const myMember=(S.memberId&&D().members&&D().members[S.memberId])||Object.values(D().members||{}).find(x=>x.name===(S.user&&S.user.name))||{};
  const myPosition=myMember.position&&![S.officerRole,'교사'].includes(myMember.position)?myMember.position:'';
@@ -1700,12 +1805,14 @@ function render(){
     <label style="font-size:14px"><input type="checkbox" id="officerTeacher-${uid}" style="width:auto" ${teacherChecked?'checked':''}> 반교사 겸임</label>
     <button class="sub" style="padding:8px 12px;font-size:13px" onclick="setOfficer('${uid}')">임원 지정·권한 적용</button></span>
     <br><small>부장·총무: 부서 전체 보기·관리, 반별 수정 가능, 재정은 보기만 · 회계: 수입·지출 입력·수정 · 반교사 겸임: 임원과 함께 담당 반 아이들 출석·달란트·심방 관리</small>`;
-   return `<div class="row" style="align-items:flex-start"><span><b>${esc(m.name||m.email||uid)}</b> ${(uid===ownerUid||(S.data.meta.owners&&S.data.meta.owners[uid]))?'<small>[최고 관리자]</small>':isAdm?'<small>[관리자]</small>':roleBadge?'<span class="badge amber">'+esc(roleBadge)+(m.className?' · '+esc(m.className):'')+'</span>':''}<br><small>${esc(m.email||'')} · ${esc(m.deptId?deptName(m.deptId):'전체 부서')}</small>${officerHtml}${isAdm?(uid===ownerUid?'':'<br><label style="margin-right:8px;font-size:14px"><input type="checkbox" style="width:auto" '+(p.privatePrayer?'checked':'')+' onchange="setPerm(\''+uid+'\',\'privatePrayer\',this.checked)"> 비공개 기도(사역자)</label>'):'<br>'+permLabels.map(([k,lb])=>`<label style="margin-right:8px;font-size:14px"><input type="checkbox" style="width:auto" ${p[k]?'checked':''} onchange="setPerm('${uid}','${k}',this.checked)"> ${lb}</label>`).join('')}<br>${btns}</span></div>`;
+   const isPending=uid!==S.user.uid&&!(uid===ownerUid||(S.data.meta.owners&&S.data.meta.owners[uid]))&&!isAdm&&!roleBadge&&!Object.keys(p).some(k=>!!p[k]);
+   return `<div class="row" id="cm-row-pending-${esc(uid)}" style="align-items:flex-start"><span><b>${esc(m.name||m.email||uid)}</b> ${isPending?'<span class="badge amber">승인 대기</span> ':''}${(uid===ownerUid||(S.data.meta.owners&&S.data.meta.owners[uid]))?'<small>[최고 관리자]</small>':isAdm?'<small>[관리자]</small>':roleBadge?'<span class="badge amber">'+esc(roleBadge)+(m.className?' · '+esc(m.className):'')+'</span>':''}<br><small>${esc(m.email||'')} · ${esc(m.deptId?deptName(m.deptId):'전체 부서')}</small>${officerHtml}${isAdm?(uid===ownerUid?'':'<br><label style="margin-right:8px;font-size:14px"><input type="checkbox" style="width:auto" '+(p.privatePrayer?'checked':'')+' onchange="setPerm(\''+uid+'\',\'privatePrayer\',this.checked)"> 비공개 기도(사역자)</label>'):'<br>'+permLabels.map(([k,lb])=>`<label style="margin-right:8px;font-size:14px"><input type="checkbox" style="width:auto" ${p[k]?'checked':''} onchange="setPerm('${uid}','${k}',this.checked)"> ${lb}</label>`).join('')}<br>${btns}</span></div>`;
   }).join('');
   $('memberAdmin').innerHTML='<h3 style="margin:14px 0 4px">가입자 권한 관리</h3><small>최고 관리자: '+esc(ownerNames)+' · 관리자: '+adminNames+'</small>'+(rows||'<br><small>아직 가입한 담당자가 없습니다.</small>')+'<small>임원으로 지정하면 역할에 맞는 권한이 한 번에 적용됩니다. 그 뒤 체크박스로 사람마다 더 조정할 수 있습니다. 관리자 지정은 관리자가, 관리자 해제·최고 관리자 넘기기·최고 관리자 함께 지정은 최고 관리자만 할 수 있습니다. 담임목사님처럼 함께 최고 관리자로 지정하면 두 분 다 최고 관리자로 쓸 수 있습니다.</small>';
  }else{
   $('deptBox').innerHTML=S.deptId?'<b>'+esc(deptName(S.deptId))+'</b> <small>자기 부서 자료만 보입니다.</small>':'';
-  $('memberAdmin').innerHTML='';
+  const _pu=(isAdmin()&&S.demo)?cmPendingUids():[];
+  $('memberAdmin').innerHTML=_pu.length?'<h3 style="margin:14px 0 4px">가입자 권한 관리</h3>'+_pu.map(uid=>{const m=S.data.authMembers[uid]||{};return '<div class="row" id="cm-row-pending-'+esc(uid)+'"><span><b>'+esc(m.name||m.email||uid)+'</b> <span class="badge amber">승인 대기</span><br><small>'+esc(m.email||'')+'</small></span></div>'}).join('')+'<small>체험 모드에서는 실제 권한 변경을 저장하지 않습니다.</small>':'';
  }
  $('topCard').classList.toggle('hide',S.tab!=='settings');
  const tabs=[['home','🏠','홈','']];
@@ -1784,7 +1891,7 @@ function render(){
   const classHtml=homeClasses.length?`<div class="card"><h3>반별 바로가기</h3><small>반 아이콘을 누르면 그 반으로 바로 들어갑니다.</small><div class="menu" style="margin-top:10px">${homeClasses.map(g=>{const ck=mems.filter(x=>isChildMember(x[1])&&classNameOf(x[1])===g).length;const ct=mems.filter(x=>isTeacherMember(x[1])&&classNameOf(x[1])===g).length;return `<button onclick="openClass('${esc(g)}')"><i>${classIcon(g)}</i><b>${esc(g)}</b><br><small>아이 ${ck}명 · 교사 ${ct}명</small></button>`}).join('')}</div></div>`:'';
   const menuHtml=menu.length?`<div class="card"><h3>빠른 메뉴</h3><div class="menu">${menu.map(m=>`<button onclick="${m[2]}"><i>${m[0]}</i>${m[1]}</button>`).join('')}</div></div>`:'';
   v.innerHTML=`<div style="margin:4px 2px 8px"><small>지금 보는 부서</small> <b>${esc(deptName(S.deptId))}</b></div>`
-  +noticesHtml()+officerHtml
+  +cmAlertBarHtml()+noticesHtml()+officerHtml
   +classHtml
   +dashboardBannerHtml()+menuHtml+nextMonthPlanHtml(today().slice(0,7))
   +(stats.length?`<div class="grid">${stats.map(s2=>`<button class="stat" onclick="${s2[4]}"><span>${s2[0]}</span><b data-countup="${s2[1]}" data-format="${s2[2]}" data-count-key="${s2[5]}">${s2[2]==='won'?won(s2[1]):s2[1].toLocaleString()+(s2[2]==='myeong'?'명':'건')}</b>${s2[3]?'<small>'+s2[3]+'</small>':''}</button>`).join('')}</div>`:'<div class="card warn">관리자 승인 대기 중입니다. 관리자가 영역 권한을 켜 주면 자료가 보입니다.</div>')
@@ -1799,7 +1906,7 @@ function render(){
   const totalAll=deptEntries.reduce((a,[id])=>a+Object.keys(deptDataOf(id).members||{}).length,0);
   const badge2=s=>s==='활동'?'green':s==='새신자'?'amber':s==='전출'?'red':'gray';
   S._visibleSelKeys=deptEntries.filter(([id])=>!f||f===id).flatMap(([id])=>Object.entries(deptDataOf(id).members||{}).filter(([mid,o])=>!q||String(o.name||'').includes(q)).map(([mid])=>id+':'+mid));
-  v.innerHTML=`<div class="card"><h3>전교인 — 부서별 (전체 ${totalAll.toLocaleString()}명)</h3>
+  v.innerHTML=cmAlertBarHtml({allDepts:true})+`<div class="card"><h3>전교인 — 부서별 (전체 ${totalAll.toLocaleString()}명)</h3>
   <input id="allSearch" placeholder="이름 검색" value="${esc(S.allSearch||'')}" oninput="S.allSearch=this.value;renderKeep('allSearch')">
   <div class="chips"><button class="${!f?'on':''}" onclick="S.allDeptFilter='';render()">전체 부서</button>${deptEntries.map(([id,d])=>`<button class="${f===id?'on':''}" onclick="S.allDeptFilter='${id}';render()">${esc(d.name)} ${Object.keys(deptDataOf(id).members||{}).length}명</button>`).join('')}</div>${bulkBarHtml()}</div>`
   +deptEntries.filter(([id])=>!f||f===id).map(([id,d])=>{
@@ -1848,7 +1955,7 @@ function render(){
   <div class="card"><input id="memberSearch" placeholder="이름·전화·${classDept?'반':'구역'}·부서 검색" value="${esc(S.memberSearch)}" oninput="S.memberSearch=this.value;renderKeep('memberSearch')">
   <div class="chips">${['전체','활동','새신자','휴면','전출','이달생일'].map(f=>`<button class="${S.memberFilter===f?'on':''}" onclick="S.memberFilter='${f}';render()">${f}</button>`).join('')}</div>
   <small>${mems.length}명 표시 중</small>${bulkBarHtml()}
-  ${mems.map(x=>{const o=x[1];return `<div class="row" style="align-items:flex-start"><span>${selBox(S.deptId+':'+x[0])}${avatarHtml(o,44)} <b>${esc(o.name)}</b> ${o.position?esc(o.position):''} ${classDept?`<span class="badge ${isTeacherMember(o)?'amber':'green'}">${memberKind(o)}</span>`:''} <span class="badge ${badge(memberStatus(o))}">${memberStatus(o)}</span> <span class="badge">${esc(o.dept||deptName(S.deptId))}</span>${classDept&&o.group?` <span class="badge">${esc(o.group)}</span>`:''}<br><small>${[o.phone,o.group,o.birth].filter(Boolean).map(esc).join(' · ')}</small>${o.memo?'<br><small>'+esc(o.memo)+'</small>':''}</span><span style="white-space:nowrap">${o.phone?`<a href="tel:${esc(String(o.phone).replace(/[^0-9+]/g,''))}"><button class="sub" style="padding:6px 10px;font-size:13px">전화걸기</button></a>`:''} ${editBtn('members',x[0])} ${delBtn('members',x[0])}</span></div>`}).join('')||'<p>교인이 없습니다.</p>'}</div>`;
+  ${mems.map(x=>{const o=x[1];return `<div class="row" id="cm-row-members-${esc(x[0])}" style="align-items:flex-start"><span>${selBox(S.deptId+':'+x[0])}${avatarHtml(o,44)} <b>${esc(o.name)}</b> ${o.position?esc(o.position):''} ${classDept?`<span class="badge ${isTeacherMember(o)?'amber':'green'}">${memberKind(o)}</span>`:''} <span class="badge ${badge(memberStatus(o))}">${memberStatus(o)}</span> <span class="badge">${esc(o.dept||deptName(S.deptId))}</span>${classDept&&o.group?` <span class="badge">${esc(o.group)}</span>`:''}<br><small>${[o.phone,o.group,o.birth].filter(Boolean).map(esc).join(' · ')}</small>${o.memo?'<br><small>'+esc(o.memo)+'</small>':''}</span><span style="white-space:nowrap">${o.phone?`<a href="tel:${esc(String(o.phone).replace(/[^0-9+]/g,''))}"><button class="sub" style="padding:6px 10px;font-size:13px">전화걸기</button></a>`:''} ${editBtn('members',x[0])} ${delBtn('members',x[0])}</span></div>`}).join('')||'<p>교인이 없습니다.</p>'}</div>`;
  }
  if(S.tab==='money'){
   if(!can('financeView')){v.innerHTML='<div class="card warn">재정 권한이 없습니다.</div>';return}
@@ -2048,13 +2155,13 @@ function render(){
   <div class="formgrid"><label>날짜<input type="date" id="noticeDate" value="${today()}"></label><label>제목<input id="noticeTitle" placeholder="예: 이번 주일 공지"></label></div>
   <label>내용<textarea id="noticeBody" rows="3" placeholder="공지 내용을 적으세요"></textarea></label>
   <p><button onclick="saveNotice()">공지 올리기</button></p>
-  ${notices.map(x=>`<div class="row"><span><b>${esc(x[1].title)}</b><br><small>${esc(x[1].body||'')}</small><br><small>${esc(x[1].date||'')} · ${esc(x[1].byName||'')}</small></span>${delBtn('notices',x[0])}</div>`).join('')||'<p>아직 공지가 없습니다.</p>'}</div>
+  ${notices.map(x=>`<div class="row" id="cm-row-notices-${esc(x[0])}"><span><b>${esc(x[1].title)}</b><br><small>${esc(x[1].body||'')}</small><br><small>${esc(x[1].date||'')} · ${esc(x[1].byName||'')}</small></span>${delBtn('notices',x[0])}</div>`).join('')||'<p>아직 공지가 없습니다.</p>'}</div>
   <div class="card"><h3>📌 게시판</h3><small>간단한 글과 문서 첨부(700KB 이하)를 올릴 수 있습니다.</small>
   <label>제목<input id="boardTitle" placeholder="글 제목"></label>
   <label>내용<textarea id="boardBody" rows="4" placeholder="내용을 적으세요"></textarea></label>
   <label>문서 첨부<input type="file" id="boardFile"></label>
   <p><button onclick="saveBoardPost()">글 올리기</button></p>
-  ${posts.map(x=>`<div class="row" style="align-items:flex-start"><span><b>${esc(x[1].title)}</b><br><small style="white-space:pre-wrap">${esc(x[1].body||'')}</small><br><small>${esc(x[1].date||'')} · ${esc(x[1].byName||'')}</small>${x[1].file?'<br><a href="'+x[1].file.data+'" download="'+esc(x[1].file.name)+'">📎 '+esc(x[1].file.name)+' 받기</a>':''}</span>${delBtn('board',x[0])}</div>`).join('')||'<p>아직 글이 없습니다.</p>'}</div>`;
+  ${posts.map(x=>`<div class="row" id="cm-row-board-${esc(x[0])}" style="align-items:flex-start"><span><b>${esc(x[1].title)}</b><br><small style="white-space:pre-wrap">${esc(x[1].body||'')}</small><br><small>${esc(x[1].date||'')} · ${esc(x[1].byName||'')}</small>${x[1].file?'<br><a href="'+x[1].file.data+'" download="'+esc(x[1].file.name)+'">📎 '+esc(x[1].file.name)+' 받기</a>':''}</span>${delBtn('board',x[0])}</div>`).join('')||'<p>아직 글이 없습니다.</p>'}</div>`;
  }
  if(S.tab==='report'){
   const m=S.reportMonth;
