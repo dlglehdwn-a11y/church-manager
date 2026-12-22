@@ -1965,7 +1965,7 @@ function render(){
   ${can('attendance')?`<div class="stat"><span>이번달 평균 출석</span><b>${cur.attAvg.toFixed(1)}명</b><small>${cur.sessions}회 · 출석률 ${cur.attRate.toFixed(1)}% · 지난달 ${prev.attAvg.toFixed(1)}명</small></div>`:''}
   ${can('members')?`<div class="stat"><span>아이 / 교사</span><b>${cur.kids}명 / ${cur.teachers}명</b><small>새로 등록한 아이 ${cur.newKids}명</small></div>`:''}
   </div></div>
-  ${can('financeView')?`<div class="card"><h3>💰 재정보고</h3>
+  ${can('financeView')?`<div class="card"><details><summary style="cursor:pointer;font-weight:700;font-size:18px">💰 재정보고 (눌러서 펼치기)</summary>
   <div class="hbar"><span>지난달 수입</span><div class="track"><div class="fill" style="width:${Math.round(prev.income/maxFin*100)}%"></div></div><b>${won(prev.income)}</b></div>
   <div class="hbar"><span>이번달 수입</span><div class="track"><div class="fill" style="width:${Math.round(cur.income/maxFin*100)}%;background:#16a34a"></div></div><b>${won(cur.income)}</b></div>
   <div class="hbar"><span>지난달 지출</span><div class="track"><div class="fill" style="width:${Math.round(prev.expense/maxFin*100)}%;background:#f59e0b"></div></div><b>${won(prev.expense)}</b></div>
@@ -1979,8 +1979,7 @@ function render(){
   ${OFFERING_TYPES.map(t=>wonRow(t,prev.offeringTypes[t],cur.offeringTypes[t])).join('')}
   <h4>이번달 지출 분류</h4>
   ${EXPENSE_CATS.filter(c=>c!=='사례비').map(c=>wonRow(c,prev.expenseCats[c],cur.expenseCats[c])).join('')}
-  ${!can('finance')?'<div class="warn">재정 보기 전용입니다. 입력·수정·삭제는 회계와 관리자만 합니다.</div>':''}
-  </div>`:''}
+  ${!can('finance')?'<div class="warn">재정 보기 전용입니다. 입력·수정·삭제는 회계와 관리자만 합니다.</div>':''}</details></div>`:''}
   ${can('attendance')?`<div class="card"><h3>✅ 출석 보고</h3>
   <div class="hbar"><span>${monthLabel(prev.month)} 평균</span><div class="track"><div class="fill" style="width:${Math.round(prev.attAvg/maxAtt*100)}%"></div></div><b>${prev.attAvg.toFixed(1)}명</b></div>
   <div class="hbar"><span>${monthLabel(cur.month)} 평균</span><div class="track"><div class="fill" style="width:${Math.round(cur.attAvg/maxAtt*100)}%;background:#16a34a"></div></div><b>${cur.attAvg.toFixed(1)}명</b></div>
