@@ -1651,7 +1651,15 @@ function render(){
     <label style="font-size:14px"><input type="checkbox" id="officerTeacher-${uid}" style="width:auto" ${teacherChecked?'checked':''}> 반교사 겸임</label>
     <button class="sub" style="padding:8px 12px;font-size:13px" onclick="setOfficer('${uid}')">임원 지정·권한 적용</button></span>
     <br><small>부장·총무: 부서 전체 보기·관리, 반별 수정 가능, 재정은 보기만 · 회계: 수입·지출 입력·수정 · 반교사 겸임: 임원과 함께 담당 반 아이들 출석·달란트·심방 관리</small>`;
-   return `<div class="row" style="align-items:flex-start"><span><b>${esc(m.name||m.email||uid)}</b> ${(uid===ownerUid||(S.data.meta.owners&&S.data.meta.owners[uid]))?'<small>[최고 관리자]</small>':isAdm?'<small>[관리자]</small>':roleBadge?'<span class="badge amber">'+esc(roleBadge)+(m.className?' · '+esc(m.className):'')+'</span>':''}<br><small>${esc(m.email||'')} · ${esc(m.deptId?deptName(m.deptId):'전체 부서')}</small>${officerHtml}${isAdm?(uid===ownerUid?'':'<br><label style="margin-right:8px;font-size:14px"><input type="checkbox" style="width:auto" '+(p.privatePrayer?'checked':'')+' onchange="setPerm(\''+uid+'\',\'privatePrayer\',this.checked)"> 비공개 기도(사역자)</label>'):'<br>'+permLabels.map(([k,lb])=>`<label style="margin-right:8px;font-size:14px"><input type="checkbox" style="width:auto" ${p[k]?'checked':''} onchange="setPerm('${uid}','${k}',this.checked)"> ${lb}</label>`).join('')}<br>${btns}</span></div>`;
+   return `<div class="row" style="align-items:flex-start"><span><b>${esc(m.name||m.email||uid)}</b> ${(uid===ownerUid||(S.data.meta.owners&&S.data.meta.owners[uid]))?'<small>[최고 관리자]</small>':isAdm?'<small>[관리자]</small>':roleBadge?'<span class="badge amber">'+esc(roleBadge)+(m.className?' · '+esc(m.className):'')+'</span>':''}<br><small>${esc(m.email||'')} · ${esc(m.deptId?deptName(m.deptId):'전체 부서')}</small>${officerHtml}${isAdm?(uid===ownerUid?'':'<br><label style="margin-right:8px;font-size:14px"><input type="checkbox" style="width:auto" '+(p.privatePrayer?'checked':'')+' onchange="setPerm(\''+uid+'\',\'privatePrayer\',this.checked)"> 비공개 기도(사역자)</label>'):'<br>'+permLabels.map(([k,lb])=>`<label style="margin-right:8px;font-size:14px"><input type="checkbox" style="width:auto" ${p[k]?'checked':''} onchange="setPerm('${uid}','${k}',this.checked)"> ${lb}</label>`).join('')}<br><span style="display:block;margin:8px 0;padding:10px;background:#f8fafc;border-radius:10px">
+    <b>개인정보 수정</b>
+    <label>이름<input id="mpName-${uid}" value="${esc(m.name||'')}"></label>
+    <label>전화번호<input id="mpPhone-${uid}" type="tel" value="${esc(m.phone||'')}"></label>
+    <label>직분<select id="mpPosition-${uid}">${POSITIONS.map(x=>'<option '+(x===(m.position||'')?'selected':'')+'>'+x+'</option>').join('')}</select></label>
+    <label>생년월일<input id="mpBirth-${uid}" type="date" value="${esc(m.birth||'')}"></label>
+    <label>주소<input id="mpAddress-${uid}" value="${esc(m.address||'')}"></label>
+    <label>메모<textarea id="mpMemo-${uid}" rows="2">${esc(m.memo||'')}</textarea></label>
+    <button class="sub" style="padding:8px 12px" onclick="saveMemberProfile('${uid}')">이 가입자 정보 저장</button></span><br>${btns}</span></div>`;
   }).join('');
   $('memberAdmin').innerHTML='<h3 style="margin:14px 0 4px">가입자 권한 관리</h3><small>최고 관리자: '+esc(ownerNames)+' · 관리자: '+adminNames+'</small>'+(rows||'<br><small>아직 가입한 담당자가 없습니다.</small>')+'<small>임원으로 지정하면 역할에 맞는 권한이 한 번에 적용됩니다. 그 뒤 체크박스로 사람마다 더 조정할 수 있습니다. 관리자 지정은 관리자가, 관리자 해제·최고 관리자 넘기기·최고 관리자 함께 지정은 최고 관리자만 할 수 있습니다. 담임목사님처럼 함께 최고 관리자로 지정하면 두 분 다 최고 관리자로 쓸 수 있습니다.</small>';
  }else{
@@ -2243,6 +2251,17 @@ function render(){
  animateCounts();
 }
 
+
+async function saveMemberProfile(uid){
+ const name=$('mpName-'+uid).value.trim();if(!name){alert('이름을 입력해 주세요.');return}
+ const prof={name,phone:$('mpPhone-'+uid).value.trim(),position:$('mpPosition-'+uid).value,birth:$('mpBirth-'+uid).value,address:$('mpAddress-'+uid).value.trim(),memo:$('mpMemo-'+uid).value.trim()};
+ try{
+  await wsRef().child('authMembers/'+uid).update(prof);
+  const m=S.data.authMembers[uid];
+  if(m&&m.memberId&&m.deptId)await wsRef().child('deptData/'+m.deptId+'/members/'+m.memberId).update(prof);
+  alert(name+' 님 정보를 저장했습니다.');render();
+ }catch(e){alert('저장 실패: '+e.message)}
+}
 async function saveMyProfile(){
  const name=$('myName').value.trim();if(!name){alert('이름을 입력해 주세요.');return}
  const prof={name,phone:$('myPhone').value.trim(),position:$('myPosition').value,birth:$('myBirth').value,address:$('myAddress').value.trim(),memo:$('myMemo').value.trim()};
