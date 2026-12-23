@@ -1898,8 +1898,8 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
   const classHtml=homeClasses.length?`<div class="card"><h3>반별 바로가기</h3><small>반 아이콘을 누르면 그 반으로 바로 들어갑니다.</small><div class="menu" style="margin-top:10px">${homeClasses.map(g=>{const ck=mems.filter(x=>isChildMember(x[1])&&classNameOf(x[1])===g).length;const ct=mems.filter(x=>isTeacherMember(x[1])&&classNameOf(x[1])===g).length;return `<button onclick="openClass('${esc(g)}')"><i>${classIcon(g)}</i><b>${esc(g)}</b><br><small>아이 ${ck}명 · 교사 ${ct}명</small></button>`}).join('')}</div></div>`:'';
   const menuHtml=menu.length?`<div class="card"><h3>빠른 메뉴</h3><div class="menu">${menu.map(m=>`<button onclick="${m[2]}"><i>${m[0]}</i>${m[1]}${badgeHtml(m[3]||0)}</button>`).join('')}</div></div>`:'';
   v.innerHTML=`<div style="margin:4px 2px 8px"><small>지금 보는 부서</small> <b>${esc(deptName(S.deptId))}</b></div>`
-  +(can('members')?pinnedNoticeHtml()+tickerHtml()+officerHtml:'')
-  +(can('members')?dashboardBannerHtml()+nextMonthPlanHtml(today().slice(0,7)):'')+menuHtml
+  +(can('members')?pinnedNoticeHtml()+tickerHtml():'')
+  +(can('members')?dashboardBannerHtml()+nextMonthPlanHtml(today().slice(0,7))+officerHtml:'')+menuHtml
   +(stats.length?`<div class="grid">${stats.map(s2=>`<button class="stat" onclick="${s2[4]}"><span>${s2[0]}</span><b data-countup="${s2[1]}" data-format="${s2[2]}" data-count-key="${s2[5]}">${s2[2]==='won'?won(s2[1]):s2[1].toLocaleString()+(s2[2]==='myeong'?'명':'건')}</b>${s2[3]?'<small>'+s2[3]+'</small>':''}</button>`).join('')}</div>`:'<div class="card warn">관리자 승인 대기 중입니다. 관리자가 영역 권한을 켜 주면 자료가 보입니다.</div>')
   +miniGraph
   +((nextVisits.length||birthdays.length)?`<div class="card"><h3>챙길 것</h3>${nextVisits.map(x=>`<div class="row"><span>🏠 다음 심방 · <b>${esc(x[1].name)}</b></span><small>${esc(x[1].nextDate)}</small></div>`).join('')}${birthdays.slice(0,5).map(x=>`<div class="row"><span>🎂 ${esc(x[1].name)} <small>${esc((x[1].birth||'').slice(5))}</small></span>${x[1].phone?`<a href="tel:${esc(String(x[1].phone).replace(/[^0-9+]/g,''))}"><button class="sub" style="padding:6px 12px;font-size:13px">전화걸기</button></a>`:''}</div>`).join('')}</div>`:'')
