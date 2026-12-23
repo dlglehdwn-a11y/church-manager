@@ -72,7 +72,7 @@ label{font-size:14px;color:#475569}
 @keyframes micPulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 #dc262655}50%{transform:scale(1.08);box-shadow:0 0 0 8px #dc262600}}
 @media print{header,nav,.headbtns{display:none!important}body{padding:0;background:#fff}main{max-width:none}.card{box-shadow:none;border:1px solid #ddd}button{display:none!important}}
 h3{margin:6px 0 8px}h4{margin:10px 0 6px}.row{padding:8px 0}
-.ticker{overflow:hidden;background:#1e3a5f;color:#fff;border-radius:10px;padding:8px 0;margin-bottom:10px;white-space:nowrap;cursor:pointer}.ticker span{display:inline-block;padding-left:12px;animation:tick 3s linear infinite}@keyframes tick{from{transform:translateX(100vw)}to{transform:translateX(-100%)}}.menu button,nav button{position:relative}.countbadge{position:absolute;top:2px;right:6px;background:#dc2626;color:#fff;border-radius:999px;min-width:20px;height:20px;line-height:20px;padding:0 5px;font-size:12px;font-weight:800;text-align:center;box-shadow:0 1px 4px #0004;z-index:2}.headbtns button{position:relative}
+.ticker{overflow:hidden;background:#1e3a5f;color:#fff;border-radius:10px;padding:8px 0;margin-bottom:10px;white-space:nowrap;cursor:pointer}.ticker span{display:inline-block;padding-left:12px;animation:tick 6s linear infinite}@keyframes tick{from{transform:translateX(100vw)}to{transform:translateX(-100%)}}.menu button,nav button{position:relative}.countbadge{position:absolute;top:2px;right:6px;background:#dc2626;color:#fff;border-radius:999px;min-width:20px;height:20px;line-height:20px;padding:0 5px;font-size:12px;font-weight:800;text-align:center;box-shadow:0 1px 4px #0004;z-index:2}.headbtns button{position:relative}
 </style></head><body>
 <header><div class="headbar"><div><b id="headChurch" style="cursor:pointer" onclick="go('home')">⛪ 교회 관리 시스템</b><small id="who"></small></div><div class="headbtns hide" id="headBtns"><input id="headSearch" type="search" name="church-member-search" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" placeholder="🔍 교인 검색" readonly onfocus="this.removeAttribute('readonly');if(this.value.includes('@'))this.value=''" style="width:130px;padding:9px 12px" onkeydown="if(event.key==='Enter')headMemberSearch()"><button id="headAddMember" onclick="go('members')">+ 교인등록</button><button class="sub" id="headSettings" onclick="go('settings')">설정</button><span id="headDepts" style="display:flex;gap:6px;flex-wrap:wrap;width:100%"></span></div></div></header>
 <main>
@@ -2442,7 +2442,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=3').catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=4').catch(e=>console.error('sw failed',e)))}
 (function init(){
  const h=new URLSearchParams(location.hash.slice(1));
  if(h.get('cfg')){try{localStorage.setItem('cm-cfg',decodeURIComponent(escape(atob(h.get('cfg')))))}catch(e){}}
