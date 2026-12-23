@@ -437,10 +437,11 @@ function financeDiff(kind,before,after){
  return fields.filter(([k])=>String((before||{})[k]||'')!==String((after||{})[k]||''))
   .map(([k,label])=>label+': '+((before||{})[k]||'(없음)')+' → '+((after||{})[k]||'(없음)')).join(' / ');
 }
+function myName(){try{const me=(S.data.authMembers||{})[S.user.uid]||{};if(me.name&&!me.name.includes('@'))return me.name;for(const d of Object.values(S.data.deptData||{})){const ms=(d&&d.members)||{};if(me.memberId&&ms[me.memberId]&&ms[me.memberId].name)return ms[me.memberId].name;const f=Object.values(ms).find(o=>o&&o.email&&S.user.email&&o.email===S.user.email);if(f&&f.name)return f.name}if(me.className)return me.className;if(S.user.name&&!S.user.name.includes('@'))return S.user.name;return me.name||S.user.name||''}catch(e){return S.user?S.user.name:''}}
 function logFinance(action,kind,id,before,after){
  if(!S.deptId)return;
  const logId=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
- const entry={action,kind,itemId:id,by:S.user?S.user.uid:'',byName:S.user?S.user.name:'',at:new Date().toISOString(),
+ const entry={action,kind,itemId:id,by:S.user?S.user.uid:'',byName:myName(),at:new Date().toISOString(),
   before:before?financeSummary(kind,before):'',after:after?financeSummary(kind,after):'',
   diff:action==='수정'?financeDiff(kind,before,after):''};
  if(!D().auditLog)D().auditLog={};
@@ -451,7 +452,7 @@ function add(kind,obj){
  if(!canWriteKind(kind)){alert('이 영역은 권한이 없습니다. 관리자에게 권한을 요청하세요.');return}
  if(!S.deptId){alert('먼저 부서를 만드세요.');return}
  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
- obj.by=S.user?S.user.uid:'';obj.byName=S.user?S.user.name:'';obj.createdAt=new Date().toISOString();
+ obj.by=S.user?S.user.uid:'';obj.byName=myName();obj.createdAt=new Date().toISOString();
  D()[kind][id]=obj;persist('deptData/'+S.deptId+'/'+kind+'/'+id,obj);if(kind==='offerings'||kind==='expenses')logFinance('입력',kind,id,null,obj);render();return id;
 }
 function del(kind,id){
@@ -885,7 +886,7 @@ function editBtn(kind,id){return canWriteKind(kind)?`<button class="sub" style="
 function saveForm(kind,obj){
  if(!canWriteKind(kind)){alert('이 영역은 권한이 없습니다. 관리자에게 권한을 요청하세요.');return}
  const ed=editObj(kind);
- if(ed){const before=Object.assign({},ed);const merged=Object.assign({},ed,obj,{updatedBy:S.user?S.user.name:'',updatedAt:new Date().toISOString()});put(kind,S.edit.id,merged);if(kind==='offerings'||kind==='expenses')logFinance('수정',kind,S.edit.id,before,merged);S.edit=null;render()}
+ if(ed){const before=Object.assign({},ed);const merged=Object.assign({},ed,obj,{updatedBy:myName(),updatedAt:new Date().toISOString()});put(kind,S.edit.id,merged);if(kind==='offerings'||kind==='expenses')logFinance('수정',kind,S.edit.id,before,merged);S.edit=null;render()}
  else add(kind,obj);
 }
 function onIncomeTypeChange(){const t=$('oType').value;$('oKindBox').style.display=t==='헌금'?'':'none';$('oNameLabel').textContent=t==='헌금'?'헌금자 * (무명이면 무명 버튼)':t==='찬조'?'찬조한 분/단체 *':t==='교회 재정'?'출처 *':'이름/항목 *';$('oName').placeholder=t==='헌금'?'헌금자 이름 검색 또는 직접 입력':t==='찬조'?'찬조한 분/단체 이름':t==='교회 재정'?'예: 교회 지원금, 부서 예산':'이름/항목'}
@@ -960,7 +961,7 @@ function savePrayer(){stopMic();
  const edKind=S.edit&&(S.edit.kind==='prayers'||S.edit.kind==='prayersPrivate')?S.edit.kind:null;
  if(edKind){
   const ed=D()[edKind][S.edit.id]||{};
-  const merged=Object.assign({},ed,obj,{updatedBy:S.user?S.user.name:'',updatedAt:new Date().toISOString()});
+  const merged=Object.assign({},ed,obj,{updatedBy:myName(),updatedAt:new Date().toISOString()});
   if(edKind!==kind){delete D()[edKind][S.edit.id];persist('deptData/'+S.deptId+'/'+edKind+'/'+S.edit.id,null);put(kind,S.edit.id,merged)}
   else put(kind,S.edit.id,merged);
   S.edit=null;render();
@@ -1062,7 +1063,7 @@ function importCsvFile(input){
     const id=Date.now().toString(36)+Math.random().toString(36).slice(2,8)+count;
     const position=POSITIONS.includes(get('position'))?get('position'):'성도';
     const memberType=(get('memberType').includes('교사')||position==='교사')?'교사':(get('memberType').includes('아이')?'아이':'');
-    put('members',id,{name,memberType,isTeacher:memberType==='교사',phone:get('phone'),birth,gender:get('gender'),position,status:MEMBER_STATUS.includes(get('status'))?get('status'):'활동',group:get('group'),dept:get('dept')||deptName(S.deptId),regDate:today(),family:get('family'),address:get('address'),memo:get('memo'),date:today(),by:S.user?S.user.uid:'',byName:S.user?S.user.name:'',createdAt:new Date().toISOString()});
+    put('members',id,{name,memberType,isTeacher:memberType==='교사',phone:get('phone'),birth,gender:get('gender'),position,status:MEMBER_STATUS.includes(get('status'))?get('status'):'활동',group:get('group'),dept:get('dept')||deptName(S.deptId),regDate:today(),family:get('family'),address:get('address'),memo:get('memo'),date:today(),by:S.user?S.user.uid:'',byName:myName(),createdAt:new Date().toISOString()});
     count++;
    });
    alert(count+'명을 가져왔습니다.');
@@ -1589,16 +1590,16 @@ function downloadMonthlyReport(){
 }
 
 function headMemberSearch(){S.memberSearch=$('headSearch').value.trim();go('members')}
-function saveNotice(){const t=$('noticeTitle').value.trim(),b=$('noticeBody').value.trim();if(!t&&!b)return alert('공지 내용을 입력하세요');add('notices',{title:t||'공지',body:b,date:$('noticeDate').value||today(),byName:S.user?S.user.name:''});}
+function saveNotice(){const t=$('noticeTitle').value.trim(),b=$('noticeBody').value.trim();if(!t&&!b)return alert('공지 내용을 입력하세요');add('notices',{title:t||'공지',body:b,date:$('noticeDate').value||today(),byName:myName()});}
 function saveBoardPost(){
  const t=$('boardTitle').value.trim(),b=$('boardBody').value.trim(),f=$('boardFile').files[0];
  if(!t)return alert('제목을 입력하세요');
- const done=(file)=>{add('board',{title:t,body:b,file:file||null,byName:S.user?S.user.name:'',date:today()})};
+ const done=(file)=>{add('board',{title:t,body:b,file:file||null,byName:myName(),date:today()})};
  if(!f)return done(null);
  if(f.size>700*1024)return alert('첨부 파일은 700KB 이하만 가능합니다. 큰 문서는 드라이브 링크를 본문에 적어 주세요.');
  const r=new FileReader();r.onload=()=>done({name:f.name,data:r.result});r.readAsDataURL(f);
 }
-function saveMeetingNote(m){if(!canWriteKind('meetingNotes')){alert('회의록을 저장할 권한이 없습니다.');return}const txt=$('meetingNote').value;const obj={month:m,text:txt,byName:S.user?S.user.name:'',updatedAt:new Date().toISOString()};D().meetingNotes[m]=obj;persist('deptData/'+S.deptId+'/meetingNotes/'+m,obj);alert('회의록 메모를 저장했습니다.');render()}
+function saveMeetingNote(m){if(!canWriteKind('meetingNotes')){alert('회의록을 저장할 권한이 없습니다.');return}const txt=$('meetingNote').value;const obj={month:m,text:txt,byName:myName(),updatedAt:new Date().toISOString()};D().meetingNotes[m]=obj;persist('deptData/'+S.deptId+'/meetingNotes/'+m,obj);alert('회의록 메모를 저장했습니다.');render()}
 function downloadMonthlyExcel(){
  const m=S.monthlyMonth||today().slice(0,7);
  const rows=monthlyReportText(m).split('\n').map(l=>'"'+l.replace(/"/g,'""')+'"');
