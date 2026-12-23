@@ -2150,7 +2150,7 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
   addItems('notices','📢','공지','title','board');addItems('board','📌','새 글','title','board');addItems('members','🌱','새 등록','name','members');
   items.sort((a,b)=>String(b.ts).localeCompare(String(a.ts)));
   html=`<div class="card"><h2>🔔 알림</h2>${items.slice(0,50).map(x=>`<div class="row" style="cursor:pointer;${x.unread?'background:#fff7e6':''}" onclick="go('${x.target}')"><span>${x.icon} <b>${esc(x.label)}</b> ${esc(x.text)}<br><small>${esc(x.date)}</small></span>${x.unread?'<span class="countbadge" style="position:static">새</span>':''}</div>`).join('')||'<p>알림이 없습니다.</p>'}</div>`;
-  markSeen('board');markSeen('members');
+  v.innerHTML=html;markSeen('board');markSeen('members');
  }
  if(S.tab==='board'){
   const notices=list('notices').sort((a,b)=>String(b[1].date||'').localeCompare(String(a[1].date||'')));
@@ -2451,7 +2451,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=4').catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=5').catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 window.addEventListener('load',clearPushBadge);document.addEventListener('visibilitychange',()=>{if(!document.hidden)clearPushBadge()});
 (function init(){
