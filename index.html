@@ -806,7 +806,7 @@ function classIcon(name){
  let h=0;for(const ch of n)h=(h*31+ch.codePointAt(0))>>>0;
  return n==='(반 없음)'?'❔':CLASS_ICONS[h%CLASS_ICONS.length];
 }
-function openClass(name){S.kidId='';S.kidsGroup=name||'전체';S.kidsSearch='';go('kids')}
+function openClass(name){S.kidId='';S.kidsGroup=name||'전체';S.kidsSearch='';go('kids');if(S.kidsGroup!=='전체')setTimeout(()=>{const el=document.getElementById('classCard');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},80)}
 function setClassIcon(name,icon){
  if(!canManageClasses()){alert('반 아이콘은 관리자·부장·총무만 바꿀 수 있습니다.');return}
  if(!D().classIcons)D().classIcons={};
@@ -1152,7 +1152,7 @@ function animateCounts(){
   const key=el.getAttribute('data-count-key')||el.getAttribute('data-countup');
   const target=Number(el.getAttribute('data-countup'))||0;
   const fmt=el.getAttribute('data-format')||'num';
-  const format=v=>fmt==='won'?won(Math.round(v)):fmt==='myeong'?Math.round(v).toLocaleString()+'명':fmt==='geon'?Math.round(v).toLocaleString()+'건':Math.round(v).toLocaleString();
+  const format=v=>fmt==='won'?won(Math.round(v)):fmt==='myeong'?Math.round(v).toLocaleString()+'명':fmt==='geon'?Math.round(v).toLocaleString()+'건':fmt==='gae'?Math.round(v).toLocaleString()+'개':Math.round(v).toLocaleString();
   const from=window._countPrev[key];
   window._countPrev[key]=target;
   if(from===undefined||from===target||!window.requestAnimationFrame){el.textContent=format(target);return}
@@ -2356,7 +2356,7 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
   <div class="grid">
   <div class="stat"><span>전체 아이</span><b data-countup="${kids.length}" data-format="myeong" data-count-key="kids-total">${kids.length}명</b></div>
   <div class="stat"><span>교사</span><b data-countup="${teachers.length}" data-format="myeong" data-count-key="kids-teachers">${teachers.length}명</b></div>
-  <div class="stat"><span>반</span><b data-countup="${groups.filter(g=>g!=='(반 없음)').length}" data-format="myeong" data-count-key="kids-classes">${groups.filter(g=>g!=='(반 없음)').length}개</b></div>
+  <div class="stat"><span>반</span><b data-countup="${groups.filter(g=>g!=='(반 없음)').length}" data-format="gae" data-count-key="kids-classes">${groups.filter(g=>g!=='(반 없음)').length}개</b></div>
   <div class="stat"><span>최근 주일 출석 아이</span><b data-countup="${sundayKidCount}" data-format="myeong" data-count-key="kids-sunday">${sundayKidCount}명</b><small>${sunday?esc(sunday.date)+' '+esc(sunday.service):'기록 없음'}</small></div>
   <div class="stat"><span>새신자 아이</span><b data-countup="${newKids.length}" data-format="myeong" data-count-key="kids-new">${newKids.length}명</b></div>
   <div class="stat"><span>3주 이상 결석</span><b data-countup="${absent.length}" data-format="myeong" data-count-key="kids-absent">${absent.length}명</b><small>챙길 아이</small></div>
@@ -2373,7 +2373,7 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
    const arr=byGroup[g].kids.slice().sort((a,b)=>a.o.name.localeCompare(b.o.name,'ko'));
    const tarr=byGroup[g].teachers.slice().sort((a,b)=>a.o.name.localeCompare(b.o.name,'ko'));
    const s=classSummary(g);
-   return `<div class="card"><div class="classhead"><div><h3><button class="sub" style="font-size:22px;padding:8px 14px" onclick="openClass('${esc(g)}')"><span style="font-size:30px;vertical-align:-4px">${classIcon(g)}</span> ${esc(g)} 들어가기 →</button></h3><small>아이 ${s.kids}명 · 교사 ${s.teachers}명${sunday?' · 최근 주일 출석 아이 '+s.att+'명':''}${can('talent')&&s.kids?' · 달란트 평균 '+s.avg.toLocaleString(undefined,{minimumFractionDigits:1,maximumFractionDigits:1}):''}</small></div>
+   return `<div class="card" ${S.kidsGroup===g?'id="classCard"':''}><div class="classhead"><div><h3><button class="sub" style="font-size:22px;padding:8px 14px" onclick="openClass('${esc(g)}')"><span style="font-size:30px;vertical-align:-4px">${classIcon(g)}</span> ${esc(g)} 들어가기 →</button></h3><small>아이 ${s.kids}명 · 교사 ${s.teachers}명${sunday?' · 최근 주일 출석 아이 '+s.att+'명':''}${can('talent')&&s.kids?' · 달란트 평균 '+s.avg.toLocaleString(undefined,{minimumFractionDigits:1,maximumFractionDigits:1}):''}</small></div>
    ${canManageClasses()&&g!=='(반 없음)'?`<span style="display:inline-flex;gap:6px;align-items:center"><select aria-label="반 아이콘" style="width:auto;padding:8px;font-size:20px" onchange="setClassIcon('${esc(g)}',this.value)">${CLASS_ICONS.map(ic=>`<option value="${ic}" ${classIcon(g)===ic?'selected':''}>${ic}</option>`).join('')}</select><button class="sub" onclick="renameClass('${esc(g)}')">반 이름 바꾸기</button></span>`:''}</div>
    <div class="teacherstrip">${tarr.map(t=>`<button class="teachercard" onclick="S.kidId='${t.id}';render()">${selBox(S.deptId+':'+t.id)}${avatarHtml(t.o,40)}<span><b>${esc(t.o.name)}</b> <span class="badge amber">교사</span><small>${esc(t.o.phone||'연락처 없음')}</small></span></button>`).join('')||'<span class="badge red">담당 교사 없음</span>'}</div>
    <div class="kidgrid">
