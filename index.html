@@ -2166,15 +2166,17 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
   const notices=list('notices').sort((a,b)=>String(b[1].date||'').localeCompare(String(a[1].date||'')));
   const posts=list('board').sort((a,b)=>String(b[1].createdAt||b[1].date||'').localeCompare(String(a[1].createdAt||a[1].date||'')));
   v.innerHTML=`<div class="card"><h3>📢 공지 사항</h3><small>그 주 공지를 올리면 홈 맨 위에 뜹니다.</small>
-  <div class="formgrid"><label>날짜<input type="date" id="noticeDate" value="${today()}"></label><label>제목<input id="noticeTitle" placeholder="예: 이번 주일 공지"></label></div>
+  <p><button class="sub" onclick="S.noticeWrite=!S.noticeWrite;render()">${S.noticeWrite?'닫기':'✏️ 공지 쓰기'}</button></p>
+  ${S.noticeWrite?`<div class="formgrid"><label>날짜<input type="date" id="noticeDate" value="${today()}"></label><label>제목<input id="noticeTitle" placeholder="예: 이번 주일 공지"></label></div>
   <label>내용<textarea id="noticeBody" rows="3" placeholder="공지 내용을 적으세요"></textarea></label>
-  <p><button onclick="saveNotice()">공지 올리기</button></p>
+  <p><button onclick="saveNotice()">공지 올리기</button></p>`:''}
   ${notices.map(x=>`<div class="row"><span><b>${esc(x[1].title)}</b><br><small>${esc(x[1].body||'')}</small><br><small>${esc(x[1].date||'')} · ${esc(x[1].byName||'')}</small></span>${delBtn('notices',x[0])}</div>`).join('')||'<p>아직 공지가 없습니다.</p>'}</div>
   <div class="card"><h3>📌 게시판</h3><small>간단한 글과 문서 첨부(700KB 이하)를 올릴 수 있습니다.</small>
-  <label>제목<input id="boardTitle" placeholder="글 제목"></label>
+  <p><button class="sub" onclick="S.boardWrite=!S.boardWrite;render()">${S.boardWrite?'닫기':'✏️ 글쓰기'}</button></p>
+  ${S.boardWrite?`<label>제목<input id="boardTitle" placeholder="글 제목"></label>
   <label>내용<textarea id="boardBody" rows="4" placeholder="내용을 적으세요"></textarea></label>
   <label>문서 첨부<input type="file" id="boardFile"></label>
-  <p><button onclick="saveBoardPost()">글 올리기</button></p>
+  <p><button onclick="saveBoardPost()">글 올리기</button></p>`:''}
   ${posts.map(x=>`<div class="row" style="align-items:flex-start"><span><b>${esc(x[1].title)}</b><br><small style="white-space:pre-wrap">${esc(x[1].body||'')}</small><br><small>${esc(x[1].date||'')} · ${esc(x[1].byName||'')}</small>${x[1].file?'<br><a href="'+x[1].file.data+'" download="'+esc(x[1].file.name)+'">📎 '+esc(x[1].file.name)+' 받기</a>':''}</span>${delBtn('board',x[0])}</div>`).join('')||'<p>아직 글이 없습니다.</p>'}</div>`;
  }
  if(S.tab==='report'){
