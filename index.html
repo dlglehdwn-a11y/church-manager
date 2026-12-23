@@ -1747,6 +1747,7 @@ function tickerHtml(){
  const text=head+top.map(x=>x.text).join('   ·   ')+'   ·   ';
  return '<div class="ticker" onclick="go(\'board\')" title="게시판·공지 열기"><span>'+esc(text)+'</span></div>';
 }
+function openPost(kind,id){const x=(D()[kind]||{})[id];if(!x)return;x.views=(+x.views||0)+1;try{persist('deptData/'+S.deptId+'/'+kind+'/'+id+'/views',x.views)}catch(e){}S.postKind=kind;S.postId=id;go('post')}
 function pinnedNoticeHtml(){
  const items=list('notices').sort((a,b)=>String(itemTs(b[1])).localeCompare(String(itemTs(a[1]))));
  if(!items.length)return '';
@@ -1835,7 +1836,7 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
  if(can('visits')||can('ministry')||canPrivatePrayer())tabs.push(['care','🙏','사역','']);
  if(can('attendance'))tabs.push(['att','✅','출석','']);
  if(can('financeView')||can('members')||can('ministry')||can('visits')||can('attendance'))tabs.push(['report','📊','리포트','wideOnly']);
- const subTabs=['notice','alerts','settings','excel','import','groups','report','monthly','talent','kids','ask','allmembers','plan','board'];
+ const subTabs=['post','notice','alerts','settings','excel','import','groups','report','monthly','talent','kids','ask','allmembers','plan','board'];
  if(!tabs.some(t=>t[0]===S.tab)&&!subTabs.includes(S.tab))S.tab='home';
  if($('headDepts')){
   let hd='';
@@ -2150,6 +2151,10 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
   <div class="card"><details id="monthlyCopy"><summary style="cursor:pointer;font-weight:700;font-size:18px">📋 복사해서 쓰는 월례회 자료 (눌러서 펼치기)</summary><textarea rows="14" readonly>${esc(monthlyReportText(m))}</textarea>
   <p><button onclick="copyMonthlyReport()">자료 복사</button> <button class="sub" onclick="downloadMonthlyReport()">파일 받기</button></p></details></div>`;
  }
+ if(S.tab==='post'){
+  const x=(D()[S.postKind]||{})[S.postId]||{};
+  v.innerHTML='<div class="card"><h2>'+esc(x.title||'')+'</h2><small>'+esc(x.byName||'')+' · '+esc(x.date||'')+' · 조회 '+(+x.views||0)+'</small><p style="white-space:pre-wrap">'+esc(x.body||x.memo||'')+'</p>'+(x.file?'<p><a href="'+x.file.data+'" download="'+esc(x.file.name)+'">📎 '+esc(x.file.name)+' 받기</a></p>':'')+'<div style="display:flex;justify-content:space-between;margin-top:12px"><button class="sub" onclick="go(\'board\')">✏️ 글쓰기</button><button class="sub" onclick="go(\'board\')">목록 보기</button></div></div>';
+ }
  if(S.tab==='notice'){
   const x=(D().notices||{})[S.noticeId]||list('notices').sort((a,b)=>String(itemTs(b[1])).localeCompare(String(itemTs(a[1]))))[0]?.[1]||{};
   v.innerHTML='<div class="card"><h2>📌 '+esc(x.title||'공지')+'</h2><p style="white-space:pre-wrap">'+esc(x.body||'')+'</p><small>'+esc(x.date||'')+(x.byName?' · '+esc(x.byName):'')+'</small></div>';
@@ -2169,14 +2174,14 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
   ${S.noticeWrite?`<div class="formgrid"><label>날짜<input type="date" id="noticeDate" value="${today()}"></label><label>제목<input id="noticeTitle" placeholder="예: 이번 주일 공지"></label></div>
   <label>내용<textarea id="noticeBody" rows="3" placeholder="공지 내용을 적으세요"></textarea></label>
   <p><button onclick="saveNotice()">공지 올리기</button></p>`:''}
-  ${notices.map(x=>`<div class="row"><span><b>${esc(x[1].title)}</b><br><small>${esc(x[1].body||'')}</small><br><small>${esc(x[1].date||'')} · ${esc(x[1].byName||'')}</small></span>${delBtn('notices',x[0])}</div>`).join('')||'<p>아직 공지가 없습니다.</p>'}
+  ${notices.map(x=>`<div class="row" style="cursor:pointer" onclick="openPost('notices','${x[0]}')"><span><b>${esc(x[1].title)}</b><br><small>${esc(x[1].byName||'')} · ${esc(x[1].date||'')}</small></span><small>조회 ${+x[1].views||0}</small></div>`).join('')||'<p>아직 공지가 없습니다.</p>'}
   <div style="display:flex;justify-content:space-between;margin-top:12px"><button class="sub" onclick="S.noticeWrite=true;render()">✏️ 공지 쓰기</button><button class="sub" onclick="S.noticeWrite=false;render()">목록 보기</button></div></div>
   <div class="card"><h3>📌 게시판</h3><small>간단한 글과 문서 첨부(700KB 이하)를 올릴 수 있습니다.</small>
   ${S.boardWrite?`<label>제목<input id="boardTitle" placeholder="글 제목"></label>
   <label>내용<textarea id="boardBody" rows="4" placeholder="내용을 적으세요"></textarea></label>
   <label>문서 첨부<input type="file" id="boardFile"></label>
   <p><button onclick="saveBoardPost()">글 올리기</button></p>`:''}
-  ${posts.map(x=>`<div class="row" style="align-items:flex-start"><span><b>${esc(x[1].title)}</b><br><small style="white-space:pre-wrap">${esc(x[1].body||'')}</small><br><small>${esc(x[1].date||'')} · ${esc(x[1].byName||'')}</small>${x[1].file?'<br><a href="'+x[1].file.data+'" download="'+esc(x[1].file.name)+'">📎 '+esc(x[1].file.name)+' 받기</a>':''}</span>${delBtn('board',x[0])}</div>`).join('')||'<p>아직 글이 없습니다.</p>'}
+  ${posts.map(x=>`<div class="row" style="cursor:pointer" onclick="openPost('board','${x[0]}')"><span><b>${esc(x[1].title)}</b><br><small>${esc(x[1].byName||'')} · ${esc(x[1].date||'')}</small></span><small>조회 ${+x[1].views||0}</small></div>`).join('')||'<p>아직 글이 없습니다.</p>'}
   <div style="display:flex;justify-content:space-between;margin-top:12px"><button class="sub" onclick="S.boardWrite=true;render()">✏️ 글쓰기</button><button class="sub" onclick="S.boardWrite=false;render()">목록 보기</button></div></div>`;
  }
  if(S.tab==='report'){
