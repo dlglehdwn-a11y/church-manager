@@ -1792,7 +1792,7 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
  $('headChurch').textContent='⛪ '+(S.data.meta.church||'교회 관리 시스템');
  $('headAddMember').classList.toggle('hide',!can('members'));
  $('headAddMember').innerHTML='+ 교인등록'+(can('members')?badgeHtml(badgeCount('members')):'');
- if($('headSettings'))$('headSettings').innerHTML='설정'+badgeHtml(pendingJoinCount());if($('headBell')){$('headBell').classList.toggle('hide',!can('members'));$('headBell').innerHTML='🔔'+(can('members')?badgeHtml(alertUnreadCount()):'')}
+ if($('headSettings'))$('headSettings').innerHTML='설정'+badgeHtml(pendingJoinCount());try{const _uc=alertUnreadCount();if(navigator.setAppBadge){if(_uc>0)navigator.setAppBadge(_uc);else if(navigator.clearAppBadge)navigator.clearAppBadge()}}catch(e){}if($('headBell')){$('headBell').classList.toggle('hide',!can('members'));$('headBell').innerHTML='🔔'+(can('members')?badgeHtml(alertUnreadCount()):'')}
  $('churchName').textContent=(S.data.meta.church||'교회')+(S.deptId?' · '+deptName(S.deptId):'');
  const code=S.deptId&&S.data.deptSecrets[S.deptId]?S.data.deptSecrets[S.deptId].invite:'';
  $('inviteInfo').textContent=S.demo?'체험 모드 — 이 기기에만 저장됩니다.':(isAdmin()?((S.isOwner?'최고 관리자':'관리자')+' · '+deptName(S.deptId)+' 초대 코드: '+(code||'(없음 — 초대 링크 복사를 누르면 발급)')+' — 이 링크로 가입한 사람은 이 부서 자료만 봅니다.'):(Object.values(S.perms).some(Boolean)?deptName(S.deptId)+' '+(S.officerRole||'담당자')+(S.className?' · '+S.className:'')+' — 권한 있는 영역만 보입니다.':'관리자 승인 대기 중입니다. 관리자가 권한을 켜 주면 자료가 보입니다.'));
@@ -2492,7 +2492,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=6').catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=7').catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
