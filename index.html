@@ -1750,8 +1750,8 @@ function tickerHtml(){
 function pinnedNoticeHtml(){
  const items=list('notices').sort((a,b)=>String(itemTs(b[1])).localeCompare(String(itemTs(a[1]))));
  if(!items.length)return '';
- const x=items[0][1];
- return '<div style="background:#fffbeb;border:2px solid #f59e0b;border-radius:10px;padding:10px 12px;margin-bottom:8px"><b>📌 공지</b> <b>'+esc(x.title||'')+'</b>'+(x.body?'<br><small>'+esc(x.body)+'</small>':'')+'<br><small>'+esc(x.date||'')+'</small></div>';
+ const x=items[0][1];const nid=items[0][0];
+ return '<div onclick="S.noticeId=\''+nid+'\';go(\'notice\')" style="cursor:pointer;background:#fffbeb;border:2px solid #f59e0b;border-radius:10px;padding:10px 12px;margin-bottom:8px"><b>📌 공지</b> <b>'+esc(x.title||'')+'</b>'+(x.body?'<br><small>'+esc(x.body)+'</small>':'')+'<br><small>'+esc(x.date||'')+'</small></div>';
 }
 function noticesHtml(){
  const items=list('notices').sort((a,b)=>String(b[1].date||'').localeCompare(String(a[1].date||'')));
@@ -1835,7 +1835,7 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
  if(can('visits')||can('ministry')||canPrivatePrayer())tabs.push(['care','🙏','사역','']);
  if(can('attendance'))tabs.push(['att','✅','출석','']);
  if(can('financeView')||can('members')||can('ministry')||can('visits')||can('attendance'))tabs.push(['report','📊','리포트','wideOnly']);
- const subTabs=['alerts','settings','excel','import','groups','report','monthly','talent','kids','ask','allmembers','plan','board'];
+ const subTabs=['notice','alerts','settings','excel','import','groups','report','monthly','talent','kids','ask','allmembers','plan','board'];
  if(!tabs.some(t=>t[0]===S.tab)&&!subTabs.includes(S.tab))S.tab='home';
  if($('headDepts')){
   let hd='';
@@ -2149,6 +2149,10 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
   ${(can('ministry')||canPrivatePrayer())?row('새 기도제목',prev.prayersNew,cur.prayersNew,'건')+row('기도 응답',prev.prayersAnswered,cur.prayersAnswered,'건')+row('기도 중',prev.praying,cur.praying,'건'):''}</details></div>
   <div class="card"><details id="monthlyCopy"><summary style="cursor:pointer;font-weight:700;font-size:18px">📋 복사해서 쓰는 월례회 자료 (눌러서 펼치기)</summary><textarea rows="14" readonly>${esc(monthlyReportText(m))}</textarea>
   <p><button onclick="copyMonthlyReport()">자료 복사</button> <button class="sub" onclick="downloadMonthlyReport()">파일 받기</button></p></details></div>`;
+ }
+ if(S.tab==='notice'){
+  const x=(D().notices||{})[S.noticeId]||list('notices').sort((a,b)=>String(itemTs(b[1])).localeCompare(String(itemTs(a[1]))))[0]?.[1]||{};
+  v.innerHTML='<div class="card"><h2>📌 '+esc(x.title||'공지')+'</h2><p style="white-space:pre-wrap">'+esc(x.body||'')+'</p><small>'+esc(x.date||'')+(x.byName?' · '+esc(x.byName):'')+'</small></div>';
  }
  if(S.tab==='alerts'){
   const seen=(seenMap()[S.deptId]||{});const items=[];
