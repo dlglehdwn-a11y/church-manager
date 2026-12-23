@@ -416,7 +416,7 @@ async function finishAuth(cred){
   enter();
  }catch(e){console.error('auth failed',e);if(e.noChurch)noChurchGuide(email);else $('authMsg').textContent=authErrText(e)}
 }
-function enter(){$('setup').classList.add('hide');$('auth').classList.add('hide');$('app').classList.remove('hide');$('headBtns').classList.remove('hide');$('headTopBtns').classList.remove('hide');render()}
+function enter(){$('setup').classList.add('hide');$('auth').classList.add('hide');$('app').classList.remove('hide');$('headBtns').classList.remove('hide');$('headTopBtns').classList.remove('hide');render();refreshPushToken()}
 function logout(){clearListeners();if(S.auth)S.auth.signOut();localStorage.removeItem('cm-ws');localStorage.removeItem('cm-dept');location.reload()}
 async function resetLogin(){try{clearListeners()}catch(e){}try{if(S.auth)await S.auth.signOut()}catch(e){console.error('signOut failed',e)}localStorage.removeItem('cm-ws');localStorage.removeItem('cm-dept');location.reload()}
 function persist(path,value){
@@ -1636,6 +1636,7 @@ function badgeCount(key){
    if(!x||typeof x!=='object')continue;
    if(x.by&&S.user&&x.by===S.user.uid)continue; // 내가 올린 것은 내 배지에 세지 않음
    const ts=itemTs(x);if(ts&&ts>since)n++;
+   if(key==='board'&&(kind==='board'||kind==='notices'))for(const c of Object.values(x.comments||{})){if(c&&typeof c==='object'&&!(c.by&&S.user&&c.by===S.user.uid)&&c.createdAt&&c.createdAt>since)n++}
   }
  }
  if(key==='care'&&canPrivatePrayer()){for(const x of Object.values(D().prayersPrivate||{})){if(x&&typeof x==='object'&&!(x.by&&S.user&&x.by===S.user.uid)){const ts=itemTs(x);if(ts&&ts>since)n++}}}
@@ -1683,6 +1684,7 @@ function pushDeptIdsSelected(){
   const raw=localStorage.getItem('cm-push-deptIds');
   if(raw!==null){const arr=JSON.parse(raw);if(Array.isArray(arr))return arr.filter(id=>visible.includes(id))}
  }catch(e){}
+ if(isAdmin())return visible; // 관리자는 모든 부서의 새 글·액션 알림을 받는다
  const mine=S.myDeptId||S.deptId;
  return mine&&visible.includes(mine)?[mine]:[];
 }
@@ -1704,6 +1706,7 @@ async function savePushDept(id,on){
  }catch(e){console.error('push dept save failed',e)}
  render();
 }
+async function refreshPushToken(){try{if(!pushSupported()||Notification.permission!=='granted'||!S.ws||!S.user||S.demo)return;const reg=await navigator.serviceWorker.ready;const token=await firebase.messaging().getToken({vapidKey:PUSH_VAPID_KEY,serviceWorkerRegistration:reg});if(!token)return;await wsRef().child('pushTokens/'+S.user.uid+'/'+tokenHash(token)).set({token,deptId:S.myDeptId||S.deptId||'',deptIds:pushDeptIdsSelected(),isAdmin:isAdmin(),updatedAt:new Date().toISOString(),ua:(navigator.userAgent||'').slice(0,120)});try{localStorage.setItem('cm-push-token',token)}catch(e){}}catch(e){console.error('push refresh failed',e)}}
 async function enablePush(){
  if(!pushSupported()){alert(pushStatusText());return}
  if(!PUSH_VAPID_KEY){alert('푸시 알림 준비 중입니다. Firebase 콘솔에서 웹 푸시 인증서(VAPID 키)를 발급해 넣으면 켤 수 있습니다.');return}
@@ -1753,6 +1756,10 @@ function tickerHtml(){
  return '<div class="ticker" onclick="go(\'alerts\')" title="알림 목록 열기"><span>'+esc(text)+'</span></div>';
 }
 function openPost(kind,id){const x=(D()[kind]||{})[id];if(!x)return;x.views=(+x.views||0)+1;try{persist('deptData/'+S.deptId+'/'+kind+'/'+id+'/views',x.views)}catch(e){}S.postKind=kind;S.postId=id;go('post')}
+function postComments(x){return Object.entries((x&&x.comments)||{}).sort((a,b)=>String(a[1].createdAt||'').localeCompare(String(b[1].createdAt||'')))}
+function saveComment(){const inp=$('commentBody');const body=(inp?inp.value:'').trim();if(!body)return alert('댓글 내용을 입력하세요');const x=(D()[S.postKind]||{})[S.postId];if(!x)return;const cid=Date.now().toString(36)+Math.random().toString(36).slice(2,6);const c={body,by:S.user?S.user.uid:'',byName:myName(),createdAt:new Date().toISOString()};if(!x.comments)x.comments={};x.comments[cid]=c;persist('deptData/'+S.deptId+'/'+S.postKind+'/'+S.postId+'/comments/'+cid,c);render()}
+function deleteComment(cid){const x=(D()[S.postKind]||{})[S.postId];if(!x||!x.comments||!x.comments[cid])return;if(!confirm('댓글을 지울까요?'))return;delete x.comments[cid];persist('deptData/'+S.deptId+'/'+S.postKind+'/'+S.postId+'/comments/'+cid,null);render()}
+function commentsHtml(x){const cs=postComments(x);return '<div style="border-top:1px solid #eef2f7;margin-top:14px;padding-top:10px"><h4>💬 댓글 '+cs.length+'개</h4>'+(cs.map(([cid,c])=>'<div class="row" style="align-items:flex-start"><span><b>'+esc(authorName(c))+'</b> <small>'+esc(String(c.createdAt||'').slice(0,16).replace('T',' '))+'</small><br><span style="white-space:pre-wrap">'+esc(c.body||'')+'</span></span>'+((S.user&&c.by===S.user.uid)||isAdmin()?'<button class="del" onclick="deleteComment(\''+cid+'\')">삭제</button>':'')+'</div>').join('')||'<p><small>아직 댓글이 없습니다. 첫 댓글을 남겨 보세요.</small></p>')+'<label>댓글 남기기<textarea id="commentBody" rows="2" placeholder="댓글을 적으세요"></textarea></label><p><button onclick="saveComment()">댓글 올리기</button></p></div>'}
 function pinnedNoticeHtml(){
  const items=list('notices').sort((a,b)=>String(itemTs(b[1])).localeCompare(String(itemTs(a[1]))));
  if(!items.length)return '';
@@ -2158,7 +2165,7 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
  }
  if(S.tab==='post'){
   const x=(D()[S.postKind]||{})[S.postId]||{};
-  v.innerHTML='<div class="card"><h2>'+esc(x.title||'')+'</h2><small>'+esc(authorName(x))+' · '+esc(x.date||'')+' · 조회 '+(+x.views||0)+'</small><p style="white-space:pre-wrap">'+esc(x.body||x.memo||'')+'</p>'+(x.file?'<p><a href="'+x.file.data+'" download="'+esc(x.file.name)+'">📎 '+esc(x.file.name)+' 받기</a></p>':'')+'<div style="display:flex;justify-content:space-between;margin-top:12px"><button class="sub" onclick="go(\'board\')">✏️ 글쓰기</button><button class="sub" onclick="go(\'board\')">목록 보기</button></div></div>';
+  v.innerHTML='<div class="card"><h2>'+esc(x.title||'')+'</h2><small>'+esc(authorName(x))+' · '+esc(x.date||'')+' · 조회 '+(+x.views||0)+'</small><p style="white-space:pre-wrap">'+esc(x.body||x.memo||'')+'</p>'+(x.file?'<p><a href="'+x.file.data+'" download="'+esc(x.file.name)+'">📎 '+esc(x.file.name)+' 받기</a></p>':'')+commentsHtml(x)+'<div style="display:flex;justify-content:space-between;margin-top:12px"><button class="sub" onclick="go(\'board\')">✏️ 글쓰기</button><button class="sub" onclick="go(\'board\')">목록 보기</button></div></div>';
  }
  if(S.tab==='notice'){
   const x=(D().notices||{})[S.noticeId]||list('notices').sort((a,b)=>String(itemTs(b[1])).localeCompare(String(itemTs(a[1]))))[0]?.[1]||{};
@@ -2168,6 +2175,7 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
   const seen=(seenMap()[S.deptId]||{});const items=[];
   const addItems=(kind,icon,label,field,target)=>{for(const [id,x] of Object.entries(D()[kind]||{})){if(x.by&&S.user&&x.by===S.user.uid)continue;const ts=itemTs(x);items.push({icon,label,text:x[field]||'',date:x.date||'',ts,unread:!!ts&&ts>(seen[kind==='notices'?'board':kind]||''),target})}};
   addItems('notices','📢','공지','title','board');addItems('board','📌','새 글','title','board');addItems('members','🌱','새 등록','name','members');
+  for(const kind of ['board','notices'])for(const x of Object.values(D()[kind]||{}))for(const c of Object.values((x&&x.comments)||{})){if(c.by&&S.user&&c.by===S.user.uid)continue;items.push({icon:'💬',label:'댓글',text:(x.title||'')+' — '+(c.body||''),date:String(c.createdAt||'').slice(0,10),ts:c.createdAt||'',unread:!!c.createdAt&&c.createdAt>(seen.board||''),target:'board'})}
   items.sort((a,b)=>String(b.ts).localeCompare(String(a.ts)));
   html=`<div class="card"><h2>🔔 알림</h2>${items.slice(0,50).map(x=>`<div class="row" style="cursor:pointer;${x.unread?'background:#fff7e6':''}" onclick="go('${x.target}')"><span>${x.icon} <b>${esc(x.label)}</b> ${esc(x.text)}<br><small>${esc(x.date)}</small></span>${x.unread?'<span class="countbadge" style="position:static">새</span>':''}</div>`).join('')||'<p>알림이 없습니다.</p>'}</div>`;
   v.innerHTML=html;markSeen('board');markSeen('members');
@@ -2179,14 +2187,14 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
   ${S.noticeWrite?`<div class="formgrid"><label>날짜<input type="date" id="noticeDate" value="${today()}"></label><label>제목<input id="noticeTitle" placeholder="예: 이번 주일 공지"></label></div>
   <label>내용<textarea id="noticeBody" rows="3" placeholder="공지 내용을 적으세요"></textarea></label>
   <p><button onclick="saveNotice()">공지 올리기</button></p>`:''}
-  ${notices.map(x=>`<div class="row" style="cursor:pointer" onclick="openPost('notices','${x[0]}')"><span><b>${esc(x[1].title)}</b><br><small>${esc(authorName(x[1]))} · ${esc(x[1].date||'')}</small><br><small>${esc(String(x[1].body||'').slice(0,60))}${String(x[1].body||'').length>60?'…':''}</small></span><small>조회 ${+x[1].views||0}</small></div>`).join('')||'<p>아직 공지가 없습니다.</p>'}
+  ${notices.map(x=>`<div class="row" style="cursor:pointer" onclick="openPost('notices','${x[0]}')"><span><b>${esc(x[1].title)}</b><br><small>${esc(authorName(x[1]))} · ${esc(x[1].date||'')}</small><br><small>${esc(String(x[1].body||'').slice(0,60))}${String(x[1].body||'').length>60?'…':''}</small></span><small>조회 ${+x[1].views||0} · 댓글 ${postComments(x[1]).length}</small></div>`).join('')||'<p>아직 공지가 없습니다.</p>'}
   <div style="display:flex;justify-content:space-between;margin-top:12px"><button class="sub" onclick="S.noticeWrite=true;render()">✏️ 공지 쓰기</button><button class="sub" onclick="S.noticeWrite=false;render()">목록 보기</button></div></div>
   <div class="card"><h3>📌 게시판</h3><small>간단한 글과 문서 첨부(700KB 이하)를 올릴 수 있습니다.</small>
   ${S.boardWrite?`<label>제목<input id="boardTitle" placeholder="글 제목"></label>
   <label>내용<textarea id="boardBody" rows="4" placeholder="내용을 적으세요"></textarea></label>
   <label>문서 첨부<input type="file" id="boardFile"></label>
   <p><button onclick="saveBoardPost()">글 올리기</button></p>`:''}
-  ${posts.map(x=>`<div class="row" style="cursor:pointer" onclick="openPost('board','${x[0]}')"><span><b>${esc(x[1].title)}</b><br><small>${esc(authorName(x[1]))} · ${esc(x[1].date||'')}</small><br><small>${esc(String(x[1].body||'').slice(0,60))}${String(x[1].body||'').length>60?'…':''}</small></span><small>조회 ${+x[1].views||0}</small></div>`).join('')||'<p>아직 글이 없습니다.</p>'}
+  ${posts.map(x=>`<div class="row" style="cursor:pointer" onclick="openPost('board','${x[0]}')"><span><b>${esc(x[1].title)}</b><br><small>${esc(authorName(x[1]))} · ${esc(x[1].date||'')}</small><br><small>${esc(String(x[1].body||'').slice(0,60))}${String(x[1].body||'').length>60?'…':''}</small></span><small>조회 ${+x[1].views||0} · 댓글 ${postComments(x[1]).length}</small></div>`).join('')||'<p>아직 글이 없습니다.</p>'}
   <div style="display:flex;justify-content:space-between;margin-top:12px"><button class="sub" onclick="S.boardWrite=true;render()">✏️ 글쓰기</button><button class="sub" onclick="S.boardWrite=false;render()">목록 보기</button></div></div>`;
  }
  if(S.tab==='report'){
