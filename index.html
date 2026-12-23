@@ -1595,11 +1595,18 @@ function downloadMonthlyReport(){
 }
 
 function headMemberSearch(){S.memberSearch=$('headSearch').value.trim();go('members')}
-function saveNotice(){const t=$('noticeTitle').value.trim(),b=$('noticeBody').value.trim();if(!t&&!b)return alert('공지 내용을 입력하세요');add('notices',{title:t||'공지',body:b,date:$('noticeDate').value||today(),byName:myName()});}
-function saveBoardPost(){
- const t=$('boardTitle').value.trim(),b=$('boardBody').value.trim(),f=$('boardFile').files[0];
+async function pinHash(pin){try{const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('cm-post-pin:'+pin));return [...new Uint8Array(buf)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=0;for(const c of pin)h=((h<<5)-h+c.charCodeAt(0))|0;return 'h'+(h>>>0).toString(16)}}
+function validPin(pin){return /^[0-9]{4}$/.test(pin||'')}
+function modalAsk(html){return new Promise(res=>{const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px';d.innerHTML='<div class="card" style="max-width:340px;width:100%">'+html+'</div>';document.body.appendChild(d);d.querySelector('[data-ok]').onclick=()=>{const v=d.querySelector('input')?d.querySelector('input').value:true;d.remove();res(v)};d.querySelector('[data-cancel]').onclick=()=>{d.remove();res(null)}})}
+async function checkPostPin(x){if(!x.pw)return true;const pin=await modalAsk('<h3>글 비밀번호</h3><p>글 쓸 때 정한 비밀번호 4자리를 입력하세요.</p><input type="password" inputmode="numeric" maxlength="4" placeholder="숫자 4자리" style="width:100%"><p style="display:flex;gap:8px;justify-content:flex-end"><button class="sub" data-cancel>취소</button><button data-ok>확인</button></p>');if(pin===null)return false;if(!validPin(pin)||await pinHash(pin)!==x.pw){alert('비밀번호가 맞지 않습니다');return false}return true}
+async function askConfirm(msg){const r=await modalAsk('<p>'+esc(msg)+'</p><p style="display:flex;gap:8px;justify-content:flex-end"><button class="sub" data-cancel>취소</button><button data-ok>확인</button></p>');return r!==null}
+async function saveNotice(){const t=$('noticeTitle').value.trim(),b=$('noticeBody').value.trim(),pin=$('noticePw').value.trim();if(!t&&!b)return alert('공지 내용을 입력하세요');if(!validPin(pin))return alert('글 비밀번호 4자리 숫자를 입력하세요');add('notices',{title:t||'공지',body:b,date:$('noticeDate').value||today(),byName:myName(),pw:await pinHash(pin)});S.noticeWrite=false;}
+async function saveBoardPost(){
+ const t=$('boardTitle').value.trim(),b=$('boardBody').value.trim(),f=$('boardFile').files[0],pin=$('boardPw').value.trim();
  if(!t)return alert('제목을 입력하세요');
- const done=(file)=>{add('board',{title:t,body:b,file:file||null,byName:myName(),date:today()})};
+ if(!validPin(pin))return alert('글 비밀번호 4자리 숫자를 입력하세요');
+ const pw=await pinHash(pin);
+ const done=(file)=>{add('board',{title:t,body:b,file:file||null,byName:myName(),date:today(),pw});S.boardWrite=false;render()};
  if(!f)return done(null);
  if(f.size>700*1024)return alert('첨부 파일은 700KB 이하만 가능합니다. 큰 문서는 드라이브 링크를 본문에 적어 주세요.');
  const r=new FileReader();r.onload=()=>done({name:f.name,data:r.result});r.readAsDataURL(f);
@@ -1755,11 +1762,13 @@ function tickerHtml(){
  const text=head+top.map(x=>x.text).join('   ·   ')+'   ·   ';
  return '<div class="ticker" onclick="go(\'alerts\')" title="알림 목록 열기"><span>'+esc(text)+'</span></div>';
 }
-function openPost(kind,id){const x=(D()[kind]||{})[id];if(!x)return;x.views=(+x.views||0)+1;try{persist('deptData/'+S.deptId+'/'+kind+'/'+id+'/views',x.views)}catch(e){}S.postKind=kind;S.postId=id;go('post')}
+function openPost(kind,id){const x=(D()[kind]||{})[id];if(!x)return;x.views=(+x.views||0)+1;try{persist('deptData/'+S.deptId+'/'+kind+'/'+id+'/views',x.views)}catch(e){}S.postKind=kind;S.postId=id;S.postEdit=false;go('post')}
 function postComments(x){return Object.entries((x&&x.comments)||{}).sort((a,b)=>String(a[1].createdAt||'').localeCompare(String(b[1].createdAt||'')))}
-function deletePost(){const x=(D()[S.postKind]||{})[S.postId];if(!x)return;if(!((S.user&&x.by===S.user.uid)||isAdmin()))return alert('자기 글만 지울 수 있습니다');if(!confirm('이 글을 지울까요? 댓글도 함께 지워집니다.'))return;delete D()[S.postKind][S.postId];persist('deptData/'+S.deptId+'/'+S.postKind+'/'+S.postId,null);go('board')}
+async function deletePost(){const x=(D()[S.postKind]||{})[S.postId];if(!x)return;if(!((S.user&&x.by===S.user.uid)||isAdmin()))return alert('자기 글만 지울 수 있습니다');if(!await checkPostPin(x))return;if(!await askConfirm('이 글을 지울까요? 댓글도 함께 지워집니다.'))return;delete D()[S.postKind][S.postId];persist('deptData/'+S.deptId+'/'+S.postKind+'/'+S.postId,null);go('board')}
+async function editPost(){const x=(D()[S.postKind]||{})[S.postId];if(!x)return;if(!((S.user&&x.by===S.user.uid)||isAdmin()))return alert('자기 글만 고칠 수 있습니다');if(!await checkPostPin(x))return;S.postEdit=true;render()}
+function savePostEdit(){const x=(D()[S.postKind]||{})[S.postId];if(!x)return;const t=$('postEditTitle').value.trim(),b=$('postEditBody').value.trim();if(!t)return alert('제목을 입력하세요');x.title=t;x.body=b;x.updatedAt=new Date().toISOString();persist('deptData/'+S.deptId+'/'+S.postKind+'/'+S.postId+'/title',t);persist('deptData/'+S.deptId+'/'+S.postKind+'/'+S.postId+'/body',b);persist('deptData/'+S.deptId+'/'+S.postKind+'/'+S.postId+'/updatedAt',x.updatedAt);S.postEdit=false;render()}
 function saveComment(){const inp=$('commentBody');const body=(inp?inp.value:'').trim();if(!body)return alert('댓글 내용을 입력하세요');const x=(D()[S.postKind]||{})[S.postId];if(!x)return;const cid=Date.now().toString(36)+Math.random().toString(36).slice(2,6);const c={body,by:S.user?S.user.uid:'',byName:myName(),createdAt:new Date().toISOString()};if(!x.comments)x.comments={};x.comments[cid]=c;persist('deptData/'+S.deptId+'/'+S.postKind+'/'+S.postId+'/comments/'+cid,c);render()}
-function deleteComment(cid){const x=(D()[S.postKind]||{})[S.postId];if(!x||!x.comments||!x.comments[cid])return;if(!confirm('댓글을 지울까요?'))return;delete x.comments[cid];persist('deptData/'+S.deptId+'/'+S.postKind+'/'+S.postId+'/comments/'+cid,null);render()}
+async function deleteComment(cid){const x=(D()[S.postKind]||{})[S.postId];if(!x||!x.comments||!x.comments[cid])return;if(!await askConfirm('댓글을 지울까요?'))return;delete x.comments[cid];persist('deptData/'+S.deptId+'/'+S.postKind+'/'+S.postId+'/comments/'+cid,null);render()}
 function commentsHtml(x){const cs=postComments(x);return '<div style="border-top:1px solid #eef2f7;margin-top:14px;padding-top:10px"><h4>💬 댓글 '+cs.length+'개</h4>'+(cs.map(([cid,c])=>'<div class="row" style="align-items:flex-start"><span><b>'+esc(authorName(c))+'</b> <small>'+esc(String(c.createdAt||'').slice(0,16).replace('T',' '))+'</small><br><span style="white-space:pre-wrap">'+esc(c.body||'')+'</span></span>'+((S.user&&c.by===S.user.uid)||isAdmin()?'<button class="del" onclick="deleteComment(\''+cid+'\')">삭제</button>':'')+'</div>').join('')||'<p><small>아직 댓글이 없습니다. 첫 댓글을 남겨 보세요.</small></p>')+'<label>댓글 남기기<textarea id="commentBody" rows="2" placeholder="댓글을 적으세요"></textarea></label><p><button onclick="saveComment()">댓글 올리기</button></p></div>'}
 function pinnedNoticeHtml(){
  const items=list('notices').sort((a,b)=>String(itemTs(b[1])).localeCompare(String(itemTs(a[1]))));
@@ -2166,7 +2175,7 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
  }
  if(S.tab==='post'){
   const x=(D()[S.postKind]||{})[S.postId]||{};
-  v.innerHTML='<div class="card"><h2>'+esc(x.title||'')+'</h2><small>'+esc(authorName(x))+' · '+esc(x.date||'')+' · 조회 '+(+x.views||0)+'</small><p style="white-space:pre-wrap">'+esc(x.body||x.memo||'')+'</p>'+(x.file?'<p><a href="'+x.file.data+'" download="'+esc(x.file.name)+'">📎 '+esc(x.file.name)+' 받기</a></p>':'')+commentsHtml(x)+(((S.user&&x.by===S.user.uid)||isAdmin())?'<p style="text-align:right"><button class="del" onclick="deletePost()">글 삭제</button></p>':'')+'<div style="display:flex;justify-content:space-between;margin-top:12px"><button class="sub" onclick="go(\'board\')">✏️ 글쓰기</button><button class="sub" onclick="go(\'board\')">목록 보기</button></div></div>';
+  v.innerHTML=S.postEdit?'<div class="card"><h3>글 수정</h3><label>제목<input id="postEditTitle" value="'+esc(x.title||'')+'"></label><label>내용<textarea id="postEditBody" rows="5">'+esc(x.body||'')+'</textarea></label><p><button onclick="savePostEdit()">수정 저장</button> <button class="sub" onclick="S.postEdit=false;render()">취소</button></p></div>':'<div class="card"><h2>'+esc(x.title||'')+'</h2><small>'+esc(authorName(x))+' · '+esc(x.date||'')+' · 조회 '+(+x.views||0)+'</small><p style="white-space:pre-wrap">'+esc(x.body||x.memo||'')+'</p>'+(x.file?'<p><a href="'+x.file.data+'" download="'+esc(x.file.name)+'">📎 '+esc(x.file.name)+' 받기</a></p>':'')+commentsHtml(x)+(((S.user&&x.by===S.user.uid)||isAdmin())?'<p style="text-align:right"><button class="sub" onclick="editPost()">글 수정</button> <button class="del" onclick="deletePost()">글 삭제</button></p>':'')+'<div style="display:flex;justify-content:space-between;margin-top:12px"><button class="sub" onclick="go(\'board\')">✏️ 글쓰기</button><button class="sub" onclick="go(\'board\')">목록 보기</button></div></div>';
  }
  if(S.tab==='notice'){
   const x=(D().notices||{})[S.noticeId]||list('notices').sort((a,b)=>String(itemTs(b[1])).localeCompare(String(itemTs(a[1]))))[0]?.[1]||{};
@@ -2186,14 +2195,14 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
   const posts=list('board').sort((a,b)=>String(b[1].createdAt||b[1].date||'').localeCompare(String(a[1].createdAt||a[1].date||'')));
   v.innerHTML=`<div class="card"><h3>📢 공지 사항</h3><small>그 주 공지를 올리면 홈 맨 위에 뜹니다.</small>
   ${S.noticeWrite?`<div class="formgrid"><label>날짜<input type="date" id="noticeDate" value="${today()}"></label><label>제목<input id="noticeTitle" placeholder="예: 이번 주일 공지"></label></div>
-  <label>내용<textarea id="noticeBody" rows="3" placeholder="공지 내용을 적으세요"></textarea></label>
+  <label>내용<textarea id="noticeBody" rows="3" placeholder="공지 내용을 적으세요"></textarea></label><label>글 비밀번호 4자리 (수정·삭제할 때 필요)<input id="noticePw" type="password" inputmode="numeric" maxlength="4" placeholder="숫자 4자리"></label>
   <p><button onclick="saveNotice()">공지 올리기</button></p>`:''}
   ${notices.map(x=>`<div class="row" style="cursor:pointer" onclick="openPost('notices','${x[0]}')"><span><b>${esc(x[1].title)}</b><br><small>${esc(authorName(x[1]))} · ${esc(x[1].date||'')}</small><br><small>${esc(String(x[1].body||'').slice(0,60))}${String(x[1].body||'').length>60?'…':''}</small></span><small>조회 ${+x[1].views||0} · 댓글 ${postComments(x[1]).length}</small></div>`).join('')||'<p>아직 공지가 없습니다.</p>'}
   <div style="display:flex;justify-content:space-between;margin-top:12px"><button class="sub" onclick="S.noticeWrite=true;render()">✏️ 공지 쓰기</button><button class="sub" onclick="S.noticeWrite=false;render()">목록 보기</button></div></div>
   <div class="card"><h3>📌 게시판</h3><small>간단한 글과 문서 첨부(700KB 이하)를 올릴 수 있습니다.</small>
   ${S.boardWrite?`<label>제목<input id="boardTitle" placeholder="글 제목"></label>
   <label>내용<textarea id="boardBody" rows="4" placeholder="내용을 적으세요"></textarea></label>
-  <label>문서 첨부<input type="file" id="boardFile"></label>
+  <label>문서 첨부<input type="file" id="boardFile"></label><label>글 비밀번호 4자리 (수정·삭제할 때 필요)<input id="boardPw" type="password" inputmode="numeric" maxlength="4" placeholder="숫자 4자리"></label>
   <p><button onclick="saveBoardPost()">글 올리기</button></p>`:''}
   ${posts.map(x=>`<div class="row" style="cursor:pointer" onclick="openPost('board','${x[0]}')"><span><b>${esc(x[1].title)}</b><br><small>${esc(authorName(x[1]))} · ${esc(x[1].date||'')}</small><br><small>${esc(String(x[1].body||'').slice(0,60))}${String(x[1].body||'').length>60?'…':''}</small></span><small>조회 ${+x[1].views||0} · 댓글 ${postComments(x[1]).length}</small></div>`).join('')||'<p>아직 글이 없습니다.</p>'}
   <div style="display:flex;justify-content:space-between;margin-top:12px"><button class="sub" onclick="S.boardWrite=true;render()">✏️ 글쓰기</button><button class="sub" onclick="S.boardWrite=false;render()">목록 보기</button></div></div>`;
