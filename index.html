@@ -1745,7 +1745,7 @@ function tickerHtml(){
  const unread=(can('members')?badgeCount('board')+badgeCount('members'):0);
  const head=unread>0?'🔴 새 소식 '+unread+'건   ·   ':'';
  const text=head+top.map(x=>x.text).join('   ·   ')+'   ·   ';
- return '<div class="ticker" onclick="go(\'board\')" title="게시판·공지 열기"><span>'+esc(text)+'</span></div>';
+ return '<div class="ticker" onclick="go(\'alerts\')" title="알림 목록 열기"><span>'+esc(text)+'</span></div>';
 }
 function openPost(kind,id){const x=(D()[kind]||{})[id];if(!x)return;x.views=(+x.views||0)+1;try{persist('deptData/'+S.deptId+'/'+kind+'/'+id+'/views',x.views)}catch(e){}S.postKind=kind;S.postId=id;go('post')}
 function pinnedNoticeHtml(){
