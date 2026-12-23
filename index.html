@@ -74,7 +74,7 @@ label{font-size:14px;color:#475569}
 h3{margin:6px 0 8px}h4{margin:10px 0 6px}.row{padding:8px 0}
 .ticker{overflow:hidden;background:#1e3a5f;color:#fff;border-radius:10px;padding:8px 0;margin-bottom:10px;white-space:nowrap;cursor:pointer}.ticker span{display:inline-block;padding-left:12px;animation:tick 6s linear infinite}@keyframes tick{from{transform:translateX(100vw)}to{transform:translateX(-100%)}}.menu button,nav button{position:relative}.countbadge{position:absolute;top:-6px;right:-6px;background:#dc2626;color:#fff;border-radius:999px;min-width:20px;height:20px;line-height:20px;padding:0 5px;font-size:12px;font-weight:800;text-align:center;box-shadow:0 1px 4px #0004;z-index:2}.headbtns button{position:relative}
 </style></head><body>
-<header><div class="headbar"><div><b id="headChurch" style="cursor:pointer" onclick="go('home')">⛪ 교회 관리 시스템</b><small id="who"></small></div><div class="headbtns hide" id="headBtns"><input id="headSearch" type="search" name="church-member-search" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" placeholder="🔍 교인 검색" readonly onfocus="this.removeAttribute('readonly');if(this.value.includes('@'))this.value=''" style="width:108px;flex:0 0 108px;padding:9px 8px;margin:0" onkeydown="if(event.key==='Enter')headMemberSearch()"><button id="headAddMember" onclick="go('members')">+ 교인등록</button><button class="sub" id="headBell" onclick="clearPushBadge();markSeen('members');go('board')" title="알림 모음">🔔</button><button class="sub" id="headSettings" onclick="go('settings')">설정</button><span id="headDepts" style="display:flex;gap:6px;flex-wrap:wrap;width:100%"></span></div></div></header>
+<header><div class="headbar"><div><b id="headChurch" style="cursor:pointer" onclick="go('home')">⛪ 교회 관리 시스템</b><small id="who"></small></div><div class="headbtns hide" id="headBtns"><input id="headSearch" type="search" name="church-member-search" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" placeholder="🔍 교인 검색" readonly onfocus="this.removeAttribute('readonly');if(this.value.includes('@'))this.value=''" style="width:108px;flex:0 0 108px;padding:9px 8px;margin:0" onkeydown="if(event.key==='Enter')headMemberSearch()"><button id="headAddMember" onclick="go('members')">+ 교인등록</button><button class="sub" id="headBell" onclick="clearPushBadge();go('alerts')" title="알림 모음">🔔</button><button class="sub" id="headSettings" onclick="go('settings')">설정</button><span id="headDepts" style="display:flex;gap:6px;flex-wrap:wrap;width:100%"></span></div></div></header>
 <main>
 <section id="setup" class="card hide">
 <h2>처음 설정 — 무료 서버(Firebase) 연결</h2>
@@ -1829,7 +1829,7 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
  if(can('visits')||can('ministry')||canPrivatePrayer())tabs.push(['care','🙏','사역','']);
  if(can('attendance'))tabs.push(['att','✅','출석','']);
  if(can('financeView')||can('members')||can('ministry')||can('visits')||can('attendance'))tabs.push(['report','📊','리포트','wideOnly']);
- const subTabs=['settings','excel','import','groups','report','monthly','talent','kids','ask','allmembers','plan','board'];
+ const subTabs=['alerts','settings','excel','import','groups','report','monthly','talent','kids','ask','allmembers','plan','board'];
  if(!tabs.some(t=>t[0]===S.tab)&&!subTabs.includes(S.tab))S.tab='home';
  if($('headDepts')){
   let hd='';
@@ -2143,6 +2143,14 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
   ${(can('ministry')||canPrivatePrayer())?row('새 기도제목',prev.prayersNew,cur.prayersNew,'건')+row('기도 응답',prev.prayersAnswered,cur.prayersAnswered,'건')+row('기도 중',prev.praying,cur.praying,'건'):''}</details></div>
   <div class="card"><details id="monthlyCopy"><summary style="cursor:pointer;font-weight:700;font-size:18px">📋 복사해서 쓰는 월례회 자료 (눌러서 펼치기)</summary><textarea rows="14" readonly>${esc(monthlyReportText(m))}</textarea>
   <p><button onclick="copyMonthlyReport()">자료 복사</button> <button class="sub" onclick="downloadMonthlyReport()">파일 받기</button></p></details></div>`;
+ }
+ if(S.tab==='alerts'){
+  const seen=(seenMap()[S.deptId]||{});const items=[];
+  const addItems=(kind,icon,label,field,target)=>{for(const [id,x] of Object.entries(D()[kind]||{})){if(x.by&&S.user&&x.by===S.user.uid)continue;const ts=itemTs(x);items.push({icon,label,text:x[field]||'',date:x.date||'',ts,unread:!!ts&&ts>(seen[kind==='notices'?'board':kind]||''),target})}};
+  addItems('notices','📢','공지','title','board');addItems('board','📌','새 글','title','board');addItems('members','🌱','새 등록','name','members');
+  items.sort((a,b)=>String(b.ts).localeCompare(String(a.ts)));
+  html=`<div class="card"><h2>🔔 알림</h2>${items.slice(0,50).map(x=>`<div class="row" style="cursor:pointer;${x.unread?'background:#fff7e6':''}" onclick="go('${x.target}')"><span>${x.icon} <b>${esc(x.label)}</b> ${esc(x.text)}<br><small>${esc(x.date)}</small></span>${x.unread?'<span class="countbadge" style="position:static">새</span>':''}</div>`).join('')||'<p>알림이 없습니다.</p>'}</div>`;
+  markSeen('board');markSeen('members');
  }
  if(S.tab==='board'){
   const notices=list('notices').sort((a,b)=>String(b[1].date||'').localeCompare(String(a[1].date||'')));
