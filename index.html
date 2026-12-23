@@ -773,7 +773,7 @@ function toggleMic(targetId){
  el.focus();
 }
 let _navStack=[];let _navBack=false;
-function go(tab,opts){stopMic();if(TAB_BADGE_KEY[tab])markSeen(TAB_BADGE_KEY[tab]);if(tab==='allmembers')Object.keys(S.data.departments||{}).forEach(markDeptSeen);if(!_navBack&&S.tab&&S.tab!==tab){_navStack.push(S.tab);try{history.pushState({tab},'')}catch(e){}}_navBack=false;S.tab=tab;if(opts)Object.assign(S,opts);render();window.scrollTo(0,0)}
+function go(tab,opts){stopMic();if(tab==='board'){S.boardWrite=false;S.noticeWrite=false}if(TAB_BADGE_KEY[tab])markSeen(TAB_BADGE_KEY[tab]);if(tab==='allmembers')Object.keys(S.data.departments||{}).forEach(markDeptSeen);if(!_navBack&&S.tab&&S.tab!==tab){_navStack.push(S.tab);try{history.pushState({tab},'')}catch(e){}}_navBack=false;S.tab=tab;if(opts)Object.assign(S,opts);render();window.scrollTo(0,0)}
 window.addEventListener('popstate',()=>{const prev=_navStack.pop();if(prev){_navBack=true;go(prev)}else if(S.tab!=='home'){_navBack=true;go('home')}});
 function renderKeep(id){render();const el=$(id);if(el){el.focus();try{el.setSelectionRange(el.value.length,el.value.length)}catch(e){}}}
 function shiftMonth(m,d){const[y,mo]=m.split('-').map(Number);const dt=new Date(y,mo-1+d,1);return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')}
@@ -2183,11 +2183,11 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
  }
  if(S.tab==='alerts'){
   const seen=(seenMap()[S.deptId]||{});const items=[];
-  const addItems=(kind,icon,label,field,target)=>{for(const [id,x] of Object.entries(D()[kind]||{})){if(x.by&&S.user&&x.by===S.user.uid)continue;const ts=itemTs(x);items.push({icon,label,text:x[field]||'',date:x.date||'',ts,unread:!!ts&&ts>(seen[kind==='notices'?'board':kind]||''),target})}};
+  const addItems=(kind,icon,label,field,target)=>{for(const [id,x] of Object.entries(D()[kind]||{})){if(x.by&&S.user&&x.by===S.user.uid)continue;const ts=itemTs(x);items.push({icon,label,text:x[field]||'',date:x.date||'',ts,unread:!!ts&&ts>(seen[kind==='notices'?'board':kind]||''),target,kind,id})}};
   addItems('notices','📢','공지','title','board');addItems('board','📌','새 글','title','board');addItems('members','🌱','새 등록','name','members');
-  for(const kind of ['board','notices'])for(const x of Object.values(D()[kind]||{}))for(const c of Object.values((x&&x.comments)||{})){if(c.by&&S.user&&c.by===S.user.uid)continue;items.push({icon:'💬',label:'댓글',text:(x.title||'')+' — '+(c.body||''),date:String(c.createdAt||'').slice(0,10),ts:c.createdAt||'',unread:!!c.createdAt&&c.createdAt>(seen.board||''),target:'board'})}
+  for(const kind of ['board','notices'])for(const [pid,x] of Object.entries(D()[kind]||{}))for(const c of Object.values((x&&x.comments)||{})){if(c.by&&S.user&&c.by===S.user.uid)continue;items.push({icon:'💬',label:'댓글',text:(x.title||'')+' — '+(c.body||''),date:String(c.createdAt||'').slice(0,10),ts:c.createdAt||'',unread:!!c.createdAt&&c.createdAt>(seen.board||''),target:'board',kind,id:pid})}
   items.sort((a,b)=>String(b.ts).localeCompare(String(a.ts)));
-  html=`<div class="card"><h2>🔔 알림</h2>${items.slice(0,50).map(x=>`<div class="row" style="cursor:pointer;${x.unread?'background:#fff7e6':''}" onclick="go('${x.target}')"><span>${x.icon} <b>${esc(x.label)}</b> ${esc(x.text)}<br><small>${esc(x.date)}</small></span>${x.unread?'<span class="countbadge" style="position:static">새</span>':''}</div>`).join('')||'<p>알림이 없습니다.</p>'}</div>`;
+  html=`<div class="card"><h2>🔔 알림</h2>${items.slice(0,50).map(x=>`<div class="row" style="cursor:pointer;${x.unread?'background:#fff7e6':''}" onclick="${x.kind==='board'||x.kind==='notices'?`openPost('${x.kind}','${x.id}')`:`go('${x.target}')`}"><span>${x.icon} <b>${esc(x.label)}</b> ${esc(x.text)}<br><small>${esc(x.date)}</small></span>${x.unread?'<span class="countbadge" style="position:static">새</span>':''}</div>`).join('')||'<p>알림이 없습니다.</p>'}</div>`;
   v.innerHTML=html;markSeen('board');markSeen('members');
  }
  if(S.tab==='board'){
