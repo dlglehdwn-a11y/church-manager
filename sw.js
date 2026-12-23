@@ -1,4 +1,4 @@
-const CACHE='church-manager-v5';
+const CACHE='church-manager-v6';
 try{
  importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
  importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js');
@@ -6,11 +6,14 @@ try{
  const messaging=firebase.messaging();
  messaging.onBackgroundMessage(payload=>{
   const n=(payload&&payload.notification)||{};const d=(payload&&payload.data)||{};
-  self.registration.showNotification(n.title||d.title||'교회 관리 앱',{body:n.body||d.body||'',icon:'icon-192.png',badge:'icon-192.png',data:{url:d.url||'./'}});
+  // 아이폰 홈 화면 앱 숫자 배지: 안 본 알림 수를 세어 아이콘에 단다.
+  const bump=(async()=>{try{const c=await caches.open('cm-badge-count');const r=await c.match('count');const cur=r?parseInt(await r.text())||0:0;const next=cur+1;await c.put('count',new Response(String(next)));if(self.navigator&&self.navigator.setAppBadge)await self.navigator.setAppBadge(next)}catch(e){}})();
+  return Promise.all([bump,self.registration.showNotification(n.title||d.title||'교회 관리 앱',{body:n.body||d.body||'',icon:'icon-192.png',badge:'icon-192.png',data:{url:d.url||'./'}})]);
  });
 }catch(e){console.error('messaging sw failed',e)}
 self.addEventListener('notificationclick',e=>{
  e.notification.close();
+ try{caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')));if(self.navigator&&self.navigator.clearAppBadge)self.navigator.clearAppBadge()}catch(err){}
  const url=(e.notification.data&&e.notification.data.url)||'./';
  e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(list=>{
   for(const c of list){if('focus' in c)return c.focus()}
