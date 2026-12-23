@@ -1737,7 +1737,7 @@ function tickerHtml(){
  const items=[];
  try{
   const push=(kind,prefix,nameKey)=>{if(!canKind(kind))return;Object.values(D()[kind]||{}).forEach(x=>{if(x&&typeof x==='object')items.push({ts:itemTs(x),text:prefix+(x[nameKey]||'')})})};
-  push('notices','📢 ','title');push('board','📌 새 글: ','title');push('members','🌱 새 등록: ','name');
+  push('board','📌 새 글: ','title');push('members','🌱 새 등록: ','name');
  }catch(e){}
  items.sort((a,b)=>String(b.ts).localeCompare(String(a.ts))); // 최신순
  const seen=new Set();const top=items.filter(x=>{if(seen.has(x.text))return false;seen.add(x.text);return true}).slice(0,10);
@@ -1746,6 +1746,12 @@ function tickerHtml(){
  const head=unread>0?'🔴 새 소식 '+unread+'건   ·   ':'';
  const text=head+top.map(x=>x.text).join('   ·   ')+'   ·   ';
  return '<div class="ticker" onclick="go(\'board\')" title="게시판·공지 열기"><span>'+esc(text)+'</span></div>';
+}
+function pinnedNoticeHtml(){
+ const items=list('notices').sort((a,b)=>String(itemTs(b[1])).localeCompare(String(itemTs(a[1]))));
+ if(!items.length)return '';
+ const x=items[0][1];
+ return '<div style="background:#fffbeb;border:2px solid #f59e0b;border-radius:10px;padding:10px 12px;margin-bottom:8px"><b>📌 공지</b> <b>'+esc(x.title||'')+'</b>'+(x.body?'<br><small>'+esc(x.body)+'</small>':'')+'<br><small>'+esc(x.date||'')+'</small></div>';
 }
 function noticesHtml(){
  const items=list('notices').sort((a,b)=>String(b[1].date||'').localeCompare(String(a[1].date||'')));
@@ -1891,7 +1897,7 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
   const classHtml=homeClasses.length?`<div class="card"><h3>반별 바로가기</h3><small>반 아이콘을 누르면 그 반으로 바로 들어갑니다.</small><div class="menu" style="margin-top:10px">${homeClasses.map(g=>{const ck=mems.filter(x=>isChildMember(x[1])&&classNameOf(x[1])===g).length;const ct=mems.filter(x=>isTeacherMember(x[1])&&classNameOf(x[1])===g).length;return `<button onclick="openClass('${esc(g)}')"><i>${classIcon(g)}</i><b>${esc(g)}</b><br><small>아이 ${ck}명 · 교사 ${ct}명</small></button>`}).join('')}</div></div>`:'';
   const menuHtml=menu.length?`<div class="card"><h3>빠른 메뉴</h3><div class="menu">${menu.map(m=>`<button onclick="${m[2]}"><i>${m[0]}</i>${m[1]}${badgeHtml(m[3]||0)}</button>`).join('')}</div></div>`:'';
   v.innerHTML=`<div style="margin:4px 2px 8px"><small>지금 보는 부서</small> <b>${esc(deptName(S.deptId))}</b></div>`
-  +(can('members')?tickerHtml()+noticesHtml()+officerHtml:'')
+  +(can('members')?pinnedNoticeHtml()+tickerHtml()+officerHtml:'')
   +(can('members')?dashboardBannerHtml()+nextMonthPlanHtml(today().slice(0,7)):'')+menuHtml
   +(stats.length?`<div class="grid">${stats.map(s2=>`<button class="stat" onclick="${s2[4]}"><span>${s2[0]}</span><b data-countup="${s2[1]}" data-format="${s2[2]}" data-count-key="${s2[5]}">${s2[2]==='won'?won(s2[1]):s2[1].toLocaleString()+(s2[2]==='myeong'?'명':'건')}</b>${s2[3]?'<small>'+s2[3]+'</small>':''}</button>`).join('')}</div>`:'<div class="card warn">관리자 승인 대기 중입니다. 관리자가 영역 권한을 켜 주면 자료가 보입니다.</div>')
   +miniGraph
