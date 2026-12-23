@@ -1655,7 +1655,7 @@ function deptBadgeCount(deptId){
 }
 function allDeptBadgeCount(){if(!isAdmin())return 0;return Object.keys(S.data.departments||{}).reduce((a,id)=>a+deptBadgeCount(id),0)}
 // ===== 웹 푸시 알림 (준비: VAPID 키를 넣으면 켜짐) =====
-const PUSH_VAPID_KEY=''; // Firebase 콘솔 > 프로젝트 설정 > Cloud Messaging > 웹 푸시 인증서 공개 키
+const PUSH_VAPID_KEY='BJwKaIKo-cCpKO0rU6bsdr6MGvTZochCs1mHq2IZDN_MpHi50vNM4hM2DbZJfrL22YyRMaWVSr3h-UTMAGWT01s'; // Firebase 콘솔 > 프로젝트 설정 > Cloud Messaging > 웹 푸시 인증서 공개 키
 function pushSupported(){return 'Notification' in window&&'serviceWorker' in navigator&&'PushManager' in window&&!!(window.firebase&&firebase.messaging)}
 function pushStatusText(){
  if(!pushSupported())return '이 브라우저에서는 푸시 알림을 쓸 수 없습니다. 아이폰은 홈 화면에 앱을 추가해 그 아이콘으로 열어야 합니다.';
