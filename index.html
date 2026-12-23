@@ -1632,6 +1632,7 @@ function itemTs(x){if(!x||typeof x!=='object')return '';return x.createdAt||x.up
 function seenMap(){try{return JSON.parse(localStorage.getItem('cm-seen-v1')||'{}')}catch(e){return{}}}
 function seenAt(key){const m=seenMap();const d=(S.deptId&&m[S.deptId])||{};if(!d[key]){markSeen(key);return new Date().toISOString()}return d[key]}
 function markSeen(key){if(!S.deptId||!key)return;try{const m=seenMap();m[S.deptId]=m[S.deptId]||{};m[S.deptId][key]=new Date().toISOString();localStorage.setItem('cm-seen-v1',JSON.stringify(m))}catch(e){}}
+function alertUnreadCount(){const seen=seenMap();let n=0;for(const deptId of Object.keys(S.data.departments||{})){const dd=(S.data.deptData||{})[deptId]||{};const dseen=seen[deptId]||{};for(const kind of ['notices','board','members']){const key=kind==='notices'?'board':kind;const since=dseen[key];if(!since)continue;for(const x of Object.values(dd[kind]||{})){if(!x||(x.by&&S.user&&x.by===S.user.uid))continue;const ts=itemTs(x);if(ts&&ts>since)n++;for(const c of Object.values(x.comments||{})){if(c&&!(c.by&&S.user&&c.by===S.user.uid)&&c.createdAt&&c.createdAt>since)n++}}}}return n}
 function badgeCount(key){
  if(!S.deptId||!BADGE_KINDS[key])return 0;
  const since=seenAt(key);let n=0;
@@ -1791,7 +1792,7 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
  $('headChurch').textContent='⛪ '+(S.data.meta.church||'교회 관리 시스템');
  $('headAddMember').classList.toggle('hide',!can('members'));
  $('headAddMember').innerHTML='+ 교인등록'+(can('members')?badgeHtml(badgeCount('members')):'');
- if($('headSettings'))$('headSettings').innerHTML='설정'+badgeHtml(pendingJoinCount());if($('headBell')){$('headBell').classList.toggle('hide',!can('members'));$('headBell').innerHTML='🔔'+(can('members')?badgeHtml(badgeCount('board')+badgeCount('members')):'')}
+ if($('headSettings'))$('headSettings').innerHTML='설정'+badgeHtml(pendingJoinCount());if($('headBell')){$('headBell').classList.toggle('hide',!can('members'));$('headBell').innerHTML='🔔'+(can('members')?badgeHtml(alertUnreadCount()):'')}
  $('churchName').textContent=(S.data.meta.church||'교회')+(S.deptId?' · '+deptName(S.deptId):'');
  const code=S.deptId&&S.data.deptSecrets[S.deptId]?S.data.deptSecrets[S.deptId].invite:'';
  $('inviteInfo').textContent=S.demo?'체험 모드 — 이 기기에만 저장됩니다.':(isAdmin()?((S.isOwner?'최고 관리자':'관리자')+' · '+deptName(S.deptId)+' 초대 코드: '+(code||'(없음 — 초대 링크 복사를 누르면 발급)')+' — 이 링크로 가입한 사람은 이 부서 자료만 봅니다.'):(Object.values(S.perms).some(Boolean)?deptName(S.deptId)+' '+(S.officerRole||'담당자')+(S.className?' · '+S.className:'')+' — 권한 있는 영역만 보입니다.':'관리자 승인 대기 중입니다. 관리자가 권한을 켜 주면 자료가 보입니다.'));
@@ -2493,7 +2494,7 @@ async function installApp(){
 }
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=5').catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
-window.addEventListener('load',clearPushBadge);document.addEventListener('visibilitychange',()=>{if(!document.hidden)clearPushBadge()});
+// 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
  const h=new URLSearchParams(location.hash.slice(1));
  if(h.get('cfg')){try{localStorage.setItem('cm-cfg',decodeURIComponent(escape(atob(h.get('cfg')))))}catch(e){}}
