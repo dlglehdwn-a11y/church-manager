@@ -1758,7 +1758,7 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
  const myPosition=myMember.position&&![S.officerRole,'교사'].includes(myMember.position)?myMember.position:'';
  const myOfficer=['부장','총무','회계','서기'].includes(S.officerRole||myMember.officerRole)?(S.officerRole||myMember.officerRole):'';
  const myRoles=[S.isOwner?'최고 관리자':isAdmin()?'관리자':'',myOfficer,(S.isTeacher||isTeacherMember(myMember))?'반교사'+((S.className||myMember.group)?' · '+(S.className||myMember.group):''):''].filter(Boolean);
- $('who').textContent=S.user?(S.user.name+(myPosition?' '+myPosition:'')+(myRoles.length?' ('+myRoles.join(' · ')+')':'')):'';
+ $('who').textContent=S.user?(myName()+(myPosition?' '+myPosition:'')+(myRoles.length?' ('+myRoles.join(' · ')+')':'')):'';
  $('headChurch').textContent='⛪ '+(S.data.meta.church||'교회 관리 시스템');
  $('headAddMember').classList.toggle('hide',!can('members'));
  $('headAddMember').innerHTML='+ 교인등록'+(can('members')?badgeHtml(badgeCount('members')):'');
