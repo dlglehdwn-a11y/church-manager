@@ -116,6 +116,7 @@ h3{margin:6px 0 8px}h4{margin:10px 0 6px}.row{padding:8px 0}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
 <script>
 let S={mode:'login',tab:'home',deptId:null,myDeptId:null,data:empty(),ws:null,user:null,demo:false,db:null,auth:null,role:null,isOwner:false,perms:noPerms(),listeners:[],officerRole:'',className:'',memberId:'',isTeacher:false};
 function noPerms(){return{members:false,finance:false,financeView:false,ministry:false,visits:false,attendance:false,delete:false,export:false,privatePrayer:false,talent:false}}
@@ -488,7 +489,7 @@ async function addDefaultDepts(){
  }catch(e){alert('기본 부서 만들기 실패: '+e.message)}
  render();
 }
-function switchDept(id){if(!isAdmin())return;S.deptId=id;if(S.tab!=='settings')S.tab='home';localStorage.setItem('cm-dept',id);render();window.scrollTo(0,0)}
+function switchDept(id){if(!isAdmin())return;S.deptId=id;markDeptSeen(id);if(S.tab!=='settings')S.tab='home';localStorage.setItem('cm-dept',id);render();window.scrollTo(0,0)}
 function moveMember(fromDept,memberId,toDept){
  if(!isAdmin()||!toDept||toDept===fromDept)return;
  const src=deptDataOf(fromDept),dst=deptDataOf(toDept);
@@ -766,7 +767,7 @@ function toggleMic(targetId){
  el.focus();
 }
 let _navStack=[];let _navBack=false;
-function go(tab,opts){stopMic();if(TAB_BADGE_KEY[tab])markSeen(TAB_BADGE_KEY[tab]);if(!_navBack&&S.tab&&S.tab!==tab){_navStack.push(S.tab);try{history.pushState({tab},'')}catch(e){}}_navBack=false;S.tab=tab;if(opts)Object.assign(S,opts);render();window.scrollTo(0,0)}
+function go(tab,opts){stopMic();if(TAB_BADGE_KEY[tab])markSeen(TAB_BADGE_KEY[tab]);if(tab==='allmembers')Object.keys(S.data.departments||{}).forEach(markDeptSeen);if(!_navBack&&S.tab&&S.tab!==tab){_navStack.push(S.tab);try{history.pushState({tab},'')}catch(e){}}_navBack=false;S.tab=tab;if(opts)Object.assign(S,opts);render();window.scrollTo(0,0)}
 window.addEventListener('popstate',()=>{const prev=_navStack.pop();if(prev){_navBack=true;go(prev)}else if(S.tab!=='home'){_navBack=true;go('home')}});
 function renderKeep(id){render();const el=$(id);if(el){el.focus();try{el.setSelectionRange(el.value.length,el.value.length)}catch(e){}}}
 function shiftMonth(m,d){const[y,mo]=m.split('-').map(Number);const dt=new Date(y,mo-1+d,1);return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')}
@@ -1635,6 +1636,67 @@ function badgeCount(key){
  return n;
 }
 function badgeHtml(n){return n>0?'<span class="countbadge">'+(n>99?'99+':n)+'</span>':''}
+// ===== 부서 버튼 배지: 부서별 새 소식(새 글·공지·새 등록) =====
+function deptSeenAt(deptId){const m=seenMap();const d=m[deptId]||{};if(!d.dept){markDeptSeen(deptId);return new Date().toISOString()}return d.dept}
+function markDeptSeen(deptId){if(!deptId)return;try{const m=seenMap();m[deptId]=m[deptId]||{};m[deptId].dept=new Date().toISOString();localStorage.setItem('cm-seen-v1',JSON.stringify(m))}catch(e){}}
+function deptBadgeCount(deptId){
+ if(!deptId||deptId===S.deptId)return 0; // 지금 보고 있는 부서는 배지 없음
+ if(!isAdmin()&&deptId!==S.myDeptId)return 0; // 권한 없는 부서 숨김
+ if(!can('members'))return 0;
+ const since=deptSeenAt(deptId);const dd=deptDataOf(deptId);let n=0;
+ for(const kind of ['board','notices','members']){
+  for(const x of Object.values(dd[kind]||{})){
+   if(!x||typeof x!=='object')continue;
+   if(x.by&&S.user&&x.by===S.user.uid)continue;
+   const ts=itemTs(x);if(ts&&ts>since)n++;
+  }
+ }
+ return n;
+}
+function allDeptBadgeCount(){if(!isAdmin())return 0;return Object.keys(S.data.departments||{}).reduce((a,id)=>a+deptBadgeCount(id),0)}
+// ===== 웹 푸시 알림 (준비: VAPID 키를 넣으면 켜짐) =====
+const PUSH_VAPID_KEY=''; // Firebase 콘솔 > 프로젝트 설정 > Cloud Messaging > 웹 푸시 인증서 공개 키
+function pushSupported(){return 'Notification' in window&&'serviceWorker' in navigator&&'PushManager' in window&&!!(window.firebase&&firebase.messaging)}
+function pushStatusText(){
+ if(!pushSupported())return '이 브라우저에서는 푸시 알림을 쓸 수 없습니다. 아이폰은 홈 화면에 앱을 추가해 그 아이콘으로 열어야 합니다.';
+ if(Notification.permission==='granted')return '푸시 알림이 켜져 있습니다.';
+ if(Notification.permission==='denied')return '푸시 알림이 차단돼 있습니다. 브라우저 설정에서 알림을 허용해 주세요.';
+ return PUSH_VAPID_KEY?'새 글·공지가 올라오면 폰 알림으로 알려 드립니다.':'푸시 알림 준비 중입니다. 관리자 설정이 끝나면 여기서 켤 수 있습니다.';
+}
+function tokenHash(t){let h=0;for(let i=0;i<t.length;i++){h=((h<<5)-h+t.charCodeAt(i))|0}return 't'+(h>>>0).toString(36)+'_'+t.length}
+async function enablePush(){
+ if(!pushSupported()){alert(pushStatusText());return}
+ if(!PUSH_VAPID_KEY){alert('푸시 알림 준비 중입니다. Firebase 콘솔에서 웹 푸시 인증서(VAPID 키)를 발급해 넣으면 켤 수 있습니다.');return}
+ try{
+  const perm=await Notification.requestPermission();
+  if(perm!=='granted'){alert('알림이 허용되지 않았습니다.');render();return}
+  const reg=await navigator.serviceWorker.ready;
+  const messaging=firebase.messaging();
+  const token=await messaging.getToken({vapidKey:PUSH_VAPID_KEY,serviceWorkerRegistration:reg});
+  if(!token){alert('알림 등록에 실패했습니다. 다시 시도해 주세요.');return}
+  if(S.ws&&S.user&&!S.demo){
+   await wsRef().child('pushTokens/'+S.user.uid+'/'+tokenHash(token)).set({token,deptId:S.myDeptId||S.deptId||'',isAdmin:isAdmin(),updatedAt:new Date().toISOString(),ua:(navigator.userAgent||'').slice(0,120)});
+  }
+  try{localStorage.setItem('cm-push-token',token)}catch(e){}
+  messaging.onMessage(payload=>{
+   const n=(payload&&payload.notification)||{};const d=(payload&&payload.data)||{};
+   if(reg.showNotification)reg.showNotification(n.title||d.title||'교회 관리 앱',{body:n.body||d.body||'',icon:'icon-192.png',data:{url:d.url||'./'}});
+  });
+  alert('푸시 알림을 켰습니다. 새 글·공지가 올라오면 알려 드립니다.');
+ }catch(e){console.error('push failed',e);alert('푸시 알림을 켜지 못했습니다: '+(e&&e.message?e.message:e))}
+ render();
+}
+async function disablePush(){
+ try{
+  const token=localStorage.getItem('cm-push-token');
+  if(token&&S.ws&&S.user&&!S.demo)await wsRef().child('pushTokens/'+S.user.uid+'/'+tokenHash(token)).remove();
+  if(pushSupported())await firebase.messaging().deleteToken();
+  localStorage.removeItem('cm-push-token');
+  alert('이 기기의 푸시 알림을 껐습니다.');
+ }catch(e){alert('푸시 알림을 끄지 못했습니다: '+(e&&e.message?e.message:e))}
+ render();
+}
+
 function pendingJoinCount(){if(!isAdmin())return 0;const ownerUid=S.data.meta.admin;return Object.entries(S.data.authMembers||{}).filter(([uid,m])=>uid!==ownerUid&&m.role!=='admin'&&!Object.values(m.perms||{}).some(Boolean)).length}
 function tickerHtml(){
  const items=[];
@@ -1736,12 +1798,12 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
  if(!tabs.some(t=>t[0]===S.tab)&&!subTabs.includes(S.tab))S.tab='home';
  if($('headDepts')){
   let hd='';
-  if(isAdmin())hd+='<button class="sub" onclick="go(\'allmembers\')">⛪ 전교인</button>';
+  if(isAdmin())hd+='<button class="sub" onclick="go(\'allmembers\')">⛪ 전교인'+badgeHtml(allDeptBadgeCount())+'</button>';
   let depts=Object.entries(S.data.departments||{});
   if(!isAdmin())depts=depts.filter(([id])=>id===S.myDeptId||id===S.deptId);
   const dOrder=n=>{const i=DEFAULT_DEPTS.indexOf(String(n||'').trim());return i<0?99:i};
   depts.sort((a,b)=>dOrder(a[1].name)-dOrder(b[1].name));
-  hd+=depts.map(([id,d])=>'<button class="'+(id===S.deptId?'':'sub')+'" onclick="switchDept(\''+id+'\')">'+esc(d.name||'부서')+'</button>').join('');
+  hd+=depts.map(([id,d])=>'<button class="'+(id===S.deptId?'':'sub')+'" onclick="switchDept(\''+id+'\')">'+esc(d.name||'부서')+badgeHtml(deptBadgeCount(id))+'</button>').join('');
   $('headDepts').innerHTML=hd;
  }
  $('tabs').innerHTML=tabs.map(t=>`<button class="${t[3]} ${S.tab===t[0]?'on':''}" onclick="go('${t[0]}')"><i>${t[1]}</i>${t[2]}${TAB_BADGE_KEY[t[0]]&&S.tab!==t[0]?badgeHtml(badgeCount(TAB_BADGE_KEY[t[0]])):''}</button>`).join('');
@@ -2295,6 +2357,7 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
   <p>${(S.auth&&S.auth.currentUser&&(S.auth.currentUser.providerData||[]).some(x=>x.providerId==='google.com'))?'<small>✅ 구글 계정 연결됨 — 구글로 로그인해도 같은 교회로 들어옵니다.</small>':'<button class="sub" onclick="linkGoogle()">구글 계정 연결하기</button> <small>연결하면 다음부터 비밀번호 없이 구글로 로그인할 수 있습니다.</small>'}</p>
   <p><small>로그인 상태는 이 기기에 저장돼 있어 앱을 다시 열면 자동 로그인됩니다. 다른 사람과 함께 쓰는 기기에서는 로그아웃해 주세요.</small></p>
   <p><button class="sub" onclick="installApp()">📱 내 폰에 앱으로 설치하기</button></p>
+  <p><button class="sub" onclick="enablePush()">🔔 푸시 알림 켜기</button> <button class="sub" onclick="disablePush()">끄기</button><br><small>${esc(pushStatusText())}</small></p>
   <p><button class="sub" onclick="logout()">로그아웃</button></p></div>
   ${isAdmin()?`<div class="card"><h3>교회 설정</h3><label>교회 이름<input id="churchRename" value="${esc(S.data.meta.church||'')}"></label><button onclick="renameChurch()">교회 이름 저장</button>
   <small>부서 추가·대시보드 연결·초대 링크·가입자 권한 관리는 위 카드에서 합니다.</small></div>`:''}`;
@@ -2345,7 +2408,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=2').catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=3').catch(e=>console.error('sw failed',e)))}
 (function init(){
  const h=new URLSearchParams(location.hash.slice(1));
  if(h.get('cfg')){try{localStorage.setItem('cm-cfg',decodeURIComponent(escape(atob(h.get('cfg')))))}catch(e){}}
