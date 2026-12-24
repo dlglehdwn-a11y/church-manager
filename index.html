@@ -978,7 +978,7 @@ function markAnswered(id,kind){kind=kind||'prayers';const o=D()[kind][id];if(!o)
 function allPrayers(){
  const pub=list('prayers').map(x=>({kind:'prayers',id:x[0],o:x[1]}));
  const priv=canPrivatePrayer()?list('prayersPrivate').map(x=>({kind:'prayersPrivate',id:x[0],o:x[1]})):[];
- return pub.concat(priv).sort((a,b)=>(b.o.date||'').localeCompare(a.o.date||''));
+ return pub.concat(priv).filter(x=>x.o&&typeof x.o==='object').sort((a,b)=>String(b.o.date||'').localeCompare(String(a.o.date||'')));
 }
 function attStoreKey(date,service){return date+'_'+service}
 function attRecord(date,service){
@@ -1999,7 +1999,7 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
   <label>등록일<input id="mRegDate" type="date" value="${esc(ed.regDate||today())}"></label>
   <label>가족<input id="mFamily" value="${esc(ed.family||'')}" placeholder="예: 배우자 홍길동"></label>
   <label>주소<input id="mAddress" value="${esc(ed.address||'')}"></label>
-  <label>메모<input id="mMemo" value="${esc(ed.memo||'')}"></label>
+  <label>메모<input id="mMemo" value="${esc((ed&&ed.memo)||'')}"></label>
   </div>
   <button onclick="saveMember()">${S.edit&&S.edit.kind==='members'?'수정 저장':'교인 등록'}</button>
   ${S.edit&&S.edit.kind==='members'?'<button class="sub" onclick="cancelEdit()">취소</button>':''}
@@ -2044,7 +2044,7 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
    <div class="amtbtns">${[10000,30000,50000,100000,300000].map(n=>`<button type="button" class="sub" onclick="addAmtTo('oAmt',${n})">+${n/10000}만원</button>`).join('')}</div>
    <div class="formgrid"><label>날짜<input id="oDate" type="date" value="${esc(ed.date||today())}"></label>
    <label>방법<select id="oMethod">${PAY_METHODS.map(p=>`<option ${(ed.method||'현금')===p?'selected':''}>${p}</option>`).join('')}</select></label></div>
-   <label>메모<input id="oMemo" value="${esc(ed.memo||'')}"></label>
+   <label>메모<input id="oMemo" value="${esc((ed&&ed.memo)||'')}"></label>
    <button onclick="saveIncome()">${S.edit&&S.edit.kind==='offerings'?'수정 저장':'수입 저장'}</button>
    ${S.edit&&S.edit.kind==='offerings'?'<button class="sub" onclick="cancelEdit()">취소</button>':''}</div>`:''}
    <div class="card"><h3>${m} 수입 목록 (${rows.length}건)</h3>${rows.map(x=>{const o=x[1];return `<div class="row" style="align-items:flex-start"><span><b>[${esc(incomeLabel(o))}]</b> ${esc(o.name||'')}<br><small>${[o.date,o.method,authorName(o)?'입력 '+authorName(o):'',o.updatedBy?'최종 수정 '+storedName(o.updatedBy):''].filter(Boolean).map(esc).join(' · ')}</small>${o.memo?'<br><small>'+esc(o.memo)+'</small>':''}</span><span style="white-space:nowrap"><b>${won(o.amount)}</b> ${editBtn('offerings',x[0])} ${delBtn('offerings',x[0])}</span></div>`}).join('')||'<p>이달 수입이 없습니다.</p>'}</div>`;
@@ -2060,7 +2060,7 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
    <div class="amtbtns">${[10000,30000,50000,100000,300000].map(n=>`<button type="button" class="sub" onclick="addAmtTo('eAmt',${n})">+${n/10000}만원</button>`).join('')}</div>
    <div class="formgrid"><label>날짜<input id="eDate" type="date" value="${esc(ed.date||today())}"></label>
    <label>지급처<input id="ePayee" value="${esc(ed.payee||ed.name||'')}" placeholder="지급처"></label></div>
-   <label>내용·메모<input id="eMemo" value="${esc(ed.memo||'')}"></label>
+   <label>내용·메모<input id="eMemo" value="${esc((ed&&ed.memo)||'')}"></label>
    <button onclick="saveExpense()">${S.edit&&S.edit.kind==='expenses'?'수정 저장':'지출 저장'}</button>
    ${S.edit&&S.edit.kind==='expenses'?'<button class="sub" onclick="cancelEdit()">취소</button>':''}</div>`:''}
    <div class="card"><h3>${m} 지출 목록 (${rows.length}건)</h3>${rows.map(x=>{const o=x[1];return `<div class="row" style="align-items:flex-start"><span><b>[${esc(o.category||'기타')}]</b> ${esc(o.payee||o.name||'')}<br><small>${[o.date,authorName(o)?'입력 '+authorName(o):'',o.updatedBy?'최종 수정 '+storedName(o.updatedBy):''].filter(Boolean).map(esc).join(' · ')}</small>${o.memo?'<br><small>'+esc(o.memo)+'</small>':''}</span><span style="white-space:nowrap"><b>${won(o.amount)}</b> ${editBtn('expenses',x[0])} ${delBtn('expenses',x[0])}</span></div>`}).join('')||'<p>이달 지출이 없습니다.</p>'}</div>`;
@@ -2079,7 +2079,7 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
    <label>심방자<input id="vVisitor" value="${esc(ed.visitor||'')}" placeholder="심방한 분"></label></div>
    <label>종류</label><div class="chips" id="vTypeChips">${VISIT_TYPES.map(t=>`<button type="button" class="${curType===t?'on':''}" onclick="setVisitType(this,'${t}')">${t}</button>`).join('')}</div>
    <label>다음 예정일<input id="vNext" type="date" value="${esc(ed.nextDate||'')}"></label>
-   <label>내용</label><div class="microw"><textarea id="vMemo" placeholder="심방 내용 (마이크 버튼을 눌러 말로 입력할 수 있어요)">${esc(ed.memo||'')}</textarea>${micBtn('vMemo')}</div>
+   <label>내용</label><div class="microw"><textarea id="vMemo" placeholder="심방 내용 (마이크 버튼을 눌러 말로 입력할 수 있어요)">${esc((ed&&ed.memo)||'')}</textarea>${micBtn('vMemo')}</div>
    <button onclick="saveVisit()">${S.edit&&S.edit.kind==='visits'?'수정 저장':'심방 저장'}</button>
    ${S.edit&&S.edit.kind==='visits'?'<button class="sub" onclick="cancelEdit()">취소</button>':''}</div>
    <div class="card"><h3>심방 목록</h3>${list('visits').map(x=>{const o=x[1];return `<div class="row" style="align-items:flex-start"><span><b>${esc(o.name)}</b> <span class="badge">${esc(o.visitType||'가정')}</span><br><small>${[o.date,o.visitor?'심방자 '+o.visitor:'',o.nextDate?'다음 '+o.nextDate:'',authorName(o)?'입력 '+authorName(o):'',o.updatedBy?'최종 수정 '+storedName(o.updatedBy):''].filter(Boolean).map(esc).join(' · ')}</small>${o.memo?'<br><small>'+esc(o.memo)+'</small>':''}</span><span style="white-space:nowrap">${editBtn('visits',x[0])} ${delBtn('visits',x[0])}</span></div>`}).join('')||'<p>심방 기록이 없습니다.</p>'}</div>`;
@@ -2090,7 +2090,7 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
    v.innerHTML=tabs2+`<div class="card"><h3>${edKind?'기도 수정':'기도 제목'}</h3>
    <label>제목 *<input id="pTitle" value="${esc(ed.title||'')}" placeholder="기도 제목"></label>
    <label>대상자<input id="pName" list="memberNames" value="${esc(ed.name||'')}" placeholder="대상자 이름"></label>${can('members')?memberDatalist():''}
-   <label>내용</label><div class="microw"><textarea id="pMemo" placeholder="기도 내용 (마이크 버튼을 눌러 말로 입력할 수 있어요)">${esc(ed.memo||'')}</textarea>${micBtn('pMemo')}</div>
+   <label>내용</label><div class="microw"><textarea id="pMemo" placeholder="기도 내용 (마이크 버튼을 눌러 말로 입력할 수 있어요)">${esc((ed&&ed.memo)||'')}</textarea>${micBtn('pMemo')}</div>
    <div class="formgrid"><label>날짜<input id="pDate" type="date" value="${esc(ed.date||today())}"></label>
    <label>상태<select id="pStatus">${['기도중','응답'].map(s2=>`<option ${prayerStatus(ed)===s2?'selected':''}>${s2}</option>`).join('')}</select></label></div>
    <label>공개 범위<select id="pVisibility">${can('ministry')?`<option ${curVis==='공개'?'selected':''}>공개</option>`:''}${canPrivatePrayer()?`<option ${curVis==='비공개'?'selected':''}>비공개</option>`:''}</select></label>
@@ -2199,7 +2199,7 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
  }
  if(S.tab==='post'){
   const x=(D()[S.postKind]||{})[S.postId]||{};
-  v.innerHTML=S.postEdit?'<div class="card"><h3>글 수정</h3><label>제목<input id="postEditTitle" value="'+esc(x.title||'')+'"></label><label>내용<textarea id="postEditBody" rows="5">'+esc(x.body||'')+'</textarea></label><p><button onclick="savePostEdit()">수정 저장</button> <button class="sub" onclick="S.postEdit=false;render()">취소</button></p></div>':'<div class="card"><h2>'+esc(x.title||'')+'</h2><small>'+esc(authorName(x))+' · '+esc(x.date||'')+' · 조회 '+(+x.views||0)+'</small><p style="white-space:pre-wrap">'+esc(x.body||x.memo||'')+'</p>'+(x.file?'<p><a href="'+x.file.data+'" download="'+esc(x.file.name)+'">📎 '+esc(x.file.name)+' 받기</a></p>':'')+commentsHtml(x)+(((S.user&&x.by===S.user.uid)||isAdmin())?'<p style="text-align:right"><button class="sub" onclick="editPost()">글 수정</button> <button class="del" onclick="deletePost()">글 삭제</button></p>':'')+'<div style="display:flex;justify-content:space-between;margin-top:12px"><button class="sub" onclick="go(\'board\')">✏️ 글쓰기</button><button class="sub" onclick="go(\'board\')">목록 보기</button></div></div>';
+  v.innerHTML=S.postEdit?'<div class="card"><h3>글 수정</h3><label>제목<input id="postEditTitle" value="'+esc(x.title||'')+'"></label><label>내용<textarea id="postEditBody" rows="5">'+esc(x.body||'')+'</textarea></label><p><button onclick="savePostEdit()">수정 저장</button> <button class="sub" onclick="S.postEdit=false;render()">취소</button></p></div>':'<div class="card"><h2>'+esc(x.title||'')+'</h2><small>'+esc(authorName(x))+' · '+esc(x.date||'')+' · 조회 '+(+x.views||0)+'</small><p style="white-space:pre-wrap">'+esc(x.body||(x&&x.memo)||'')+'</p>'+(x.file?'<p><a href="'+x.file.data+'" download="'+esc(x.file.name)+'">📎 '+esc(x.file.name)+' 받기</a></p>':'')+commentsHtml(x)+(((S.user&&x.by===S.user.uid)||isAdmin())?'<p style="text-align:right"><button class="sub" onclick="editPost()">글 수정</button> <button class="del" onclick="deletePost()">글 삭제</button></p>':'')+'<div style="display:flex;justify-content:space-between;margin-top:12px"><button class="sub" onclick="go(\'board\')">✏️ 글쓰기</button><button class="sub" onclick="go(\'board\')">목록 보기</button></div></div>';
  }
  if(S.tab==='notice'){
   const x=(D().notices||{})[S.noticeId]||list('notices').sort((a,b)=>String(itemTs(b[1])).localeCompare(String(itemTs(a[1]))))[0]?.[1]||{};
@@ -2331,7 +2331,7 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
     <div class="row"><span>보호자/가족</span><span>${esc(o.family||'-')}</span></div>
     <div class="row"><span>생일</span><span>${esc(o.birth||'-')}</span></div>
     <div class="row"><span>주소</span><span>${esc(o.address||'-')}</span></div>
-    <div class="row"><span>메모</span><span>${esc(o.memo||'-')}</span></div>
+    <div class="row"><span>메모</span><span>${esc((o&&o.memo)||'-')}</span></div>
     ${kid.child&&can('talent')?`<div class="row"><span>달란트 잔액</span><b data-countup="${kid.bal}" data-format="num" data-count-key="kid-${kid.id}">${kid.bal.toLocaleString()}</b></div>
     <p><button onclick="S.talentMemberId='${kid.id}';go('talent')">달란트 적립/사용</button> <button class="sub" onclick="startEdit('members','${kid.id}')">정보 수정</button></p>
     <h4>달란트 내역</h4>${ledger.map(([id,r])=>`<div class="row"><span>${esc(r.date)} ${esc(r.reason||'')}</span><b style="color:${r.amount>=0?'#16a34a':'#b91c1c'}">${r.amount>=0?'+':''}${Number(r.amount).toLocaleString()}</b></div>`).join('')||'<p>내역이 없습니다.</p>'}`
@@ -2534,7 +2534,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=22').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=23').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
