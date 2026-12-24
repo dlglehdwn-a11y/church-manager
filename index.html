@@ -178,7 +178,7 @@ function demo(){
   const did='demoDept';S.data.departments[did]={name:'기본 부서',date:today()};S.data.deptData[did]=emptyDept();
   if(raw)for(const k in emptyDept())S.data.deptData[did][k]=raw[k]||{};
  }
- S.deptId=Object.keys(S.data.departments)[0]||null;S.myDeptId=S.deptId;enter();
+ S.deptId=Object.keys(S.data.departments)[0]||null;S.myDeptId=S.deptId;const _dp=(S.data.authMembers||{}).demo;if(_dp&&_dp.name)S.user.name=_dp.name;enter();
 }
 function mode(m){S.mode=m;$('joinBox').classList.toggle('hide',m!=='join');$('churchBox').classList.toggle('hide',m!=='create');$('authTitle').textContent={login:'로그인',join:'초대 코드로 가입',create:'새 교회 만들기'}[m]}
 function authErrText(e){
@@ -468,6 +468,7 @@ function list(kind){return Object.entries(D()[kind]||{}).sort((a,b)=>(b[1].date|
 async function addDept(){
  if(!isAdmin()){alert('부서 추가는 관리자만 할 수 있습니다.');return}
  const n=prompt('부서 이름을 입력하세요 (예: 유초등부, 찬양팀, 재정)');if(!n||!n.trim())return;
+ if(S.demo){const did='demo-'+Date.now();S.data.departments[did]={name:n.trim(),date:today()};S.data.deptData[did]=emptyDept();S.deptId=did;save();alert(n.trim()+' 부서를 만들었습니다.');render();return}
  const ref=wsRef();const did=ref.child('departments').push().key;const code=code6();
  try{
   await ref.child('departments/'+did).set({name:n.trim(),date:today()});
@@ -1116,7 +1117,7 @@ function deptStats(deptId){
 function talentEnabled(deptId){
  const d=S.data.departments[deptId||S.deptId]||{};
  if(d.talentEnabled!==undefined)return !!d.talentEnabled;
- return String(d.name||'').includes('유초등부');
+ return S.demo||String(d.name||'').includes('유초등부');
 }
 async function setTalentEnabled(on){
  if(!isAdmin()||!S.deptId)return;
@@ -1871,6 +1872,7 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
  else{
   if(can('members'))tabs.push(['members','👥','교인','']);
   if(can('financeView'))tabs.push(['money','💰','재정','']);
+  if(can('talent')&&talentEnabled())tabs.push(['talent','🪙','달란트','']);
  }
  if(can('visits')||can('ministry')||canPrivatePrayer())tabs.push(['care','🙏','사역','']);
  if(can('attendance'))tabs.push(['att','✅','출석','']);
@@ -2484,6 +2486,7 @@ async function saveMemberProfile(uid){if(!S.isOwner&&uid!==S.user.uid){alert('�
 async function saveMyProfile(){
  const name=$('myName').value.trim();if(!name){alert('이름을 입력해 주세요.');return}
  const prof={name,phone:$('myPhone').value.trim(),position:$('myPosition').value,birth:$('myBirth').value,address:$('myAddress').value.trim(),memo:$('myMemo').value.trim()};
+ if(S.demo){S.data.authMembers=S.data.authMembers||{};S.data.authMembers[S.user.uid]=Object.assign({},S.data.authMembers[S.user.uid]||{},prof);S.user.name=name;save();alert('내 정보를 저장했습니다.');render();return}
  try{
   await wsRef().child('authMembers/'+S.user.uid).update(prof);
   const _dept=S.myDeptId||S.deptId;let _mid=S.memberId;
@@ -2513,7 +2516,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=17').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=18').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
