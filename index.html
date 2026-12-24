@@ -247,6 +247,7 @@ async function subscribeInner(){
  }
  render();
 }
+function cleanKind(v,k){if(!v||typeof v!=='object')return{};if(k==='classList'||k==='classIcons'||k==='attendance')return v;const o={};for(const id in v)if(v[id]&&typeof v[id]==='object')o[id]=v[id];return o}
 function canSeePrivateDept(deptId){return S.demo||S.isOwner||(!!S.perms.privatePrayer&&S.myDeptId===deptId)}
 async function loadAdminDeptData(ref){
  const jobs=[];
@@ -254,7 +255,7 @@ async function loadAdminDeptData(ref){
   S.data.deptData[deptId]=emptyDept();
   for(const k in emptyDept()){
    if(k==='prayersPrivate'&&!canSeePrivateDept(deptId))continue;
-   jobs.push(ref.child('deptData/'+deptId+'/'+k).once('value').then(s=>{S.data.deptData[deptId][k]=s.val()||{}}).catch(()=>{}));
+   jobs.push(ref.child('deptData/'+deptId+'/'+k).once('value').then(s=>{S.data.deptData[deptId][k]=cleanKind(s.val(),k)}).catch(()=>{}));
   }
  }
  await Promise.all(jobs);
@@ -268,7 +269,7 @@ function subscribeAdminDeptData(ref){
    if(S._deptSubs[key])continue;
    if(k==='prayersPrivate'&&!canSeePrivateDept(deptId))continue;
    S._deptSubs[key]=1;
-   listen(ref.child('deptData/'+deptId+'/'+k),s=>{if(!S.data.deptData[deptId])S.data.deptData[deptId]=emptyDept();S.data.deptData[deptId][k]=s.val()||{};render()});
+   listen(ref.child('deptData/'+deptId+'/'+k),s=>{if(!S.data.deptData[deptId])S.data.deptData[deptId]=emptyDept();S.data.deptData[deptId][k]=cleanKind(s.val(),k);render()});
   }
  }
 }
@@ -278,7 +279,7 @@ function subscribeDeptNodes(){
  const ref=wsRef();
  for(const k in emptyDept()){
   if(!canKind(k)){D()[k]={};continue}
-  listen(ref.child('deptData/'+S.deptId+'/'+k),s=>{D()[k]=s.val()||{};render()});
+  listen(ref.child('deptData/'+S.deptId+'/'+k),s=>{D()[k]=cleanKind(s.val(),k);render()});
  }
 }
 async function migrateLegacy(ref){
@@ -2534,7 +2535,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=23').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=24').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
