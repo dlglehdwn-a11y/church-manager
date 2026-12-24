@@ -210,7 +210,7 @@ async function subscribeInner(){
  S.isOwner=meta.admin===S.user.uid||!!(meta.owners&&meta.owners[S.user.uid]);
  if(S.isOwner||(mine&&mine.role==='admin')){
   S.role='admin';S.myDeptId=(mine&&mine.deptId)||'';S.officerRole='';S.className='';S.memberId='';S.perms=Object.assign(allPerms(),{privatePrayer:!!(mine&&mine.perms&&mine.perms.privatePrayer)});
-  if(S.isOwner&&(!mine||mine.role!=='admin')){try{await ref.child('authMembers/'+S.user.uid).set({role:'admin',deptId:'',name:S.user.name||'',email:S.user.email||'',perms:allPerms(),joinedAt:today()})}catch(e){}}
+  if(S.isOwner&&(!mine||mine.role!=='admin')){try{await ref.child('authMembers/'+S.user.uid).update(Object.assign({},mine||{},{role:'admin',name:(mine&&mine.name)||S.user.name||'',email:(mine&&mine.email)||S.user.email||'',perms:Object.assign(allPerms(),(mine&&mine.perms)||{}),joinedAt:(mine&&mine.joinedAt)||today()}))}catch(e){}}
   await migrateLegacy(ref);
   const [deps,secrets,ams]=await Promise.all([ref.child('departments').once('value'),ref.child('deptSecrets').once('value'),ref.child('authMembers').once('value')]);
   S.data.departments=deps.val()||{};S.data.deptSecrets=secrets.val()||{};S.data.deptData={};S.data.authMembers=ams.val()||{};
@@ -403,7 +403,7 @@ async function finishAuth(cred){
    S.ws=v.ws;S.myDeptId=v.deptId;S.deptId=v.deptId;
    let perms=noPerms(),ex=null;
    try{ex=(await wsRef().child('authMembers/'+S.user.uid).once('value')).val();if(ex&&ex.deptId===v.deptId&&ex.perms)perms=Object.assign(noPerms(),ex.perms)}catch(e){}
-   if(!(ex&&(ex.role==='admin'||ex.deptId===v.deptId)))await wsRef().child('authMembers/'+S.user.uid).set({role:'member',deptId:v.deptId,invite:code,name:S.user.name,email,perms:noPerms(),joinedAt:today()});
+   if(!(ex&&(ex.role==='admin'||ex.deptId===v.deptId)))await wsRef().child('authMembers/'+S.user.uid).update(Object.assign({},ex||{},{role:(ex&&ex.role)||'member',deptId:v.deptId,invite:code,name:(ex&&ex.name)||S.user.name,email:(ex&&ex.email)||email,perms:Object.assign(noPerms(),(ex&&ex.perms)||{}),joinedAt:(ex&&ex.joinedAt)||today()}));
    S.role='member';S.perms=perms;
   }else{
    const snap=await S.db.ref('churchApp/userWs/'+S.user.uid).once('value');
@@ -1829,9 +1829,7 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
    }
    const officer=['부장','총무','회계','서기'].includes(m.officerRole)?m.officerRole:'';
    const teacherChecked=!!m.isTeacher||m.officerRole==='교사';
-   if(!isAdm&&(officer||teacherChecked)){const preset=officerPerms(officer,teacherChecked);Object.assign(p,preset);
-    const sig=uid+JSON.stringify(preset);window._permFixed=window._permFixed||{};
-    if(!window._permFixed[sig]&&(JSON.stringify(Object.assign(noPerms(),m.perms||{}))!==JSON.stringify(preset)||(teacherChecked&&m.className!==m.name))){window._permFixed[sig]=1;const upd={perms:preset};if(teacherChecked)upd.className=m.name||'';wsRef().child('authMembers/'+uid).update(upd).catch(()=>{})}}
+   // 저장된 권한은 화면 표시만 하고 자동으로 덮어쓰지 않는다. 권한 변경은 체크박스·임원 지정 버튼으로만 한다.
    const roleBadge=[officer,teacherChecked?'반교사':''].filter(Boolean).join(' · ');
    const classOpts=m.deptId?classNamesForDept(m.deptId):[];
    const officerHtml=isAdm?'':`<br><span style="display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0">
@@ -1840,7 +1838,9 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
     <label style="font-size:14px;${officer?'':'display:none'}"><input type="checkbox" id="officerTeacher-${uid}" style="width:auto" ${teacherChecked?'checked':''} onchange="previewOfficer('${uid}')"> 반교사 겸임</label>
     <button class="sub" style="padding:8px 12px;font-size:13px" onclick="setOfficer('${uid}')">임원 지정·권한 적용</button></span>
     <br><small>부장·총무: 부서 전체 보기·관리, 반별 수정, 수입·지출 입력·수정 가능 · 회계: 수입·지출 입력·수정 · 반교사 겸임: 임원과 함께 담당 반 아이들 출석·달란트·심방 관리</small>`;
-   const _rec=(m.deptId&&m.memberId&&(deptDataOf(m.deptId).members||{})[m.memberId])||{};const _mp=k=>m[k]||_rec[k]||'';
+   let _rec=(m.deptId&&m.memberId&&(deptDataOf(m.deptId).members||{})[m.memberId])||null;
+   if(!_rec&&m.deptId)_rec=Object.values(deptDataOf(m.deptId).members||{}).find(o=>o&&((o.email&&m.email&&o.email===m.email)||(o.name&&(o.name===m.name||o.name===m.className))))||{};
+   const _mp=k=>m[k]||_rec[k]||'';
    return `<details id="memberRow-${uid}" style="border-bottom:1px solid #e5e7eb;padding:8px 0"><summary style="cursor:pointer;font-weight:700">${esc(memberDisplayName(uid,m))} ${!isAdm&&!Object.values(m.perms||{}).some(Boolean)?'<span class="badge amber">승인 대기</span>':roleBadge?'<span class="badge amber">'+esc(roleBadge)+'</span>':''} <small>${esc(m.email||'')} · ${esc(m.deptId?deptName(m.deptId):'전체 부서')}</small></summary><div class="row" style="align-items:flex-start"><span><b>${esc(memberDisplayName(uid,m))}</b> ${(uid===ownerUid||(S.data.meta.owners&&S.data.meta.owners[uid]))?'<small>[최고 관리자]</small>':isAdm?'<small>[관리자]</small>':roleBadge?'<span class="badge amber">'+esc(roleBadge)+(m.className?' · '+esc(m.className):'')+'</span>':''}<br><small>${esc(m.email||'')} · ${esc(m.deptId?deptName(m.deptId):'전체 부서')}</small>${officerHtml}${isAdm?(uid===ownerUid?'':'<br><label style="margin-right:8px;font-size:14px"><input type="checkbox" style="width:auto" '+(p.privatePrayer?'checked':'')+' onchange="setPerm(\''+uid+'\',\'privatePrayer\',this.checked)"> 비공개 기도(사역자)</label>'):'<br>'+permLabels.map(([k,lb])=>`<label style="margin-right:8px;font-size:14px"><input type="checkbox" class="permbox-${uid}" data-key="${k}" style="width:auto" ${p[k]?'checked':''} onchange="setPerm('${uid}','${k}',this.checked)"> ${lb}</label>`).join('')}<br><details id="memberProf-${uid}" style="margin:8px 0;padding:10px;background:#f8fafc;border-radius:10px"><summary style="cursor:pointer;font-weight:700">개인정보 수정 (눌러서 펼치기)</summary>
     <label>이름<input id="mpName-${uid}" value="${esc(_mp('name'))}"></label>
     <label>전화번호<input id="mpPhone-${uid}" type="tel" value="${esc(_mp('phone'))}"></label>
@@ -2470,7 +2470,8 @@ async function saveMemberProfile(uid){
  try{
   await wsRef().child('authMembers/'+uid).update(prof);
   const m=S.data.authMembers[uid];
-  if(m&&m.memberId&&m.deptId)await wsRef().child('deptData/'+m.deptId+'/members/'+m.memberId).update(prof);
+  if(m&&m.deptId){let mid=m.memberId;if(!mid){const f=Object.entries(deptDataOf(m.deptId).members||{}).find(([id,o])=>o&&((o.email&&m.email&&o.email===m.email)||(o.name&&(o.name===m.name||o.name===m.className||o.name===prof.name))));if(f)mid=f[0]}
+   if(mid){await wsRef().child('deptData/'+m.deptId+'/members/'+mid).update(prof);if(mid!==m.memberId)await wsRef().child('authMembers/'+uid+'/memberId').set(mid)}}
   alert(name+' 님 정보를 저장했습니다.');render();
  }catch(e){alert('저장 실패: '+e.message)}
 }
@@ -2479,7 +2480,9 @@ async function saveMyProfile(){
  const prof={name,phone:$('myPhone').value.trim(),position:$('myPosition').value,birth:$('myBirth').value,address:$('myAddress').value.trim(),memo:$('myMemo').value.trim()};
  try{
   await wsRef().child('authMembers/'+S.user.uid).update(prof);
-  if(S.memberId&&S.myDeptId)await wsRef().child('deptData/'+S.myDeptId+'/members/'+S.memberId).update(prof);
+  const _dept=S.myDeptId||S.deptId;let _mid=S.memberId;
+  if(_dept&&!_mid){const f=Object.entries(deptDataOf(_dept).members||{}).find(([id,o])=>o&&((o.email&&S.user.email&&o.email===S.user.email)||(o.name&&(o.name===prof.name||o.name===S.className))));if(f)_mid=f[0]}
+  if(_dept&&_mid){await wsRef().child('deptData/'+_dept+'/members/'+_mid).update(prof);if(_mid!==S.memberId){S.memberId=_mid;await wsRef().child('authMembers/'+S.user.uid+'/memberId').set(_mid)}}
   S.user.name=name;alert('내 정보를 저장했습니다.');render();
  }catch(e){alert('저장 실패: '+e.message)}
 }
@@ -2504,7 +2507,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=13').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=14').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
