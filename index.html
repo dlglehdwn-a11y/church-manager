@@ -224,7 +224,7 @@ async function subscribeInner(){
   listen(ref.child('meta'),s=>{if(s.val()){S.data.meta=s.val();S.isOwner=s.val().admin===S.user.uid||!!(s.val().owners&&s.val().owners[S.user.uid]);render()}});
  }else{
   if(!mine||!mine.deptId)throw new Error('이 교회의 부서 담당자로 등록되어 있지 않습니다. 부서 초대 링크로 가입하세요.');
-  S.role='member';S.myDeptId=mine.deptId;S.deptId=mine.deptId;
+  S.role='member';S.myDeptId=mine.deptId;S.deptId=mine.deptId;S.data.authMembers={};S.data.authMembers[S.user.uid]=mine;
   S.officerRole=mine.officerRole==='교사'?'':(mine.officerRole||'');S.isTeacher=!!mine.isTeacher||mine.officerRole==='교사';S.className=mine.className||'';S.memberId=mine.memberId||'';
   S.perms=Object.assign(noPerms(),mine.perms||{});
   S.tab='home';
@@ -233,9 +233,9 @@ async function subscribeInner(){
   S.data.departments={};if(depSnap.val())S.data.departments[S.deptId]=depSnap.val();
   subscribeDeptNodes();
   listen(ref.child('authMembers/'+S.user.uid),s=>{
-   const m=s.val();if(!m)return;
+   const m=s.val();if(!m)return;S.data.authMembers=S.data.authMembers||{};S.data.authMembers[S.user.uid]=m;
    const np=Object.assign(noPerms(),m.perms||{});
-   const changed=JSON.stringify(np)!==JSON.stringify(S.perms)||(m.officerRole||'')!==S.officerRole||!!m.isTeacher!==S.isTeacher||(m.className||'')!==S.className||(m.memberId||'')!==S.memberId;
+   const changed=JSON.stringify(np)!==JSON.stringify(S.perms)||(m.officerRole||'')!==S.officerRole||!!m.isTeacher!==S.isTeacher||(m.className||'')!==S.className||(m.memberId||'')!==S.memberId||['name','phone','position','birth','address','memo'].some(k=>(m[k]||'')!==((window._myProf||{})[k]||''));window._myProf=m;
    if(changed){
     const wasTeacher=S.isTeacher;
     S.perms=np;S.officerRole=m.officerRole==='교사'?'':(m.officerRole||'');S.isTeacher=!!m.isTeacher||m.officerRole==='교사';S.className=m.className||'';S.memberId=m.memberId||'';
@@ -2535,7 +2535,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=25').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=26').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
