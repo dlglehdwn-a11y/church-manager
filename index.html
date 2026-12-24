@@ -185,7 +185,7 @@ function authErrText(e){
  const map={'auth/invalid-email':'이메일 형식이 맞지 않습니다.','auth/wrong-password':'비밀번호가 맞지 않습니다.','auth/invalid-credential':'이메일 또는 비밀번호가 맞지 않습니다.','auth/user-not-found':'등록되지 않은 이메일입니다. 처음이면 새 교회 만들기를 눌러 주세요.','auth/weak-password':'비밀번호는 6자 이상으로 정해 주세요.','auth/email-already-in-use':'이미 가입된 이메일입니다. 비밀번호가 맞으면 그대로 이어서 진행합니다.','auth/too-many-requests':'시도가 너무 많습니다. 잠시 뒤 다시 해 주세요.','auth/network-request-failed':'인터넷 연결을 확인해 주세요.'};
  if(e&&e.code&&map[e.code])return map[e.code];
  if(e&&(e.code==='PERMISSION_DENIED'||/permission/i.test(e.message||'')))return '접근 권한이 없습니다. 부서 초대 링크로 가입했는지 확인하세요. ('+(e.message||e.code)+')';
- return (e&&e.message)||String(e);
+ return ((e&&e.message)||String(e))+(e&&e.stack?' ['+String(e.stack).split('\n').slice(1,3).join(' | ')+']':'');
 }
 function noChurchGuide(email){
  mode('create');
@@ -213,14 +213,14 @@ async function subscribeInner(){
   if(S.isOwner&&(!mine||mine.role!=='admin')){try{await ref.child('authMembers/'+S.user.uid).update(Object.assign({},mine||{},{role:'admin',name:(mine&&mine.name)||S.user.name||'',email:(mine&&mine.email)||S.user.email||'',perms:Object.assign(allPerms(),(mine&&mine.perms)||{}),joinedAt:(mine&&mine.joinedAt)||today()}))}catch(e){}}
   await migrateLegacy(ref);
   const [deps,secrets,ams]=await Promise.all([ref.child('departments').once('value'),ref.child('deptSecrets').once('value'),ref.child('authMembers').once('value')]);
-  S.data.departments=deps.val()||{};S.data.deptSecrets=secrets.val()||{};S.data.deptData={};S.data.authMembers=ams.val()||{};
+  S.data.departments=cleanKind(deps.val(),'departments');S.data.deptSecrets=secrets.val()||{};S.data.deptData={};S.data.authMembers=cleanKind(ams.val(),'authMembers');
   await loadAdminDeptData(ref);
   const ids=Object.keys(S.data.departments);
   S.deptId=(localStorage.getItem('cm-dept')&&S.data.departments[localStorage.getItem('cm-dept')])?localStorage.getItem('cm-dept'):(ids[0]||null);
-  listen(ref.child('departments'),s=>{S.data.departments=s.val()||{};if(!S.data.departments[S.deptId])S.deptId=Object.keys(S.data.departments)[0]||null;subscribeAdminDeptData(ref);render()});
+  listen(ref.child('departments'),s=>{S.data.departments=cleanKind(s.val(),'departments');if(!S.data.departments[S.deptId])S.deptId=Object.keys(S.data.departments)[0]||null;subscribeAdminDeptData(ref);render()});
   listen(ref.child('deptSecrets'),s=>{S.data.deptSecrets=s.val()||{};render()});
   subscribeAdminDeptData(ref);
-  listen(ref.child('authMembers'),s=>{S.data.authMembers=s.val()||{};render()});
+  listen(ref.child('authMembers'),s=>{S.data.authMembers=cleanKind(s.val(),'authMembers');render()});
   listen(ref.child('meta'),s=>{if(s.val()){S.data.meta=s.val();S.isOwner=s.val().admin===S.user.uid||!!(s.val().owners&&s.val().owners[S.user.uid]);render()}});
  }else{
   if(!mine||!mine.deptId)throw new Error('이 교회의 부서 담당자로 등록되어 있지 않습니다. 부서 초대 링크로 가입하세요.');
@@ -1851,7 +1851,7 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
     <br><small>부장·총무: 부서 전체 보기·관리, 반별 수정, 수입·지출 입력·수정 가능 · 회계: 수입·지출 입력·수정 · 반교사 겸임: 임원과 함께 담당 반 아이들 출석·달란트·심방 관리</small>`;
    let _rec=(m.deptId&&m.memberId&&(deptDataOf(m.deptId).members||{})[m.memberId])||null;
    if(!_rec&&m.deptId)_rec=Object.values(deptDataOf(m.deptId).members||{}).find(o=>o&&((o.email&&m.email&&o.email===m.email)||(o.name&&(o.name===m.name||o.name===m.className))))||{};
-   const _mp=k=>m[k]||_rec[k]||'';
+   const _mp=k=>(m&&m[k])||(_rec&&_rec[k])||'';
    return `<details id="memberRow-${uid}" style="border-bottom:1px solid #e5e7eb;padding:8px 0"><summary style="cursor:pointer;font-weight:700">${esc(memberDisplayName(uid,m))} ${!isAdm&&!Object.values(m.perms||{}).some(Boolean)?'<span class="badge amber">승인 대기</span>':roleBadge?'<span class="badge amber">'+esc(roleBadge)+'</span>':''} <small>${esc(m.email||'')} · ${esc(m.deptId?deptName(m.deptId):'전체 부서')}</small></summary><div class="row" style="align-items:flex-start"><span><b>${esc(memberDisplayName(uid,m))}</b> ${(uid===ownerUid||(S.data.meta.owners&&S.data.meta.owners[uid]))?'<small>[최고 관리자]</small>':isAdm?'<small>[관리자]</small>':roleBadge?'<span class="badge amber">'+esc(roleBadge)+(m.className?' · '+esc(m.className):'')+'</span>':''}<br><small>${esc(m.email||'')} · ${esc(m.deptId?deptName(m.deptId):'전체 부서')}</small>${officerHtml}${isAdm?(uid===ownerUid?'':'<br><label style="margin-right:8px;font-size:14px"><input type="checkbox" style="width:auto" '+(p.privatePrayer?'checked':'')+' onchange="setPerm(\''+uid+'\',\'privatePrayer\',this.checked)"> 비공개 기도(사역자)</label>'):'<br>'+permLabels.map(([k,lb])=>`<label style="margin-right:8px;font-size:14px"><input type="checkbox" class="permbox-${uid}" data-key="${k}" style="width:auto" ${p[k]?'checked':''} onchange="setPerm('${uid}','${k}',this.checked)"> ${lb}</label>`).join('')}${(S.isOwner||uid===S.user.uid)?`<br><details id="memberProf-${uid}" style="margin:8px 0;padding:10px;background:#f8fafc;border-radius:10px"><summary style="cursor:pointer;font-weight:700">개인정보 수정 (눌러서 펼치기)</summary>`:'<br><small>개인정보는 본인과 최고 관리자만 수정할 수 있습니다.</small><details id="memberProf-'+uid+'" style="display:none"><summary></summary>'}
     <label>이름<input id="mpName-${uid}" value="${esc(_mp('name'))}"></label>
     <label>전화번호<input id="mpPhone-${uid}" type="tel" value="${esc(_mp('phone'))}"></label>
@@ -2452,7 +2452,7 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
   const _me=S.data.authMembers[S.user.uid]||{};
   let _myRec={};
   for(const _d of Object.values(S.data.deptData||{})){const _ms=_d.members||{};if(_me.memberId&&_ms[_me.memberId]){_myRec=_ms[_me.memberId];break}const _f=Object.values(_ms).find(o=>o&&((o.email&&o.email===_me.email)||(o.name&&(o.name===_me.name||o.name===_me.className||o.name===(S.user&&S.user.name)))));if(_f){_myRec=_f;break}}
-  const _pv=k=>{const v=_me[k]||_myRec[k]||'';if(k==='name'&&String(v).includes('@'))return _myRec.name||_me.className||v;return v};
+  const _pv=k=>{const v=(_me&&_me[k])||(_myRec&&_myRec[k])||'';if(k==='name'&&String(v).includes('@'))return _myRec.name||_me.className||v;return v};
   v.innerHTML=`<div class="card"><h3>내 계정</h3>
   <label>이름<input id="myName" value="${esc(_pv('name')||(S.user?S.user.name:''))}"></label>
   <label>전화번호<input id="myPhone" type="tel" value="${esc(_pv('phone'))}"></label>
@@ -2535,7 +2535,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=24').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=25').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
