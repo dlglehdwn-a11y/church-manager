@@ -1,4 +1,4 @@
-const CACHE='church-manager-v26';
+const CACHE='church-manager-v27';
 try{
  importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
  importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js');
@@ -26,7 +26,8 @@ self.addEventListener('fetch',e=>{
  if(e.request.method!=='GET')return;
  const url=new URL(e.request.url);
  if(url.origin!==location.origin)return;
- e.respondWith(fetch(e.request).then(res=>{
+ const isHtml=e.request.mode==='navigate'||url.pathname.endsWith('.html')||url.pathname.endsWith('/');
+ e.respondWith(fetch(e.request,isHtml?{cache:'no-store'}:undefined).then(res=>{
   const copy=res.clone();caches.open(CACHE).then(c=>c.put(e.request,copy));return res;
  }).catch(()=>caches.match(e.request)));
 });
