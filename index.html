@@ -996,8 +996,12 @@ function attSave(){
  if(!can('attendance')){alert('출석 권한이 없습니다.');return}
  attLoadDraft();
  const key=attStoreKey(S.attDate,S.attService);
+ const _prev=D().attendance[key]||{};const _upd={};
+ Object.keys(S.attDraft).forEach(id=>{if(!_prev[id])_upd[id]=1});
+ Object.keys(_prev).forEach(id=>{if(!S.attDraft[id])_upd[id]=null});
  D().attendance[key]=Object.assign({},S.attDraft);
- persist('deptData/'+S.deptId+'/attendance/'+key,S.attDraft);
+ if(S.demo)persist('deptData/'+S.deptId+'/attendance/'+key,S.attDraft);
+ else if(Object.keys(_upd).length)wsRef().child('deptData/'+S.deptId+'/attendance/'+key).update(_upd).catch(e=>alert('저장 권한이 없습니다: '+e.message));
  if(S.attService==='주일예배'&&D().attendance[S.attDate]){delete D().attendance[S.attDate];persist('deptData/'+S.deptId+'/attendance/'+S.attDate,null)}
  alert('출석을 저장했습니다. ('+Object.keys(S.attDraft).length+'명)');
  render();
@@ -1623,7 +1627,7 @@ async function saveBoardPost(){
  if(f.size>700*1024)return alert('첨부 파일은 700KB 이하만 가능합니다. 큰 문서는 드라이브 링크를 본문에 적어 주세요.');
  const r=new FileReader();r.onload=()=>done({name:f.name,data:r.result});r.readAsDataURL(f);
 }
-function saveMeetingNote(m){if(!canWriteKind('meetingNotes')){alert('회의록을 저장할 권한이 없습니다.');return}const txt=$('meetingNote').value;const obj={month:m,text:txt,byName:myName(),updatedAt:new Date().toISOString()};D().meetingNotes[m]=obj;persist('deptData/'+S.deptId+'/meetingNotes/'+m,obj);alert('회의록 메모를 저장했습니다.');render()}
+function saveMeetingNote(m){if(!canWriteKind('meetingNotes')){alert('회의록을 저장할 권한이 없습니다.');return}const txt=$('meetingNote').value;const prev=D().meetingNotes[m]||{};const obj=Object.assign({},prev,{month:m,text:txt,byName:myName(),updatedAt:new Date().toISOString()});D().meetingNotes[m]=obj;if(S.demo)persist('deptData/'+S.deptId+'/meetingNotes/'+m,obj);else wsRef().child('deptData/'+S.deptId+'/meetingNotes/'+m).update(obj).catch(e=>alert('저장 권한이 없습니다: '+e.message));alert('회의록 메모를 저장했습니다.');render()}
 function downloadMonthlyExcel(){
  const m=S.monthlyMonth||today().slice(0,7);
  const rows=monthlyReportText(m).split('\n').map(l=>'"'+l.replace(/"/g,'""')+'"');
@@ -1726,7 +1730,7 @@ async function savePushDept(id,on){
  }catch(e){console.error('push dept save failed',e)}
  render();
 }
-async function refreshPushToken(){try{if(!pushSupported()||Notification.permission!=='granted'||!S.ws||!S.user||S.demo)return;const reg=await navigator.serviceWorker.ready;const token=await firebase.messaging().getToken({vapidKey:PUSH_VAPID_KEY,serviceWorkerRegistration:reg});if(!token)return;await wsRef().child('pushTokens/'+S.user.uid).set({[tokenHash(token)]:{token,deptId:S.myDeptId||S.deptId||'',deptIds:pushDeptIdsSelected(),isAdmin:isAdmin(),updatedAt:new Date().toISOString(),ua:(navigator.userAgent||'').slice(0,120)}});try{localStorage.setItem('cm-push-token',token)}catch(e){}}catch(e){console.error('push refresh failed',e)}}
+async function refreshPushToken(){try{if(!pushSupported()||Notification.permission!=='granted'||!S.ws||!S.user||S.demo)return;const reg=await navigator.serviceWorker.ready;const token=await firebase.messaging().getToken({vapidKey:PUSH_VAPID_KEY,serviceWorkerRegistration:reg});if(!token)return;await wsRef().child('pushTokens/'+S.user.uid+'/'+tokenHash(token)).set({token,deptId:S.myDeptId||S.deptId||'',deptIds:pushDeptIdsSelected(),isAdmin:isAdmin(),updatedAt:new Date().toISOString(),ua:(navigator.userAgent||'').slice(0,120)});try{localStorage.setItem('cm-push-token',token)}catch(e){}}catch(e){console.error('push refresh failed',e)}}
 async function enablePush(){
  if(!pushSupported()){alert(pushStatusText());return}
  if(!PUSH_VAPID_KEY){alert('푸시 알림 준비 중입니다. Firebase 콘솔에서 웹 푸시 인증서(VAPID 키)를 발급해 넣으면 켤 수 있습니다.');return}
@@ -2436,6 +2440,7 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
   const chat=$('qaChat');if(chat)chat.scrollTop=chat.scrollHeight;
  }
  if(S.tab==='settings'){
+  window._keepMy={};const _keepMy=window._keepMy;['myName','myPhone','myPosition','myBirth','myAddress','myMemo'].forEach(id=>{const el=$(id);if(el&&el.value!==el.defaultValue)_keepMy[id]=el.value});
   const _me=S.data.authMembers[S.user.uid]||{};
   let _myRec={};
   for(const _d of Object.values(S.data.deptData||{})){const _ms=_d.members||{};if(_me.memberId&&_ms[_me.memberId]){_myRec=_ms[_me.memberId];break}const _f=Object.values(_ms).find(o=>o&&((o.email&&o.email===_me.email)||(o.name&&(o.name===_me.name||o.name===_me.className||o.name===(S.user&&S.user.name)))));if(_f){_myRec=_f;break}}
@@ -2458,6 +2463,7 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
   ${isAdmin()?`<div class="card"><h3>교회 설정</h3><label>교회 이름<input id="churchRename" value="${esc(S.data.meta.church||'')}"></label><button onclick="renameChurch()">교회 이름 저장</button>
   <small>부서 추가·대시보드 연결·초대 링크·가입자 권한 관리는 위 카드에서 합니다.</small></div>`:''}`;
  }
+ if(S.tab==='settings'&&window._keepMy)Object.entries(window._keepMy).forEach(([id,val])=>{const el=$(id);if(el)el.value=val});
  document.querySelectorAll('#view details[id]').forEach(el=>{if(el.id in (window._dOpen||{}))el.open=window._dOpen[el.id]});
  if(!window._finFold){window._finFold=1;document.addEventListener('click',e=>{const d=document.getElementById('monthlyFinance');if(d&&d.open&&!e.target.closest('#monthlyFinance summary'))d.open=false})}
  animateCounts();
@@ -2507,7 +2513,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=14').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=15').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
