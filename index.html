@@ -467,7 +467,7 @@ function del(kind,id){
 function list(kind){return Object.entries(D()[kind]||{}).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''))}
 async function addDept(){
  if(!isAdmin()){alert('부서 추가는 관리자만 할 수 있습니다.');return}
- const n=prompt('부서 이름을 입력하세요 (예: 유초등부, 찬양팀, 재정)');if(!n||!n.trim())return;
+ const n=await modalAsk('<h3>부서 추가</h3><label>부서 이름<input placeholder="예: 유초등부, 찬양팀, 재정"></label><p><button data-ok>만들기</button> <button class="sub" data-cancel>취소</button></p>');if(!n||!String(n).trim())return;
  if(S.demo){const did='demo-'+Date.now();S.data.departments[did]={name:n.trim(),date:today()};S.data.deptData[did]=emptyDept();S.deptId=did;save();alert(n.trim()+' 부서를 만들었습니다.');render();return}
  const ref=wsRef();const did=ref.child('departments').push().key;const code=code6();
  try{
@@ -826,7 +826,7 @@ async function saveDeptClasses(classes){
 }
 async function addClass(){
  if(!canManageClasses()){alert('반 추가는 관리자·부장·총무만 할 수 있습니다.');return}
- const name=prompt('새 반 이름을 입력하세요. 예: 1반, 사랑반');
+ const name=await modalAsk('<h3>반 추가</h3><label>새 반 이름<input placeholder="예: 1반, 사랑반"></label><p><button data-ok>만들기</button> <button class="sub" data-cancel>취소</button></p>');
  if(name===null)return;
  const nm=name.trim();if(!nm){alert('반 이름을 입력해 주세요.');return}
  try{await saveDeptClasses(deptClassNames().concat(nm));S.kidsGroup=nm;render()}
@@ -834,7 +834,7 @@ async function addClass(){
 }
 async function renameClass(oldName){
  if(!canManageClasses()||!oldName||oldName==='(반 없음)')return;
- const name=prompt(oldName+'의 새 반 이름을 입력하세요.',oldName);
+ const name=await modalAsk('<h3>반 이름 변경</h3><label>'+esc(oldName)+'의 새 반 이름<input value="'+esc(oldName)+'"></label><p><button data-ok>바꾸기</button> <button class="sub" data-cancel>취소</button></p>');
  if(name===null)return;
  const nm=name.trim();if(!nm){alert('반 이름을 입력해 주세요.');return}
  if(nm===oldName)return;
@@ -2517,7 +2517,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=19').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=20').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
