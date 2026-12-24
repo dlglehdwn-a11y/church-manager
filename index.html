@@ -993,18 +993,23 @@ function attLoadDraft(){
 }
 function attToggle(id){attLoadDraft();if(S.attDraft[id])delete S.attDraft[id];else S.attDraft[id]=1;render()}
 function attAll(on){attLoadDraft();const q=(S.attSearch||'').trim();const shown=list('members').filter(x=>!q||String(x[1].name||'').includes(q)).filter(x=>!S.attClass||classNameOf(x[1])===S.attClass);shown.forEach(x=>{if(on)S.attDraft[x[0]]=1;else delete S.attDraft[x[0]]});render()}
-function attSave(){
+async function attSave(){
  if(!can('attendance')){alert('출석 권한이 없습니다.');return}
  attLoadDraft();
  const key=attStoreKey(S.attDate,S.attService);
- const _prev=D().attendance[key]||{};const _upd={};
- Object.keys(S.attDraft).forEach(id=>{if(!_prev[id])_upd[id]=1});
- Object.keys(_prev).forEach(id=>{if(!S.attDraft[id])_upd[id]=null});
- D().attendance[key]=Object.assign({},S.attDraft);
- if(S.demo)persist('deptData/'+S.deptId+'/attendance/'+key,S.attDraft);
- else if(Object.keys(_upd).length)wsRef().child('deptData/'+S.deptId+'/attendance/'+key).update(_upd).catch(e=>alert('저장 권한이 없습니다: '+e.message));
- if(S.attService==='주일예배'&&D().attendance[S.attDate]){delete D().attendance[S.attDate];persist('deptData/'+S.deptId+'/attendance/'+S.attDate,null)}
- alert('출석을 저장했습니다. ('+Object.keys(S.attDraft).length+'명)');
+ const _prev=attRecord(S.attDate,S.attService);const _upd={};
+ Object.keys(S.attDraft).forEach(id=>{if(S.attDraft[id]&&!_prev[id])_upd[id]=1});
+ Object.keys(_prev).forEach(id=>{if(_prev[id]&&!S.attDraft[id])_upd[id]=null});
+ const _legacy=(S.attService==='주일예배'&&D().attendance[S.attDate])?S.attDate:null;
+ try{
+  if(S.demo){D().attendance[key]=Object.assign({},S.attDraft);persist('deptData/'+S.deptId+'/attendance/'+key,S.attDraft)}
+  else{
+   if(Object.keys(_upd).length)await wsRef().child('deptData/'+S.deptId+'/attendance/'+key).update(_upd);
+   D().attendance[key]=Object.assign({},S.attDraft);
+   if(_legacy){await wsRef().child('deptData/'+S.deptId+'/attendance/'+_legacy).remove();delete D().attendance[_legacy]}
+  }
+ }catch(e){alert('출석 저장 실패: '+e.message+' 기존 출석 기록은 지우지 않았습니다.');render();return}
+ alert('출석을 저장했습니다. ('+Object.keys(S.attDraft).filter(id=>S.attDraft[id]).length+'명)');
  render();
 }
 function downloadCsv(filename,rows){
@@ -1614,7 +1619,7 @@ function downloadMonthlyReport(){
 function headMemberSearch(){S.memberSearch=$('headSearch').value.trim();go('members')}
 async function pinHash(pin){try{const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('cm-post-pin:'+pin));return [...new Uint8Array(buf)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=0;for(const c of pin)h=((h<<5)-h+c.charCodeAt(0))|0;return 'h'+(h>>>0).toString(16)}}
 function validPin(pin){return /^[0-9]{4}$/.test(pin||'')}
-function modalAsk(html){return new Promise(res=>{const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px';d.innerHTML='<div class="card" style="max-width:340px;width:100%">'+html+'</div>';document.body.appendChild(d);d.querySelector('[data-ok]').onclick=()=>{const v=d.querySelector('input')?d.querySelector('input').value:true;d.remove();res(v)};d.querySelector('[data-cancel]').onclick=()=>{d.remove();res(null)}})}
+function modalAsk(html){return new Promise(res=>{const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px';d.innerHTML='<div class="card" style="max-width:340px;width:100%">'+html+'</div>';document.body.appendChild(d);d.querySelector('[data-ok]').onclick=()=>{const _el=d.querySelector('select')||d.querySelector('input');const v=_el?_el.value:true;d.remove();res(v)};d.querySelector('[data-cancel]').onclick=()=>{d.remove();res(null)}})}
 async function checkPostPin(x){if(!x.pw)return true;const pin=await modalAsk('<h3>글 비밀번호</h3><p>글 쓸 때 정한 비밀번호 4자리를 입력하세요.</p><input type="text" name="post-pin-check" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="numeric" maxlength="4" placeholder="숫자 4자리" style="width:100%;-webkit-text-security:disc"><p style="display:flex;gap:8px;justify-content:flex-end"><button class="sub" data-cancel>취소</button><button data-ok>확인</button></p>');if(pin===null)return false;if(!validPin(pin)||await pinHash(pin)!==x.pw){alert('비밀번호가 맞지 않습니다');return false}return true}
 async function askConfirm(msg){const r=await modalAsk('<p>'+esc(msg)+'</p><p style="display:flex;gap:8px;justify-content:flex-end"><button class="sub" data-cancel>취소</button><button data-ok>확인</button></p>');return r!==null}
 async function saveNotice(){const t=$('noticeTitle').value.trim(),b=$('noticeBody').value.trim(),pin=$('noticePw').value.trim();if(!t&&!b)return alert('공지 내용을 입력하세요');if(!validPin(pin))return alert('글 비밀번호 4자리 숫자를 입력하세요');add('notices',{title:t||'공지',body:b,date:$('noticeDate').value||today(),byName:myName(),pw:await pinHash(pin)});S.noticeWrite=false;}
@@ -2472,13 +2477,25 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
 }
 
 
+async function linkMemberId(deptId,email,names){
+ const mem=Object.entries(deptDataOf(deptId).members||{}).filter(([id,o])=>o);
+ if(email){const em=mem.filter(([id,o])=>o.email&&o.email===email);if(em.length===1)return em[0][0];if(em.length>1)return pickMemberCand(em,'이메일이 같은 교인이 여럿입니다. 본인 기록을 골라 주세요.')}
+ const nm=mem.filter(([id,o])=>o.name&&names.includes(o.name));
+ if(!nm.length)return null;
+ return pickMemberCand(nm,'이름만으로는 자동 연결하지 않습니다. 본인 교인 기록이 맞는지 확인해 골라 주세요. 취소하면 교인 기록에는 저장하지 않습니다.');
+}
+async function pickMemberCand(cands,msg){
+ const opts=cands.map(([id,o],i)=>'<option value="'+i+'">'+esc(o.name||'')+(o.group?' · '+esc(o.group):'')+(o.phone?' · '+esc(o.phone):'')+(o.birth?' · '+esc(o.birth):'')+'</option>').join('');
+ const r=await modalAsk('<h3>교인 기록 연결 확인</h3><p>'+esc(msg)+'</p><label>교인 기록<select>'+opts+'</select></label><p><button data-ok>이 기록에 연결</button> <button class="sub" data-cancel>연결 안 함</button></p>');
+ if(r===null)return null;const c=cands[Number(r)];return c?c[0]:null;
+}
 async function saveMemberProfile(uid){if(!S.isOwner&&uid!==S.user.uid){alert('가입자 정보는 본인과 최고 관리자만 수정할 수 있습니다.');return}
  const name=$('mpName-'+uid).value.trim();if(!name){alert('이름을 입력해 주세요.');return}
  const prof={name,phone:$('mpPhone-'+uid).value.trim(),position:$('mpPosition-'+uid).value,birth:$('mpBirth-'+uid).value,address:$('mpAddress-'+uid).value.trim(),memo:$('mpMemo-'+uid).value.trim()};
  try{
   await wsRef().child('authMembers/'+uid).update(prof);
   const m=S.data.authMembers[uid];
-  if(m&&m.deptId){let mid=m.memberId;if(!mid){const f=Object.entries(deptDataOf(m.deptId).members||{}).find(([id,o])=>o&&((o.email&&m.email&&o.email===m.email)||(o.name&&(o.name===m.name||o.name===m.className||o.name===prof.name))));if(f)mid=f[0]}
+  if(m&&m.deptId){let mid=m.memberId;if(!mid)mid=await linkMemberId(m.deptId,m.email,[m.name,m.className,prof.name].filter(Boolean));
    if(mid){await wsRef().child('deptData/'+m.deptId+'/members/'+mid).update(prof);if(mid!==m.memberId)await wsRef().child('authMembers/'+uid+'/memberId').set(mid)}}
   alert(name+' 님 정보를 저장했습니다.');render();
  }catch(e){alert('저장 실패: '+e.message)}
@@ -2490,7 +2507,7 @@ async function saveMyProfile(){
  try{
   await wsRef().child('authMembers/'+S.user.uid).update(prof);
   const _dept=S.myDeptId||S.deptId;let _mid=S.memberId;
-  if(_dept&&!_mid){const f=Object.entries(deptDataOf(_dept).members||{}).find(([id,o])=>o&&((o.email&&S.user.email&&o.email===S.user.email)||(o.name&&(o.name===prof.name||o.name===S.className))));if(f)_mid=f[0]}
+  if(_dept&&!_mid)_mid=await linkMemberId(_dept,S.user.email,[prof.name,S.className].filter(Boolean));
   if(_dept&&_mid){await wsRef().child('deptData/'+_dept+'/members/'+_mid).update(prof);if(_mid!==S.memberId){S.memberId=_mid;await wsRef().child('authMembers/'+S.user.uid+'/memberId').set(_mid)}}
   S.user.name=name;alert('내 정보를 저장했습니다.');render();
  }catch(e){alert('저장 실패: '+e.message)}
@@ -2517,7 +2534,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=20').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=21').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
