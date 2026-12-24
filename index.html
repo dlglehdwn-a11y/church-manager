@@ -160,7 +160,7 @@ function saveIncome(){const t=$('oType').value;const obj={date:$('oDate').value,
 function canKind(k){return can(KIND_PERM[k])}
 function canWriteKind(k){return can(KIND_WRITE_PERM[k])}
 function delBtn(kind,id){return can('delete')&&canWriteKind(kind)?`<button class="del" onclick="del('${kind}','${id}')">삭제</button>`:''}
-function D(){if(!S.deptId)return emptyDept();if(!S.data.deptData[S.deptId])S.data.deptData[S.deptId]=emptyDept();const d=S.data.deptData[S.deptId];for(const k in emptyDept())if(!d[k])d[k]={};return d}
+function D(){if(!S.deptId)return emptyDept();if(!S.data.deptData[S.deptId])S.data.deptData[S.deptId]=emptyDept();const d=S.data.deptData[S.deptId];for(const k in emptyDept()){if(!d[k]||typeof d[k]!=='object')d[k]={};if(k!=='classList'&&k!=='classIcons'&&k!=='attendance')for(const id in d[k])if(!d[k][id]||typeof d[k][id]!=='object')delete d[k][id]}return d}
 function deptName(id){return (S.data.departments[id]||{}).name||id||''}
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const won=n=>Number(n||0).toLocaleString()+'원', today=()=>new Date(Date.now()+9*3600*1000).toISOString().slice(0,10);
@@ -464,7 +464,7 @@ function del(kind,id){
  if(!can('delete')||!canWriteKind(kind)){alert('삭제 권한이 없습니다. 관리자에게 요청하세요.');return}
  if(confirm('지울까요?')){const before=D()[kind][id];delete D()[kind][id];persist('deptData/'+S.deptId+'/'+kind+'/'+id,null);if(kind==='offerings'||kind==='expenses')logFinance('삭제',kind,id,before,null);render()}
 }
-function list(kind){return Object.entries(D()[kind]||{}).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||''))}
+function list(kind){return Object.entries(D()[kind]||{}).filter(x=>x[1]&&typeof x[1]==='object').sort((a,b)=>String(b[1].date||'').localeCompare(String(a[1].date||'')))}
 async function addDept(){
  if(!isAdmin()){alert('부서 추가는 관리자만 할 수 있습니다.');return}
  const n=await modalAsk('<h3>부서 추가</h3><label>부서 이름<input placeholder="예: 유초등부, 찬양팀, 재정"></label><p><button data-ok>만들기</button> <button class="sub" data-cancel>취소</button></p>');if(!n||!String(n).trim())return;
@@ -2534,7 +2534,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=21').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=22').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
