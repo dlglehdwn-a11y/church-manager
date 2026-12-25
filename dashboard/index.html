@@ -195,6 +195,19 @@ tr.total td{font-weight:800;background:var(--amber-soft);border-bottom:none}
   th,td{padding:10px 9px;font-size:16px}.card{padding:18px}.tab{font-size:16px;padding:8px 14px}}
 footer{color:var(--sub);font-size:16px;margin-top:50px;border-top:1px solid var(--line);padding-top:18px}
 @media print{.tabbar{display:none}.panel{display:block!important;margin-bottom:40px}.reveal{opacity:1;transform:none}}
+
+@media (max-width:640px){
+ #panel-church .church-zone .chip{display:block;width:100%;box-sizing:border-box;border-radius:14px;text-align:left;font-size:17px!important;padding:10px 14px!important}
+ #panel-church .tblwrap{overflow:visible;background:transparent;border:0;box-shadow:none}
+ #panel-church table,#panel-church tbody,#panel-church tr,#panel-church td{display:block;width:100%;box-sizing:border-box}
+ #panel-church tr:first-child{display:none}
+ #panel-church tr{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:12px 14px;margin-bottom:12px}
+ #panel-church td{border:0;padding:4px 0;font-size:17px}
+ #panel-church td:first-child{font-size:20px;padding-bottom:6px}
+ #panel-church td:nth-child(2)::before{content:"교회 전체 · ";font-weight:700;color:var(--blue)}
+ #panel-church td:nth-child(3)::before{content:"유초등부 · ";font-weight:700;color:var(--amber)}
+ #panel-church td:nth-child(4)::before{content:"확인 · ";font-weight:700}
+}
 </style>
 </head>
 <body>
