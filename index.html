@@ -1966,7 +1966,7 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
   if(can('finance')&&(isAdmin()||['부장','총무','회계'].includes(S.officerRole)))menu.push(['💵','수입입력',"go('money',{finTab:'income'})",badgeCount('income')],['🧾','지출입력',"go('money',{finTab:'expense'})",badgeCount('expense')]);
       if(can('attendance')&&!S.isTeacher)menu.push(['✅','출석체크',"go('att')",badgeCount('att')]);
   if((can('financeView')||can('members'))&&!(S.isTeacher&&!S.officerRole))menu.push(['📊','리포트',"go('report')",badgeCount('money')]);
-  if(can('members')||can('financeView')||can('attendance'))menu.push(['🗂️','월례회 자료',"go('monthly')",badgeCount('monthly')]);
+  if(can('members')||can('financeView')||can('attendance')||S.isTeacher)menu.push(['🗂️','월례회 자료',"go('monthly')",badgeCount('monthly')]);
   if(can('export'))menu.push(['📗','Excel공유',"go('excel')"]);
   if(can('members'))menu.push(['➕','교인등록',"go('members')",badgeCount('members')],['📥','엑셀가져오기',"go('import')"],['🌱','새신자',"S.memberFilter='새신자';go('members')",badgeCount('members')],['👨‍👩‍👧','모임·구역',"go('groups')"]);
   if(talentEnabled()&&can('members')&&!S.isTeacher)menu.push(['🧒','아이들',"S.kidId='';go('kids')",badgeCount('members')]);
@@ -1994,13 +1994,13 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
   const officerHtml=homeOfficers.length?`<div class="card"><h3>부서 임원·교사</h3><div class="teacherstrip">${homeOfficers.map(x=>`<button class="teachercard" onclick="openClass('${esc(x[1].group||'전체')}')">${avatarHtml(x[1],18)}<span><b>${esc(x[1].name)}</b> <span class="badge amber">${memberKind(x[1])}</span><small>${x[1].group?classIcon(x[1].group)+' '+esc(x[1].group):esc(deptName(S.deptId))}</small></span></button>`).join('')}</div></div>`:'';
   const homeClasses=(talentEnabled()&&can('members'))?deptClassNames():[];
   const classHtml=homeClasses.length?`<div class="card"><h3>반별 바로가기</h3><small>반 아이콘을 누르면 그 반으로 바로 들어갑니다.</small><div class="menu" style="margin-top:10px">${homeClasses.map(g=>{const ck=mems.filter(x=>isChildMember(x[1])&&classNameOf(x[1])===g).length;const ct=mems.filter(x=>isTeacherMember(x[1])&&classNameOf(x[1])===g).length;return `<button onclick="openClass('${esc(g)}')"><i>${classIcon(g)}</i><b>${esc(g)}</b><br><small>아이 ${ck}명 · 교사 ${ct}명</small></button>`}).join('')}</div></div>`:'';
+  const careHtml=((nextVisits.length||birthdays.length)?`<div class="card"><h3>챙길 것</h3>${nextVisits.map(x=>`<div class="row"><span>🏠 다음 심방 · <b>${esc(x[1].name)}</b></span><small>${esc(x[1].nextDate)}</small></div>`).join('')}${birthdays.slice(0,5).map(x=>`<div class="row"><span>🎂 ${esc(x[1].name)} <small>${esc((x[1].birth||'').slice(5))}</small></span>${x[1].phone?`<a href="tel:${esc(String(x[1].phone).replace(/[^0-9+]/g,''))}"><button class="sub" style="padding:6px 12px;font-size:13px">전화걸기</button></a>`:''}</div>`).join('')}</div>`:'');
   const menuHtml=menu.length?`<div class="card"><h3>빠른 메뉴</h3><div class="menu">${menu.map(m=>`<button onclick="${m[2]}"><i>${m[0]}</i>${m[1]}${badgeHtml(m[3]||0)}</button>`).join('')}</div></div>`:'';
   v.innerHTML=`<div style="margin:4px 2px 8px"><small>지금 보는 부서</small> <b>${esc(deptName(S.deptId))}</b></div>`
   +(can('members')?tickerHtml()+pinnedNoticeHtml():'')
-  +(can('members')?dashboardBannerHtml()+twoMonthPlanHtml(today().slice(0,7)):'')+menuHtml+(can('members')?officerHtml:'')
+  +(can('members')?dashboardBannerHtml()+twoMonthPlanHtml(today().slice(0,7)):'')+menuHtml+careHtml+(can('members')?officerHtml:'')
   +(stats.length?`<div class="grid">${stats.map(s2=>`<button class="stat" onclick="${s2[4]}"><span>${s2[0]}</span><b data-countup="${s2[1]}" data-format="${s2[2]}" data-count-key="${s2[5]}">${s2[2]==='won'?won(s2[1]):s2[1].toLocaleString()+(s2[2]==='myeong'?'명':'건')}</b>${s2[3]?'<small>'+s2[3]+'</small>':''}</button>`).join('')}</div>`:'<div class="card warn">관리자 승인 대기 중입니다. 관리자가 영역 권한을 켜 주면 자료가 보입니다.</div>')
   +miniGraph
-  +((nextVisits.length||birthdays.length)?`<div class="card"><h3>챙길 것</h3>${nextVisits.map(x=>`<div class="row"><span>🏠 다음 심방 · <b>${esc(x[1].name)}</b></span><small>${esc(x[1].nextDate)}</small></div>`).join('')}${birthdays.slice(0,5).map(x=>`<div class="row"><span>🎂 ${esc(x[1].name)} <small>${esc((x[1].birth||'').slice(5))}</small></span>${x[1].phone?`<a href="tel:${esc(String(x[1].phone).replace(/[^0-9+]/g,''))}"><button class="sub" style="padding:6px 12px;font-size:13px">전화걸기</button></a>`:''}</div>`).join('')}</div>`:'')
   +`<div class="card"><h3>최근 활동</h3>${acts.slice(0,5).map(a=>`<div class="row"><span>${a.label} · ${esc(a.name)} <small>${a.by?'입력 '+esc(a.by):''}</small></span><small>${esc(a.when)}</small></div>`).join('')||'<p>아직 기록이 없습니다.</p>'}</div>`;
  }
  if(S.tab==='allmembers'){
@@ -2201,7 +2201,7 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
   }
  }
  if(S.tab==='monthly'){
-  if(!can('members')&&!can('financeView')&&!can('attendance')){v.innerHTML='<div class="card warn">월례회 자료를 볼 권한이 없습니다.</div>';return}
+  if(!can('members')&&!can('financeView')&&!can('attendance')&&!S.isTeacher){v.innerHTML='<div class="card warn">월례회 자료를 볼 권한이 없습니다.</div>';return}
   const m=S.monthlyMonth||today().slice(0,7);
   const cur=monthStats(m),prev=monthStats(shiftMonth(m,-1));
   const row=(label,p,c,unit,digits)=>`<div class="row"><span>${label}</span><span style="text-align:right"><small>${monthLabel(prev.month)}</small> <b>${Number(p||0).toLocaleString(undefined,{minimumFractionDigits:digits||0,maximumFractionDigits:digits||0})}${unit||''}</b> → <small>${monthLabel(cur.month)}</small> <b style="color:#1d4ed8">${Number(c||0).toLocaleString(undefined,{minimumFractionDigits:digits||0,maximumFractionDigits:digits||0})}${unit||''}</b><br><small>${deltaText(c,p,unit,digits)}</small></span></div>`;
@@ -2673,7 +2673,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=52').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=53').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
