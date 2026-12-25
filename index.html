@@ -35,7 +35,7 @@ small{color:#64748b}.hide{display:none!important}.warn{background:#fff7e0;border
 .stat{cursor:pointer;text-align:left;width:100%}.stat small{display:block;margin-top:4px}
 .formgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}@media(max-width:600px){.formgrid{grid-template-columns:1fr}}
 .tabs2{display:flex;gap:8px;margin:10px 0}.tabs2 button{flex:1;background:#e8eef7;color:#334155}.tabs2 button.on{background:#1e3a5f;color:#fff}
-.monthnav{display:flex;gap:8px;align-items:center}.monthnav input{flex:1;text-align:center;min-width:0}.monthnav button{white-space:nowrap;padding:10px 14px}.classhead button{white-space:nowrap}
+.monthnav{display:flex;gap:8px;align-items:center}.monthnav input{flex:1;text-align:center;min-width:0}.monthnav button{white-space:nowrap;padding:10px 14px}.classhead button{white-space:nowrap;padding:7px 10px;font-size:14px}
 .attgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:10px 0}.attgrid button{background:#e8eef7;color:#334155;padding:12px 6px}.attgrid button.on{background:#1e3a5f;color:#fff}
 .bars{display:flex;align-items:flex-end;gap:10px;height:170px;padding-top:10px}.barcol{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}.barpair{display:flex;align-items:flex-end;gap:3px;height:120px}.bar{width:16px;border-radius:4px 4px 0 0;background:#1d4ed8}.bar.out{background:#f59e0b}.barcol small{margin-top:6px}
 .hbar{display:flex;align-items:center;gap:8px;margin:7px 0}.hbar span{width:110px;font-size:14px}.hbar .track{flex:1;background:#eef2f7;border-radius:999px;height:16px;overflow:hidden}.hbar .fill{height:100%;background:#1d4ed8;border-radius:999px}.hbar b{width:110px;text-align:right;font-size:14px}
@@ -1524,9 +1524,36 @@ function eventDetailHtml(plan,sel){
  }
  return `<div class="warn" style="font-size:17px"><b>📌 ${esc(sel)}</b><br><small>${monthLabel(plan.month)} · ${esc(plan.unit)}</small>${rows.join('')}${extra}</div>`;
 }
+
+function planWeeksHtml(plan){
+ const lessons=planLessons(plan);const weeks=lessons.length?lessons.map((l,i)=>({n:i+1,day:l.day,lesson:l,events:[]})): [1,2,3,4,5].map(n=>({n,day:0,lesson:null,events:[]}));
+ const last=weeks.length;
+ plan.items.forEach(x=>{
+  let w=0;const dm=x.match(/(\d+)월\s*(\d+)일/)||x.match(/(?:^|\s)(\d+)일/);
+  if(x.includes('THE BASIC')){const ln=Number((x.match(/(\d+)과/)||[])[1]||0);const li=lessons.findIndex(l=>l.lesson===ln);w=li>=0?li+1:last}
+  else if(dm){const day=Number(dm[2]||dm[1]);let best=weeks.findIndex(wk=>wk.day>=day);w=best>=0?best+1:last}
+  else if(/신년|생일|앤드류 작전 시작|홍보|준비/.test(x))w=1;
+  else if(/말씀암송|골든벨|수료|졸업|진급/.test(x))w=last;
+  else w=1;
+  weeks[Math.min(w,last)-1].events.push(x);
+ });
+ const mm=Number(plan.month.slice(5,7));
+ return weeks.map(wk=>`<div class="row" style="align-items:flex-start"><span><b>${wk.n}주차</b>${wk.day?` <small>${mm}월 ${wk.day}일 주일</small>`:''}<br>${wk.lesson?`<button class="sub" style="padding:5px 10px;font-size:14px" onclick="openPlan('${plan.month}','교육내용')">📚 ${wk.lesson.lesson}과${wk.lesson.title?' ‘'+esc(wk.lesson.title)+'’':''}</button>`:''} ${wk.events.map(x=>`<button class="sub" style="padding:5px 10px;font-size:14px" onclick="openPlan('${plan.month}',decodeURIComponent('${encodeURIComponent(x)}'))">📌 ${esc(x)}</button>`).join(' ')}</span></div>`).join('');
+}
+function monthlyReportTableHtml(m){
+ const lines=monthlyReportText(m).split('\n');
+ return '<div style="border:1px solid #e5e7eb;border-radius:12px;overflow:hidden">'+lines.map(l=>{
+  if(!l.trim())return '';
+  if(l.startsWith('■'))return `<div style="background:#eff6ff;padding:8px 12px;font-weight:700">${esc(l.replace('■ ',''))}</div>`;
+  if(l.startsWith('['))return `<div style="background:#1e3a5f;color:#fff;padding:10px 12px;font-weight:700">${esc(l)}</div>`;
+  const i=l.indexOf(':');const j=l.indexOf(' → ');
+  if(i>0&&i<30)return `<div class="row" style="padding:7px 12px"><span>${esc(l.slice(0,i))}</span><b style="text-align:right">${esc(l.slice(i+1).trim())}</b></div>`;
+  return `<div class="row" style="padding:7px 12px"><span>${esc(l)}</span></div>`;
+ }).join('')+'</div>';
+}
 function planCardHtml(label,plan,border){
  if(!plan)return '';
- return `<div class="card" style="border:2px solid ${border}"><details><summary style="cursor:pointer;font-weight:700;font-size:18px">${label} (눌러서 펼치기)</summary><small>${esc(plan.unit)} · 행사를 누르면 내용이 열립니다</small><div class="menu" style="margin-top:10px">${plan.items.map((x,i)=>`<button onclick="openPlan('${plan.month}',decodeURIComponent('${encodeURIComponent(x)}'))"><i>${['📌','🎂','🙏','📖','🤝','🏆'][i%6]}</i>${esc(x)}</button>`).join('')}<button onclick="openPlan('${plan.month}','교육내용')"><i>📚</i>교육내용</button></div></details></div>`;
+ return `<div class="card" style="border:2px solid ${border}"><details><summary style="cursor:pointer;font-weight:700;font-size:18px">${label} (눌러서 펼치기)</summary><small>${esc(plan.unit)} · 행사를 누르면 내용이 열립니다</small><div style="margin-top:8px">${planWeeksHtml(plan)}</div></details></div>`;
 }
 function twoMonthPlanHtml(m){
  const cur=m||today().slice(0,7);
@@ -1539,7 +1566,7 @@ function nextMonthPlanHtml(m){
  const plan=nextMonthPlan(m);
  if(!plan)return '';
  const url=dashboardUrlForDept(S.deptId);
- return `<div class="card" style="border:2px solid #bfdbfe"><details><summary style="cursor:pointer;font-weight:700;font-size:18px">🗓️ 다음달 계획 · ${monthLabel(plan.month)} (눌러서 펼치기)</summary><small>${esc(plan.unit)} · 행사를 누르면 내용이 열립니다</small><div class="menu" style="margin-top:10px">${plan.items.map((x,i)=>`<button onclick="openPlan('${plan.month}',decodeURIComponent('${encodeURIComponent(x)}'))"><i>${['📌','🎂','🙏','📖','🤝','🏆'][i%6]}</i>${esc(x)}</button>`).join('')}<button onclick="openPlan('${plan.month}','교육내용')"><i>📚</i>교육내용</button></div></details></div>`;
+ return `<div class="card" style="border:2px solid #bfdbfe"><details><summary style="cursor:pointer;font-weight:700;font-size:18px">🗓️ 다음달 계획 · ${monthLabel(plan.month)} (눌러서 펼치기)</summary><small>${esc(plan.unit)} · 행사를 누르면 내용이 열립니다</small><div style="margin-top:8px">${planWeeksHtml(plan)}</div></details></div>`;
 }
 function nextMonthPlanText(m){
  const plan=nextMonthPlan(m);
@@ -2248,7 +2275,7 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
   ${can('talent')&&talentEnabled()?row('달란트 적립',prev.talentPlus,cur.talentPlus,'')+row('달란트 사용',prev.talentMinus,cur.talentMinus,'')+row('달란트 잔액 합계',prev.talentBalance,cur.talentBalance,''):''}
   ${can('visits')?row('심방',prev.visits,cur.visits,'건'):''}
   ${(can('ministry')||canPrivatePrayer())?row('새 기도제목',prev.prayersNew,cur.prayersNew,'건')+row('기도 응답',prev.prayersAnswered,cur.prayersAnswered,'건')+row('기도 중',prev.praying,cur.praying,'건'):''}</details></div>
-  <div class="card"><details id="monthlyCopy"><summary style="cursor:pointer;font-weight:700;font-size:18px">📋 복사해서 쓰는 월례회 자료 (눌러서 펼치기)</summary><textarea rows="14" readonly>${esc(monthlyReportText(m))}</textarea>
+  <div class="card"><details id="monthlyCopy"><summary style="cursor:pointer;font-weight:700;font-size:18px">📋 복사해서 쓰는 월례회 자료 (눌러서 펼치기)</summary>${monthlyReportTableHtml(m)}
   <p><button onclick="copyMonthlyReport()">자료 복사</button> <button class="sub" onclick="downloadMonthlyReport()">파일 받기</button></p></details></div>`;
  }
  if(S.tab==='post'){
@@ -2673,7 +2700,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=54').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=55').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
