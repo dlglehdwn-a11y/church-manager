@@ -961,6 +961,7 @@ function onPhotoPick(input){
  img.onerror=()=>alert('사진을 읽을 수 없습니다. 다른 사진을 골라 주세요.');
  img.src=URL.createObjectURL(f);
 }
+function onPhotoPickDirect(input,id){const f=input.files&&input.files[0];if(!f)return;const img=new Image();img.onload=()=>{const max=240,scale=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale));c.getContext('2d').drawImage(img,0,0,c.width,c.height);const url=c.toDataURL('image/jpeg',0.8);const o=(D().members||{})[id];if(o)o.photo=url;persist('deptData/'+S.deptId+'/members/'+id+'/photo',url);URL.revokeObjectURL(img.src);render()};img.onerror=()=>alert('사진을 읽을 수 없습니다. 다른 사진을 골라 주세요.');img.src=URL.createObjectURL(f)}
 function removePhoto(){S._photo='';render()}
 function saveMember(){
  const name=$('mName').value.trim();
@@ -2376,7 +2377,7 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
     const classKids=kids.filter(k=>k.cls===kid.cls);
     const ledger=(kid.child&&can('talent'))?Object.entries(D().talentLedger||{}).filter(([id,r])=>r.memberId===kid.id).sort((a,b)=>(b[1].date||'').localeCompare(a[1].date||'')):[];
     v.innerHTML=`<div class="card"><button class="sub" onclick="S.kidId='';render()">← 반별 목록</button>
-    <h3>${avatarHtml(o,72)} ${esc(o.name)} <span class="badge ${kid.child?'green':'amber'}">${memberKind(o)}</span> <small>${esc(kid.cls)} · ${memberStatus(o)}</small> ${birthdaySoon(o.birth)?'<span class="badge amber">'+birthdaySoon(o.birth)+'</span>':''}</h3>
+    <h3>${avatarHtml(o,72)} ${esc(o.name)} <span class="badge ${kid.child?'green':'amber'}">${memberKind(o)}</span> <small>${esc(kid.cls)} · ${memberStatus(o)}</small> ${birthdaySoon(o.birth)?'<span class="badge amber">'+birthdaySoon(o.birth)+'</span>':''}</h3>${canEditRecord('members',kid.id)?`<p><label class="badge" style="cursor:pointer;padding:10px 14px;font-size:14px">📷 사진 등록·바꾸기<input type="file" accept="image/*" style="display:none" onchange="onPhotoPickDirect(this,'${kid.id}')"></label></p>`:''}
     <div class="row"><span>반 ›</span><span>${esc(kid.cls)}</span></div>
     ${kid.teacher||kid.officer?`<div class="row"><span>${kid.teacher?'담당 아이':'부서 아이'}</span><span>${classKids.length}명${classKids.length?' · '+classKids.map(k=>esc(k.o.name)).join(', '):''}</span></div>`
     :`<div class="row"><span>담당 교사</span><span>${classTeachers.length?classTeachers.map(t=>esc(t.o.name)).join(', '):'아직 정해지지 않음'}</span></div>`}
@@ -2672,7 +2673,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=50').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=51').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
