@@ -417,7 +417,7 @@ async function finishAuth(cred){
   enter();
  }catch(e){console.error('auth failed',e);if(e.noChurch)noChurchGuide(email);else $('authMsg').textContent=authErrText(e)}
 }
-function enter(){$('setup').classList.add('hide');$('auth').classList.add('hide');$('app').classList.remove('hide');$('headBtns').classList.remove('hide');$('headTopBtns').classList.remove('hide');render();refreshPushToken()}
+function enter(){$('setup').classList.add('hide');$('auth').classList.add('hide');$('app').classList.remove('hide');$('headBtns').classList.remove('hide');$('headTopBtns').classList.remove('hide');render();refreshPushToken();setTimeout(checkMustChangePw,600)}
 function logout(){clearListeners();if(S.auth)S.auth.signOut();localStorage.removeItem('cm-ws');localStorage.removeItem('cm-dept');location.reload()}
 async function resetLogin(){try{clearListeners()}catch(e){}try{if(S.auth)await S.auth.signOut()}catch(e){console.error('signOut failed',e)}localStorage.removeItem('cm-ws');localStorage.removeItem('cm-dept');location.reload()}
 function persist(path,value){
@@ -2468,7 +2468,18 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
   <p><small>로그인 상태는 이 기기에 저장돼 있어 앱을 다시 열면 자동 로그인됩니다. 다른 사람과 함께 쓰는 기기에서는 로그아웃해 주세요.</small></p>
   <p><button class="sub" onclick="installApp()">📱 내 폰에 앱으로 설치하기</button></p>
   <p><button class="sub" onclick="enablePush()">🔔 푸시 알림 켜기</button> <button class="sub" onclick="disablePush()">끄기</button><br><small>${esc(pushStatusText())}</small>${pushDeptHtml()}</p>
+  ${(S.auth&&S.auth.currentUser&&(S.auth.currentUser.providerData||[]).some(x=>x.providerId==='password'))?'<label>새 비밀번호<input id="myNewPw" type="password" placeholder="6자 이상" autocomplete="new-password"></label><p><button class="sub" onclick="changeMyPassword()">비밀번호 바꾸기</button></p>':''}
   <p><button class="sub" onclick="logout()">로그아웃</button></p></div>
+  ${isAdmin()&&!S.demo?`<div class="card"><h3>선생님 계정 만들어 주기</h3><small>가입을 어려워하는 선생님 계정을 관리자가 만들어 드립니다. 임시 비밀번호는 본인에게 직접 알려 주세요. 처음 로그인하면 비밀번호를 바꾸게 됩니다.</small>
+  <label>이름<input id="newAcctName" placeholder="선생님 이름"></label>
+  <label>이메일<input id="newAcctEmail" type="email" placeholder="선생님 이메일"></label>
+  <label>임시 비밀번호<input id="newAcctPw" placeholder="6자 이상"></label>
+  <p><button class="sub" onclick="genTempPw()">임시 비밀번호 자동 만들기</button></p>
+  <label>부서<select id="newAcctDept">${Object.entries(S.data.departments||{}).map(([id,d])=>`<option value="${id}" ${id===S.deptId?'selected':''}>${esc(d.name||'부서')}</option>`).join('')}</select></label>
+  <label>역할<select id="newAcctRole"><option value="">일반 교사</option>${['부장','총무','회계','서기'].map(r=>`<option value="${r}">${r}</option>`).join('')}</select></label>
+  <label style="font-size:14px"><input type="checkbox" id="newAcctTeacher" style="width:auto" checked> 반교사 겸임 (일반 교사는 자동)</label>
+  <label>담당 반<input id="newAcctClass" placeholder="예: 조향신·서진성 (비우면 본인 이름)"></label>
+  <p><button onclick="createTeacherAccount()">계정 만들어 주기</button></p></div>`:''}
   ${isAdmin()?`<div class="card"><h3>교회 설정</h3><label>교회 이름<input id="churchRename" value="${esc(S.data.meta.church||'')}"></label><button onclick="renameChurch()">교회 이름 저장</button>
   <small>부서 추가·대시보드 연결·초대 링크·가입자 권한 관리는 위 카드에서 합니다.</small></div>`:''}`;
  }
@@ -2514,6 +2525,70 @@ async function saveMyProfile(){
   S.user.name=name;alert('내 정보를 저장했습니다.');render();
  }catch(e){alert('저장 실패: '+e.message)}
 }
+function genTempPw(){const c='abcdefghjkmnpqrstuvwxyz23456789';let v='';for(let i=0;i<8;i++)v+=c[Math.floor(Math.random()*c.length)];const el=$('newAcctPw');if(el)el.value=v}
+async function createTeacherAccount(){
+ if(!isAdmin()||S.demo){alert('계정 만들어 주기는 관리자만 할 수 있습니다.');return}
+ const name=$('newAcctName').value.trim(),email=$('newAcctEmail').value.trim(),pw=$('newAcctPw').value,deptId=$('newAcctDept').value,role=$('newAcctRole').value;
+ const isTeacher=!role||$('newAcctTeacher').checked;
+ const className=isTeacher?($('newAcctClass').value.trim()||name):'';
+ if(!name||!email){alert('이름과 이메일을 입력해 주세요.');return}
+ if(!pw||pw.length<6){alert('임시 비밀번호는 6자 이상으로 정해 주세요.');return}
+ if(!deptId){alert('부서를 골라 주세요.');return}
+ if(!await askConfirm(name+' 님 계정을 만들까요? 부서: '+deptName(deptId)+' · 역할: '+(role||'일반 교사')+(className?' · 담당 반: '+className:'')+' 임시 비밀번호는 본인에게 직접 알려 주세요.'))return;
+ try{
+  const c=cfg();
+  const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key='+encodeURIComponent(c.apiKey),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:pw,returnSecureToken:true})});
+  const j=await r.json();
+  if(!r.ok){const msg=(j.error&&j.error.message)||'';
+   if(msg.includes('EMAIL_EXISTS'))alert('이미 가입된 이메일입니다. 그분은 초대 링크로 가입한 뒤 설정에서 지정해 주세요.');
+   else if(msg.includes('WEAK_PASSWORD'))alert('임시 비밀번호가 약합니다. 6자 이상으로 바꿔 주세요.');
+   else if(msg.includes('INVALID_EMAIL'))alert('이메일 형식이 맞지 않습니다.');
+   else alert('계정 만들기 실패: '+msg);
+   return}
+  const uid=j.localId;
+  const dbUrl=(c.databaseURL||'').replace(/\/$/,'');
+  const wr=await fetch(dbUrl+'/churchApp/userWs/'+uid+'.json?auth='+encodeURIComponent(j.idToken),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(S.ws)});
+  if(!wr.ok)throw new Error('교회 연결 저장 실패');
+  const d=deptDataOf(deptId);
+  const entries=Object.entries(d.members||{});
+  let found=entries.find(([id,o])=>o.email&&o.email===email)||entries.find(([id,o])=>o.name===name&&(isTeacherMember(o)||isOfficerMember(o)));
+  const memberId=found?found[0]:'auth-'+uid;
+  const old=found?found[1]:{};
+  const memberObj=Object.assign({},old,{name,email,dept:deptName(deptId),officerRole:role,group:className||old.group||'',status:old.status||'활동',date:old.date||today()});
+  if(isTeacher){memberObj.memberType='교사';memberObj.isTeacher=true}
+  if(!memberObj.position||memberObj.position==='성도')memberObj.position=role||'교사';
+  await wsRef().child('deptData/'+deptId+'/members/'+memberId).set(memberObj);
+  await wsRef().child('authMembers/'+uid).set({role:'member',deptId,name,email,perms:officerPerms(role,isTeacher),officerRole:role,className,isTeacher,memberId,joinedAt:today(),mustChangePw:true,createdByAdmin:true});
+  alert(name+' 님 계정을 만들었습니다. 이메일과 임시 비밀번호를 본인에게 알려 주세요. 처음 로그인하면 비밀번호를 바꾸게 됩니다.');
+  render();
+ }catch(e){alert('계정 만들기 실패: '+e.message)}
+}
+async function changeMyPassword(){
+ const el=$('myNewPw');const pw=el?el.value:'';
+ if(!pw||pw.length<6){alert('새 비밀번호는 6자 이상으로 정해 주세요.');return}
+ try{
+  await S.auth.currentUser.updatePassword(pw);
+  await wsRef().child('authMembers/'+S.user.uid+'/mustChangePw').set(false);
+  if(el)el.value='';
+  alert('비밀번호를 바꿨습니다.');
+ }catch(e){
+  if(e.code==='auth/requires-recent-login')alert('보안을 위해 다시 로그인한 뒤 비밀번호를 바꿔 주세요.');
+  else alert('비밀번호 변경 실패: '+authErrText(e));
+ }
+}
+async function checkMustChangePw(){
+ try{
+  if(S.demo||!S.user)return;
+  const me=(S.data.authMembers||{})[S.user.uid];
+  if(!me||!me.mustChangePw)return;
+  const pw=await modalAsk('<h3>비밀번호를 바꿔 주세요</h3><p>임시 비밀번호로 로그인하셨습니다. 본인만 아는 새 비밀번호(6자 이상)를 정해 주세요.</p><input type="password" placeholder="새 비밀번호" autocomplete="new-password"><p style="display:flex;gap:8px;justify-content:flex-end"><button class="sub" data-cancel>나중에</button><button data-ok>바꾸기</button></p>');
+  if(pw===null)return;
+  if(!pw||String(pw).length<6){alert('새 비밀번호는 6자 이상이어야 합니다. 설정에서 바꿔 주세요.');return}
+  await S.auth.currentUser.updatePassword(String(pw));
+  await wsRef().child('authMembers/'+S.user.uid+'/mustChangePw').set(false);
+  alert('비밀번호를 바꿨습니다.');
+ }catch(e){console.error('must change pw',e)}
+}
 async function copyInvite(){
  if(S.demo){alert('체험 모드에서는 초대 링크를 만들 수 없습니다.');return}
  if(!isAdmin()||!S.deptId){alert('초대 링크는 관리자만 복사할 수 있습니다.');return}
@@ -2536,7 +2611,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=31').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=32').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
