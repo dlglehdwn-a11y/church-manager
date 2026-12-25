@@ -1442,7 +1442,7 @@ const PLAN_2027={
  '2027-08':{unit:'8단원 · 평화의 왕이신 예수님 (31~35과)',items:['생일파티','여름사역 후기 · 연결활동','월례회 8월 15일','35과 THE BASIC','말씀암송 · 성경 골든벨']},
  '2027-09':{unit:'9단원 · 자연을 다스리시는 예수님 (36~39과)',items:['생일파티 · 반별 친교모임','월례회 9월 19일','말씀암송 · 성경 골든벨']},
  '2027-10':{unit:'10단원 · 복음을 전하신 예수님 (40~44과)',items:['앤드류 작전 시작','친구 초청과 전도설교','월례회 10월 17일','10월 31일 친구초청','44과 THE BASIC']},
- '2027-11':{unit:'11단원 · 감사의 왕이신 예수님 (45~48과)',items:['생일파티','11월 21일 추수감사절 전도축제 후속 프로그램 · 홀리파티','월례회 11월 21일','말씀암송 · 성경 골든벨']},
+ '2027-11':{unit:'11단원 · 감사의 왕이신 예수님 (45~48과)',items:['생일파티','11월 21일 추수감사주일 · 홀리파티','월례회 11월 21일','말씀암송 · 성경 골든벨']},
  '2027-12':{unit:'12단원 · 섬김의 왕이신 예수님 (49~52과)',items:['생일파티 · 성탄 준비','월례회 12월 19일','성탄 발표회','12월 25일 전교인성탄절예배','수료 · 졸업 · 진급 예배']}
 };
 function nextMonthPlan(m){
@@ -1513,7 +1513,7 @@ function eventDetailHtml(plan,sel){
   add('기간','10월 첫 주부터 시작');add('친구초청','2027년 10월 31일');
   add('흐름','40~43과 전도설교 · 44과 복음설교와 친구 초청 주일');
  }else if(sel.includes('홀리파티')){
-  add('날짜','2027년 11월 21일 주일');add('성격','추수감사절 전도축제 후속 프로그램 · 연 1회');
+  add('날짜','2027년 11월 21일 주일');add('성격','추수감사주일 행사 · 전도축제 후속 프로그램 · 연 1회');
  }else if(sel.includes('전교인성탄절예배')){
   add('날짜','2027년 12월 25일 토요일');add('구분','교회 전체 예배');
  }else if(sel.includes('말씀암송')||sel.includes('골든벨')){
@@ -2668,7 +2668,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=37').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=38').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
