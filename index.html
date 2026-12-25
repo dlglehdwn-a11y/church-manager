@@ -1684,7 +1684,7 @@ async function saveBoardPost(){
  if(f.size>700*1024)return alert('첨부 파일은 700KB 이하만 가능합니다. 큰 문서는 드라이브 링크를 본문에 적어 주세요.');
  const r=new FileReader();r.onload=()=>done({name:f.name,data:r.result});r.readAsDataURL(f);
 }
-function saveMeetingNote(m){if(!canWriteKind('meetingNotes')){alert('회의록을 저장할 권한이 없습니다.');return}const txt=$('meetingNote').value;const prev=D().meetingNotes[m]||{};const obj=Object.assign({},prev,{month:m,text:txt,byName:myName(),updatedAt:new Date().toISOString()});D().meetingNotes[m]=obj;if(S.demo)persist('deptData/'+S.deptId+'/meetingNotes/'+m,obj);else wsRef().child('deptData/'+S.deptId+'/meetingNotes/'+m).update(obj).catch(e=>alert('저장 권한이 없습니다: '+e.message));alert('회의록 메모를 저장했습니다.');render()}
+function saveMeetingNote(m){if(!canWriteKind('meetingNotes')){alert('회의록을 저장할 권한이 없습니다.');return}const txt=$('meetingNote').value;const prev=D().meetingNotes[m]||{};const obj=Object.assign({},prev,{month:m,text:txt,byName:myName(),updatedAt:new Date().toISOString()});D().meetingNotes[m]=obj;if(S.demo)persist('deptData/'+S.deptId+'/meetingNotes/'+m,obj);else wsRef().child('deptData/'+S.deptId+'/meetingNotes/'+m).update(obj).catch(e=>alert('저장 권한이 없습니다: '+e.message));alert('회의록을 저장했습니다. 선생님들과 함께 볼 수 있습니다.');render()}
 function downloadMonthlyExcel(){
  const m=S.monthlyMonth||today().slice(0,7);
  const rows=monthlyReportText(m).split('\n').map(l=>'"'+l.replace(/"/g,'""')+'"');
@@ -2218,7 +2218,7 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
   ${can('attendance')?`<div class="stat"><span>이번달 평균 출석</span><b>${cur.attAvg.toFixed(1)}명</b><small>${cur.sessions}회 · 출석률 ${cur.attRate.toFixed(1)}% · 지난달 ${prev.attAvg.toFixed(1)}명</small></div>`:''}
   ${can('members')?`<div class="stat"><span>아이 / 교사</span><b>${cur.kids}명 / ${cur.teachers}명</b><small>새로 등록한 아이 ${cur.newKids}명</small></div>`:''}
   </div></div>
-  <div class="card"><details id="monthlyNote" open><summary style="cursor:pointer;font-weight:700;font-size:18px">📝 안건 기록·회의록 메모</summary><small>안건·결정 사항·다음 달 준비를 적어 저장하세요. 복사·엑셀·문서 파일에도 함께 들어갑니다.</small><textarea id="meetingNote" rows="8" placeholder="예: 안건 1. 겨울나들이 차량 준비\n결정: ...">${esc(((D().meetingNotes||{})[m]||{}).text||'')}</textarea><p><button onclick="saveMeetingNote('${m}')">회의록 저장</button> ${((D().meetingNotes||{})[m]||{}).updatedAt?'<small>마지막 저장 '+esc(new Date(((D().meetingNotes||{})[m]).updatedAt).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:false}).slice(0,20))+' · '+esc(authorName((D().meetingNotes||{})[m]))+'</small>':''}</p></details></div>
+  <div class="card"><details id="monthlyNote" open><summary style="cursor:pointer;font-weight:700;font-size:18px">📝 안건 기록·회의록 메모</summary><small>안건·결정 사항·다음 달 준비를 적어 저장하면 선생님들과 함께 볼 수 있습니다. 복사·엑셀·문서 파일에도 함께 들어갑니다.</small><textarea id="meetingNote" rows="8" placeholder="예: 안건 1. 겨울나들이 차량 준비\n결정: ...">${esc(((D().meetingNotes||{})[m]||{}).text||'')}</textarea><p><button onclick="saveMeetingNote('${m}')">회의록 저장</button> ${((D().meetingNotes||{})[m]||{}).updatedAt?'<small>마지막 저장 '+esc(new Date(((D().meetingNotes||{})[m]).updatedAt).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:false}).slice(0,20))+' · '+esc(authorName((D().meetingNotes||{})[m]))+'</small>':''}</p></details></div>
   ${can('financeView')?`<div class="card"><details id="monthlyFinance"><summary style="cursor:pointer;font-weight:700;font-size:18px">💰 재정보고 (눌러서 펼치기)</summary>
   <div class="hbar"><span>지난달 수입</span><div class="track"><div class="fill" style="width:${Math.round(prev.income/maxFin*100)}%"></div></div><b>${won(prev.income)}</b></div>
   <div class="hbar"><span>이번달 수입</span><div class="track"><div class="fill" style="width:${Math.round(cur.income/maxFin*100)}%;background:#16a34a"></div></div><b>${won(cur.income)}</b></div>
@@ -2262,11 +2262,11 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
  if(S.tab==='alerts'){
   const seen=(seenMap()[S.deptId]||{});const items=[];
   const addItems=(kind,icon,label,field,target)=>{for(const [id,x] of Object.entries(D()[kind]||{})){if(x.by&&S.user&&x.by===S.user.uid)continue;const ts=itemTs(x);items.push({icon,label,text:x[field]||'',date:x.date||'',ts,unread:!!ts&&ts>(seen[kind==='notices'?'board':kind]||''),target,kind,id})}};
-  addItems('notices','📢','공지','title','board');addItems('board','📌','새 글','title','board');addItems('members','🌱','새 등록','name','members');
+  addItems('notices','📢','공지','title','board');addItems('board','📌','새 글','title','board');addItems('members','🌱','새 등록','name','members');for(const [id,x] of Object.entries(D().meetingNotes||{})){if(x.byName&&x.byName===myName())continue;const ts=x.updatedAt||'';items.push({icon:'🗂️',label:'월례회 안건',text:(x.month||'')+' 안건 기록',date:String(ts).slice(0,10),ts,unread:!!ts&&ts>(seen.monthly||''),target:'monthly',kind:'meetingNotes',id})}
   for(const kind of ['board','notices'])for(const [pid,x] of Object.entries(D()[kind]||{}))for(const c of Object.values((x&&x.comments)||{})){if(c.by&&S.user&&c.by===S.user.uid)continue;items.push({icon:'💬',label:'댓글',text:(x.title||'')+' — '+(c.body||''),date:String(c.createdAt||'').slice(0,10),ts:c.createdAt||'',unread:!!c.createdAt&&c.createdAt>(seen.board||''),target:'board',kind,id:pid})}
   items.sort((a,b)=>String(b.ts).localeCompare(String(a.ts)));
   html=`<div class="card"><h2>🔔 알림</h2>${items.slice(0,50).map(x=>`<div class="row" style="cursor:pointer;${x.unread?'background:#fff7e6':''}" onclick="${x.kind==='board'||x.kind==='notices'?`openPost('${x.kind}','${x.id}')`:`go('${x.target}')`}"><span>${x.icon} <b>${esc(x.label)}</b> ${esc(x.text)}<br><small>${esc(x.date)}</small></span>${x.unread?'<span class="countbadge" style="position:static">새</span>':''}</div>`).join('')||'<p>알림이 없습니다.</p>'}</div>`;
-  v.innerHTML=html;markSeen('board');markSeen('members');
+  v.innerHTML=html;markSeen('board');markSeen('members');markSeen('monthly');
  }
  if(S.tab==='board'){
   const notices=list('notices').sort((a,b)=>String(b[1].date||'').localeCompare(String(a[1].date||'')));
@@ -2673,7 +2673,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=51').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=52').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
