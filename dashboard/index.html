@@ -40,7 +40,7 @@ button{min-height:44px;font:inherit;cursor:pointer}
 .hero h1 .hl{color:#f6c453}
 .hero .verse{margin:14px 0 0;font-size:clamp(18px,2.6vw,23px);color:#d7e1f5;max-width:760px}
 .hero .meta{margin:10px 0 0;font-size:16px;color:#9fb2d4}
-.hero-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:30px}
+.hero-kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:30px}
 .hk{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:18px 20px;backdrop-filter:blur(4px)}
 .hk .lab{font-size:15px;font-weight:700;color:#b9c9e8;margin:0}
 .hk .val{font-size:clamp(26px,3.6vw,38px);font-weight:800;margin:4px 0 0;line-height:1.15}
@@ -219,6 +219,13 @@ footer{color:var(--sub);font-size:16px;margin-top:50px;border-top:1px solid var(
  #andrewBudget .note{margin-left:0!important}
  .bar-row{flex-wrap:wrap}
 }
+
+@media (max-width:640px){
+ .hero h1{font-size:clamp(27px,8.6vw,34px);word-break:keep-all}
+ .hero .verse,.hero .meta{word-break:keep-all}
+ .hero-kpis{grid-template-columns:1fr!important}
+ .hk .val{font-size:30px}
+}
 </style>
 </head>
 <body>
@@ -233,6 +240,7 @@ footer{color:var(--sub);font-size:16px;margin-top:50px;border-top:1px solid var(
       <div class="hk"><p class="lab">2027 필요 예산</p><p class="val num"><span data-count="12200000">0</span><small> 원</small></p><p class="note">교회 배정 700만 + 찬조 목표 520만 (야외예배·물놀이 예산 제외)</p></div>
       <div class="hk"><p class="lab">커리큘럼</p><p class="val num"><span data-count="52">0</span><small> 주일 · 52과</small></p><p class="note">2027-01-03 ~ 12-26, 12단원</p></div>
       <div class="hk"><p class="lab">반 / 교사</p><p class="val num"><span data-count="5">0</span><small> 개 반 · 교사 </small><span data-count="7">0</span><small>명</small></p><p class="note">학생 25명 기준 (초등 10·유년 10·유치 5)</p></div>
+      <div class="hk"><p class="lab">앤드류 작전</p><p class="val num">10/3 ~ 10/31</p><p class="note">다섯 주일 · D-Day 10/31 · 예산 215,000원</p></div>
       <div class="hk"><p class="lab">THE BASIC</p><p class="val num">연 <span data-count="4">0</span><small>회 · 추가 비용 0원</small></p><p class="note">1/31 · 5/30 · 8/29 · 10/31</p></div>
     </div>
   </div>
