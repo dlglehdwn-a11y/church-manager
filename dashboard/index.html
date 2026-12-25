@@ -208,6 +208,17 @@ footer{color:var(--sub);font-size:16px;margin-top:50px;border-top:1px solid var(
  #panel-church td:nth-child(3)::before{content:"유초등부 · ";font-weight:700;color:var(--amber)}
  #panel-church td:nth-child(4)::before{content:"확인 · ";font-weight:700}
 }
+
+@media (max-width:640px){
+ #panel-part4 .tblwrap,#panel-part5 .tblwrap{overflow:visible;background:transparent;border:0;box-shadow:none}
+ #panel-part4 table,#panel-part4 tbody,#panel-part4 tr,#panel-part4 td,#panel-part5 table,#panel-part5 tbody,#panel-part5 tr,#panel-part5 td{display:block;width:100%;box-sizing:border-box}
+ #panel-part4 tr:first-child,#panel-part5 tr:first-child{display:none}
+ #panel-part4 tr,#panel-part5 tr{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:12px 14px;margin-bottom:12px}
+ #panel-part4 td,#panel-part5 td{border:0;padding:3px 0;font-size:17px}
+ #panel-part4 td:first-child,#panel-part5 td:first-child{font-size:19px;font-weight:800}
+ #andrewBudget .note{margin-left:0!important}
+ .bar-row{flex-wrap:wrap}
+}
 </style>
 </head>
 <body>
