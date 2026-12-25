@@ -2237,17 +2237,7 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
   const wonRow=(label,p,c)=>`<div class="row"><span>${label}</span><span style="text-align:right"><small>${monthLabel(prev.month)}</small> <b>${won(p)}</b> → <small>${monthLabel(cur.month)}</small> <b style="color:#1d4ed8">${won(c)}</b><br><small>${deltaText(c,p,'원')}</small></span></div>`;
   const maxAtt=Math.max(1,prev.attAvg,cur.attAvg);
   const maxFin=Math.max(1,prev.income,cur.income,prev.expense,cur.expense);
-  v.innerHTML=dashboardBannerHtml()+`<div class="card"><div class="classhead"><div><h3>🗂️ ${esc(deptName(S.deptId))} 월례회 자료</h3><small>지난달 통계와 이번달 통계를 한눈에 비교합니다. 재정보고 · 출석 보고 · 다음달 계획 순서로 보여줍니다.</small></div>
-  <span><button class="sub" onclick="copyMonthlyReport()">자료 복사</button> <button class="sub" onclick="downloadMonthlyExcel()">엑셀 받기</button> <button class="sub" onclick="downloadMonthlyDoc()">문서 받기</button> <button onclick="window.print()">인쇄</button></span></div>
-  <div class="monthnav"><button class="sub" onclick="S.monthlyMonth=shiftMonth(S.monthlyMonth||'${m}',-1);render()">◀ 이전 달</button><input type="month" value="${m}" onchange="S.monthlyMonth=this.value;render()"><button class="sub" onclick="S.monthlyMonth=shiftMonth(S.monthlyMonth||'${m}',1);render()">다음 달 ▶</button></div>
-  <div class="grid" style="margin-top:12px">
-  ${can('financeView')?`<div class="stat"><span>이번달 수입</span><b>${won(cur.income)}</b><small>지난달 ${won(prev.income)} · ${deltaText(cur.income,prev.income,'원')}</small></div>
-  <div class="stat"><span>이번달 지출</span><b>${won(cur.expense)}</b><small>지난달 ${won(prev.expense)} · ${deltaText(cur.expense,prev.expense,'원')}</small></div>
-  <div class="stat"><span>이번달 차액</span><b>${won(cur.diff)}</b><small>지난달 ${won(prev.diff)} · ${deltaText(cur.diff,prev.diff,'원')}</small></div>`:''}
-  ${can('attendance')?`<div class="stat"><span>이번달 평균 출석</span><b>${cur.attAvg.toFixed(1)}명</b><small>${cur.sessions}회 · 출석률 ${cur.attRate.toFixed(1)}% · 지난달 ${prev.attAvg.toFixed(1)}명</small></div>`:''}
-  ${can('members')?`<div class="stat"><span>아이 / 교사</span><b>${cur.kids}명 / ${cur.teachers}명</b><small>새로 등록한 아이 ${cur.newKids}명</small></div>`:''}
-  </div></div>
-  <div class="card"><details id="monthlyNote" open><summary style="cursor:pointer;font-weight:700;font-size:18px">📝 안건 기록·회의록 메모</summary><small>안건·결정 사항·다음 달 준비를 적어 저장하면 선생님들과 함께 볼 수 있습니다. 복사·엑셀·문서 파일에도 함께 들어갑니다.</small><textarea id="meetingNote" rows="8" placeholder="예: 안건 1. 겨울나들이 차량 준비\n결정: ...">${esc(((D().meetingNotes||{})[m]||{}).text||'')}</textarea><p><button onclick="saveMeetingNote('${m}')">회의록 저장</button> ${((D().meetingNotes||{})[m]||{}).updatedAt?'<small>마지막 저장 '+esc(new Date(((D().meetingNotes||{})[m]).updatedAt).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:false}).slice(0,20))+' · '+esc(authorName((D().meetingNotes||{})[m]))+'</small>':''}</p></details></div>
+  v.innerHTML=dashboardBannerHtml()+`<div class="card"><details id="monthlyNote" open><summary style="cursor:pointer;font-weight:700;font-size:18px">📝 안건 기록·회의록 메모</summary><small>안건·결정 사항·다음 달 준비를 적어 저장하면 선생님들과 함께 볼 수 있습니다. 복사·엑셀·문서 파일에도 함께 들어갑니다.</small><textarea id="meetingNote" rows="8" placeholder="예: 안건 1. 겨울나들이 차량 준비\n결정: ...">${esc(((D().meetingNotes||{})[m]||{}).text||'')}</textarea><p><button onclick="saveMeetingNote('${m}')">회의록 저장</button> ${((D().meetingNotes||{})[m]||{}).updatedAt?'<small>마지막 저장 '+esc(new Date(((D().meetingNotes||{})[m]).updatedAt).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:false}).slice(0,20))+' · '+esc(authorName((D().meetingNotes||{})[m]))+'</small>':''}</p></details></div>
   <div class="card"><details id="monthlyCopy"><summary style="cursor:pointer;font-weight:700;font-size:18px">📋 복사해서 쓰는 월례회 자료 (눌러서 펼치기)</summary>${monthlyReportTableHtml(m)}
 <p><button onclick="copyMonthlyReport()">자료 복사</button> <button class="sub" onclick="downloadMonthlyReport()">파일 받기</button></p></details></div>
   ${can('financeView')?`<div class="card"><details id="monthlyFinance"><summary style="cursor:pointer;font-weight:700;font-size:18px">💰 재정보고 (눌러서 펼치기)</summary>
@@ -2278,7 +2268,17 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
   ${can('members')?row('전체 교인',prev.members,cur.members,'명')+row('아이',prev.kids,cur.kids,'명')+row('교사',prev.teachers,cur.teachers,'명')+row('새로 등록한 아이',prev.newKids,cur.newKids,'명')+row('생일인 사람',prev.birthdays,cur.birthdays,'명'):''}
   ${can('talent')&&talentEnabled()?row('달란트 적립',prev.talentPlus,cur.talentPlus,'')+row('달란트 사용',prev.talentMinus,cur.talentMinus,'')+row('달란트 잔액 합계',prev.talentBalance,cur.talentBalance,''):''}
   ${can('visits')?row('심방',prev.visits,cur.visits,'건'):''}
-  ${(can('ministry')||canPrivatePrayer())?row('새 기도제목',prev.prayersNew,cur.prayersNew,'건')+row('기도 응답',prev.prayersAnswered,cur.prayersAnswered,'건')+row('기도 중',prev.praying,cur.praying,'건'):''}</details></div>`;
+  ${(can('ministry')||canPrivatePrayer())?row('새 기도제목',prev.prayersNew,cur.prayersNew,'건')+row('기도 응답',prev.prayersAnswered,cur.prayersAnswered,'건')+row('기도 중',prev.praying,cur.praying,'건'):''}</details></div>
+<div class="card"><div class="classhead"><div><h3>🗂️ ${esc(deptName(S.deptId))} 월례회 자료</h3><small>지난달 통계와 이번달 통계를 한눈에 비교합니다. 재정보고 · 출석 보고 · 다음달 계획 순서로 보여줍니다.</small></div>
+  <span><button class="sub" onclick="copyMonthlyReport()">자료 복사</button> <button class="sub" onclick="downloadMonthlyExcel()">엑셀 받기</button> <button class="sub" onclick="downloadMonthlyDoc()">문서 받기</button> <button onclick="window.print()">인쇄</button></span></div>
+  <div class="monthnav"><button class="sub" onclick="S.monthlyMonth=shiftMonth(S.monthlyMonth||'${m}',-1);render()">◀ 이전 달</button><input type="month" value="${m}" onchange="S.monthlyMonth=this.value;render()"><button class="sub" onclick="S.monthlyMonth=shiftMonth(S.monthlyMonth||'${m}',1);render()">다음 달 ▶</button></div>
+  <div class="grid" style="margin-top:12px">
+  ${can('financeView')?`<div class="stat"><span>이번달 수입</span><b>${won(cur.income)}</b><small>지난달 ${won(prev.income)} · ${deltaText(cur.income,prev.income,'원')}</small></div>
+  <div class="stat"><span>이번달 지출</span><b>${won(cur.expense)}</b><small>지난달 ${won(prev.expense)} · ${deltaText(cur.expense,prev.expense,'원')}</small></div>
+  <div class="stat"><span>이번달 차액</span><b>${won(cur.diff)}</b><small>지난달 ${won(prev.diff)} · ${deltaText(cur.diff,prev.diff,'원')}</small></div>`:''}
+  ${can('attendance')?`<div class="stat"><span>이번달 평균 출석</span><b>${cur.attAvg.toFixed(1)}명</b><small>${cur.sessions}회 · 출석률 ${cur.attRate.toFixed(1)}% · 지난달 ${prev.attAvg.toFixed(1)}명</small></div>`:''}
+  ${can('members')?`<div class="stat"><span>아이 / 교사</span><b>${cur.kids}명 / ${cur.teachers}명</b><small>새로 등록한 아이 ${cur.newKids}명</small></div>`:''}
+  </div></div>`;
  }
  if(S.tab==='post'){
   const x=(D()[S.postKind]||{})[S.postId]||{};
@@ -2704,7 +2704,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=63').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=64').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
