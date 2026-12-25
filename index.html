@@ -159,7 +159,23 @@ function addAmt(n){const a=$('oAmt');a.value=(Number(a.value)||0)+n;a.focus()}
 function saveIncome(){const t=$('oType').value;const obj={date:$('oDate').value,type:t,name:$('oName').value.trim(),amount:+$('oAmt').value,method:$('oMethod').value,memo:$('oMemo').value};if(t==='헌금')obj.offeringType=window._oKind||'주일헌금';add('offerings',obj)}
 function canKind(k){return can(KIND_PERM[k])}
 function canWriteKind(k){return can(KIND_WRITE_PERM[k])}
-function delBtn(kind,id){return can('delete')&&canWriteKind(kind)?`<button class="del" onclick="del('${kind}','${id}')">삭제</button>`:''}
+function isPlainTeacher(){return !isAdmin()&&S.isTeacher&&!S.officerRole}
+function canEditRecord(kind,id){
+ if(isAdmin()||S.officerRole)return true;
+ const o=(D()[kind]||{})[id]||{};
+ if(kind==='members'){
+  if(id&&S.memberId&&id===S.memberId)return true;
+  return isPlainTeacher()&&!!S.className&&classNameOf(o)===S.className&&isChildMember(o);
+ }
+ if(kind==='talentLedger'){
+  const mem=o.memberId?(D().members[o.memberId]||{}):{};
+  return isPlainTeacher()&&!!S.className&&(classNameOf(mem)===S.className||o.group===S.className);
+ }
+ if(kind==='offerings'||kind==='expenses')return false;
+ return !!(S.user&&o.by&&o.by===S.user.uid);
+}
+function editScopeMsg(){return '다른 선생님 반 아이와 다른 사람이 쓴 기록은 수정할 수 없습니다. 자기 반 아이와 본인이 쓴 것만 수정할 수 있습니다.'}
+function delBtn(kind,id){return can('delete')&&canWriteKind(kind)&&canEditRecord(kind,id)?`<button class="del" onclick="del('${kind}','${id}')">삭제</button>`:''}
 function D(){if(!S.deptId)return emptyDept();if(!S.data.deptData[S.deptId])S.data.deptData[S.deptId]=emptyDept();const d=S.data.deptData[S.deptId];for(const k in emptyDept()){if(!d[k]||typeof d[k]!=='object')d[k]={};if(k!=='classList'&&k!=='classIcons'&&k!=='attendance')for(const id in d[k])if(!d[k][id]||typeof d[k][id]!=='object')delete d[k][id]}return d}
 function deptName(id){return (S.data.departments[id]||{}).name||id||''}
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -463,6 +479,7 @@ function add(kind,obj){
 }
 function del(kind,id){
  if(!can('delete')||!canWriteKind(kind)){alert('삭제 권한이 없습니다. 관리자에게 요청하세요.');return}
+ if(!canEditRecord(kind,id)){alert(editScopeMsg());return}
  if(confirm('지울까요?')){const before=D()[kind][id];delete D()[kind][id];persist('deptData/'+S.deptId+'/'+kind+'/'+id,null);if(kind==='offerings'||kind==='expenses')logFinance('삭제',kind,id,before,null);render()}
 }
 function list(kind){return Object.entries(D()[kind]||{}).filter(x=>x[1]&&typeof x[1]==='object').sort((a,b)=>String(b[1].date||'').localeCompare(String(a[1].date||'')))}
@@ -882,6 +899,7 @@ function prayerStatus(x){return x.status==='응답'?'응답':'기도중'}
 function put(kind,id,obj){D()[kind][id]=obj;persist('deptData/'+S.deptId+'/'+kind+'/'+id,obj)}
 function editObj(kind){return S.edit&&S.edit.kind===kind?(D()[kind][S.edit.id]||{}):null}
 function startEdit(kind,id){
+ if(!canEditRecord(kind,id)){alert(editScopeMsg());return}
  const o=D()[kind][id]||{};S.edit={kind,id};
  if(kind==='offerings'){window._oKind=offeringType(o)||'주일헌금';go('money',{finTab:'income'})}
  else if(kind==='expenses'){window._eCat=o.category||'기타';go('money',{finTab:'expense'})}
@@ -891,10 +909,11 @@ function startEdit(kind,id){
 }
 function cancelEdit(){S.edit=null;S._photo=undefined;render()}
 function openMemberForm(group){S.edit=null;S._photo=undefined;S.memberFormOpen=true;S.memberPrefillGroup=(group&&group!=='전체'&&group!=='(반 없음)')?group:(S.className||'');go('members')}
-function editBtn(kind,id){return canWriteKind(kind)?`<button class="sub" style="padding:6px 10px;font-size:13px" onclick="startEdit('${kind}','${id}')">수정</button>`:''}
+function editBtn(kind,id){return canWriteKind(kind)&&canEditRecord(kind,id)?`<button class="sub" style="padding:6px 10px;font-size:13px" onclick="startEdit('${kind}','${id}')">수정</button>`:''}
 function saveForm(kind,obj){
  if(!canWriteKind(kind)){alert('이 영역은 권한이 없습니다. 관리자에게 권한을 요청하세요.');return}
  const ed=editObj(kind);
+ if(ed&&!canEditRecord(kind,S.edit.id)){alert(editScopeMsg());S.edit=null;render();return}
  if(ed){const before=Object.assign({},ed);const merged=Object.assign({},ed,obj,{updatedBy:myName(),updatedAt:new Date().toISOString()});put(kind,S.edit.id,merged);if(kind==='offerings'||kind==='expenses')logFinance('수정',kind,S.edit.id,before,merged);S.edit=null;render()}
  else add(kind,obj);
 }
@@ -950,6 +969,7 @@ function saveMember(){
  const typeEl=$('mMemberType');
  let memberType=typeEl?typeEl.value:(ed.memberType||'');
  if(obj.position==='교사')memberType='교사';
+ if(isPlainTeacher()&&memberType==='교사'&&!(S.edit&&S.memberId&&S.edit.id===S.memberId)){alert('선생님 등록은 관리자가 합니다. 자기 반 아이만 등록할 수 있습니다.');return}
  if(memberType){obj.memberType=memberType;obj.isTeacher=memberType==='교사'}
  if(S._photo!==undefined)obj.photo=S._photo;
  saveForm('members',obj);S._photo=undefined;
@@ -968,6 +988,7 @@ function savePrayer(){stopMic();
  if(kind==='prayers'&&!can('ministry')){alert('공개 기도는 사역 권한이 필요합니다.');return}
  const obj={title,name:$('pName').value.trim(),memo:$('pMemo').value,date:$('pDate').value||today(),status:$('pStatus').value,visibility:vis};
  const edKind=S.edit&&(S.edit.kind==='prayers'||S.edit.kind==='prayersPrivate')?S.edit.kind:null;
+ if(edKind&&!canEditRecord(edKind,S.edit.id)){alert(editScopeMsg());S.edit=null;render();return}
  if(edKind){
   const ed=D()[edKind][S.edit.id]||{};
   const merged=Object.assign({},ed,obj,{updatedBy:myName(),updatedAt:new Date().toISOString()});
@@ -993,15 +1014,16 @@ function attLoadDraft(){
  const key=attStoreKey(S.attDate,S.attService);
  if(S.attKey!==key){S.attKey=key;S.attDraft=Object.assign({},attRecord(S.attDate,S.attService))}
 }
-function attToggle(id){attLoadDraft();if(S.attDraft[id])delete S.attDraft[id];else S.attDraft[id]=1;render()}
-function attAll(on){attLoadDraft();const q=(S.attSearch||'').trim();const shown=list('members').filter(x=>!q||String(x[1].name||'').includes(q)).filter(x=>!S.attClass||classNameOf(x[1])===S.attClass);shown.forEach(x=>{if(on)S.attDraft[x[0]]=1;else delete S.attDraft[x[0]]});render()}
+function attMine(id){if(!isPlainTeacher())return true;const o=D().members[id]||{};return id===S.memberId||classNameOf(o)===S.className}
+function attToggle(id){if(!attMine(id)){alert('다른 반 출석은 수정할 수 없습니다. 자기 반만 체크할 수 있습니다.');return}attLoadDraft();if(S.attDraft[id])delete S.attDraft[id];else S.attDraft[id]=1;render()}
+function attAll(on){attLoadDraft();const q=(S.attSearch||'').trim();const shown=list('members').filter(x=>attMine(x[0])).filter(x=>!q||String(x[1].name||'').includes(q)).filter(x=>!S.attClass||classNameOf(x[1])===S.attClass);shown.forEach(x=>{if(on)S.attDraft[x[0]]=1;else delete S.attDraft[x[0]]});render()}
 async function attSave(){
  if(!can('attendance')){alert('출석 권한이 없습니다.');return}
  attLoadDraft();
  const key=attStoreKey(S.attDate,S.attService);
  const _prev=attRecord(S.attDate,S.attService);const _upd={};
- Object.keys(S.attDraft).forEach(id=>{if(S.attDraft[id]&&!_prev[id])_upd[id]=1});
- Object.keys(_prev).forEach(id=>{if(_prev[id]&&!S.attDraft[id])_upd[id]=null});
+ Object.keys(S.attDraft).forEach(id=>{if(attMine(id)&&S.attDraft[id]&&!_prev[id])_upd[id]=1});
+ Object.keys(_prev).forEach(id=>{if(attMine(id)&&_prev[id]&&!S.attDraft[id])_upd[id]=null});
  const _legacy=(S.attService==='주일예배'&&D().attendance[S.attDate])?S.attDate:null;
  try{
   if(S.demo){D().attendance[key]=Object.assign({},S.attDraft);persist('deptData/'+S.deptId+'/attendance/'+key,S.attDraft)}
@@ -1147,6 +1169,7 @@ function saveTalent(){
  if(!can('talent')){alert('달란트 권한이 없습니다.');return}
  const sel=$('tMember');const memberId=sel?sel.value:'';
  const mem=memberId?(D().members[memberId]||{}):{};
+ if(isPlainTeacher()&&classNameOf(mem)!==S.className){alert('다른 반 아이 달란트는 수정할 수 없습니다. 자기 반 아이만 기록할 수 있습니다.');return}
  const name=mem.name||($('tName')?$('tName').value.trim():'');
  if(!name){alert('아이를 선택해 주세요.');return}
  const amt=Math.abs(+$('tAmt').value||0);
@@ -2335,9 +2358,9 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
     <div class="row"><span>주소</span><span>${esc(o.address||'-')}</span></div>
     <div class="row"><span>메모</span><span>${esc((o&&o.memo)||'-')}</span></div>
     ${kid.child&&can('talent')?`<div class="row"><span>달란트 잔액</span><b data-countup="${kid.bal}" data-format="num" data-count-key="kid-${kid.id}">${kid.bal.toLocaleString()}</b></div>
-    <p><button onclick="S.talentMemberId='${kid.id}';go('talent')">달란트 적립/사용</button> <button class="sub" onclick="startEdit('members','${kid.id}')">정보 수정</button></p>
+    <p>${canEditRecord('members',kid.id)?`<button onclick="S.talentMemberId='${kid.id}';go('talent')">달란트 적립/사용</button> <button class="sub" onclick="startEdit('members','${kid.id}')">정보 수정</button>`:'<small>다른 반 아이는 볼 수만 있습니다.</small>'}</p>
     <h4>달란트 내역</h4>${ledger.map(([id,r])=>`<div class="row"><span>${esc(r.date)} ${esc(r.reason||'')}</span><b style="color:${r.amount>=0?'#16a34a':'#b91c1c'}">${r.amount>=0?'+':''}${Number(r.amount).toLocaleString()}</b></div>`).join('')||'<p>내역이 없습니다.</p>'}`
-    :`<p><button class="sub" onclick="startEdit('members','${kid.id}')">정보 수정</button></p>`}
+    :canEditRecord('members',kid.id)?`<p><button class="sub" onclick="startEdit('members','${kid.id}')">정보 수정</button></p>`:'<p><small>다른 반 아이는 볼 수만 있습니다.</small></p>'}
     <h4>출석 기록</h4>${kid.att.slice(0,20).map(a=>`<div class="row"><span>${esc(a.date)}</span><span>${esc(a.service)}</span></div>`).join('')||'<p>출석 기록이 없습니다.</p>'}
     </div>`;
     animateCounts();return;
@@ -2620,7 +2643,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=34').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=35').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
