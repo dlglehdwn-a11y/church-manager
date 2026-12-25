@@ -1,4 +1,4 @@
-const CACHE='church-manager-v85';
+const CACHE='church-manager-v86';
 try{
  importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js');
  importScripts('https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js');

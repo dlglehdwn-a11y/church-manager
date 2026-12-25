@@ -131,7 +131,8 @@ function officerPerms(role,isTeacher){
  if(isTeacher||role==='교사'){p.members=true;p.attendance=true;p.talent=true;p.visits=true;p.financeView=true}
  return p;
 }
-function previewOfficer(uid){const r=document.getElementById('officerRole-'+uid),t=document.getElementById('officerTeacher-'+uid);const role=r?r.value:'';const md=document.getElementById('ministerDeptBox-'+uid),oc=document.getElementById('officerClassBox-'+uid);if(md)md.style.setProperty('display',role.startsWith('담당')?'inline':'none','important');if(oc)oc.style.setProperty('display',role.startsWith('담당')?'none':'inline','important');if(t&&t.parentElement)t.parentElement.style.display=(role&&!role.startsWith('담당'))?'':'none';const perms=officerPerms(role,!role||!!(t&&t.checked));document.querySelectorAll('.permbox-'+uid).forEach(el=>{el.checked=!!perms[el.dataset.key]})}
+function officerHelpText(role){return role&&role.startsWith('담당')?'담당 교역자: 선택한 부서 전체 관리 권한(내보내기·삭제·비공개 기도 포함, 교사 겸임 없음)':'부장·총무: 부서 전체 보기·관리, 반별 수정, 수입·지출 입력·수정 가능 · 회계: 수입·지출 입력·수정 · 반교사 겸임: 임원과 함께 담당 반 아이들 출석·달란트·심방 관리'}
+function previewOfficer(uid){const r=document.getElementById('officerRole-'+uid),t=document.getElementById('officerTeacher-'+uid);const role=r?r.value:'';const md=document.getElementById('ministerDeptBox-'+uid),oc=document.getElementById('officerClassBox-'+uid),help=document.getElementById('officerHelp-'+uid);if(md)md.style.setProperty('display',role.startsWith('담당')?'inline':'none','important');if(oc)oc.style.setProperty('display',role.startsWith('담당')?'none':'inline','important');if(t&&t.parentElement)t.parentElement.style.display=(role&&!role.startsWith('담당'))?'':'none';if(help)help.textContent=officerHelpText(role);const perms=officerPerms(role,!role||!!(t&&t.checked));document.querySelectorAll('.permbox-'+uid).forEach(el=>{el.checked=!!perms[el.dataset.key]})}
 function emptyDept(){return{members:{},offerings:{},expenses:{},visits:{},prayers:{},prayersPrivate:{},attendance:{},talentLedger:{},classList:{},classIcons:{},auditLog:{},notices:{},board:{},meetingNotes:{}}}
 function empty(){return{meta:{church:''},authMembers:{},departments:{},deptSecrets:{},deptData:{}}}
 function isAdmin(){return S.demo||S.role==='admin'}
@@ -619,7 +620,7 @@ async function setOfficer(uid){
  const m=S.data.authMembers[uid];if(!m)return;
  const roleEl=$('officerRole-'+uid),classEl=$('officerClass-'+uid),newEl=$('officerClassNew-'+uid),teacherEl=$('officerTeacher-'+uid);
  const role=roleEl?roleEl.value:'';
- const isTeacher=role.startsWith('담당')?!!(teacherEl&&teacherEl.checked):(!role||!!(teacherEl&&teacherEl.checked));
+ const isTeacher=role.startsWith('담당')?false:(!role||!!(teacherEl&&teacherEl.checked));
  const className=isTeacher?((classEl&&classEl.value.trim())||m.className||m.name||''):'';
  if((role||isTeacher)&&!m.deptId&&!role.startsWith('담당')){alert('먼저 부서 초대 링크로 가입한 사람만 임원·교사로 지정할 수 있습니다.');return}
  const roleLabel=role?[role,isTeacher?'반교사':''].filter(Boolean).join(' · '):'일반 교사';
@@ -629,8 +630,9 @@ async function setOfficer(uid){
   +(!role&&!isTeacher?'임원·교사 지정을 해제하고 권한 체크도 모두 끕니다.':'');
  if(!await askConfirm((m.name||m.email)+' 님을 '+roleLabel+'(으)로 지정할까요? '+desc+(className?'담당 반: '+className:'')))return;
  try{
+  const isMinister=role.startsWith('담당');
   const deptId=m.deptId||S.deptId;
-  const d=deptDataOf(deptId);
+  const d=deptId?deptDataOf(deptId):emptyDept();
   const entries=Object.entries(d.members||{});
   let found=entries.find(([id])=>id===m.memberId)
    ||entries.find(([id,o])=>o.name===m.name&&(isTeacherMember(o)||isOfficerMember(o)))
@@ -646,13 +648,14 @@ async function setOfficer(uid){
   if(role&&(!memberObj.position||memberObj.position==='성도'||memberObj.position==='교사'))memberObj.position=role;
   if(!role&&isTeacher&&(!memberObj.position||memberObj.position==='성도'))memberObj.position='교사';
   const ministerDepts=[...document.querySelectorAll('.ministerDept-'+uid+':checked')].map(el=>el.value);
-  const authUpdate={officerRole:role,className,memberId,isTeacher,ministerDepts};
+  const authUpdate={officerRole:role,className,memberId:isMinister?'auth-'+uid:memberId,isTeacher,ministerDepts};
   if(!(uid===S.data.meta.admin||m.role==='admin'))authUpdate.perms=officerPerms(role,isTeacher);
   await wsRef().child('authMembers/'+uid).update(authUpdate);
-  if(deptId)await wsRef().child('deptData/'+deptId+'/members/'+memberId).set(memberObj);
+  // 담당 교역자는 관리자가 보던 부서(deptId)에 먼저 쓰지 않고, 체크한 부서마다 auth-uid 레코드만 만든다.
+  if(!isMinister&&deptId)await wsRef().child('deptData/'+deptId+'/members/'+memberId).set(memberObj);
   S.data.authMembers[uid]=Object.assign({},m,authUpdate);
-  if(deptId){if(!S.data.deptData[deptId])S.data.deptData[deptId]=emptyDept();S.data.deptData[deptId].members[memberId]=memberObj}
-  if(role.startsWith('담당')){
+  if(!isMinister&&deptId){if(!S.data.deptData[deptId])S.data.deptData[deptId]=emptyDept();S.data.deptData[deptId].members[memberId]=memberObj}
+  if(isMinister){
    for(const did of Object.keys(S.data.departments||{})){
     const mid='auth-'+uid;
     if(ministerDepts.includes(did)){
@@ -663,6 +666,13 @@ async function setOfficer(uid){
      const ex=(deptDataOf(did).members||{})[mid];
      if(ex&&String(ex.officerRole||'').startsWith('담당')){await wsRef().child('deptData/'+did+'/members/'+mid).remove();if(S.data.deptData[did])delete S.data.deptData[did].members[mid]}
     }
+   }
+  }else{
+   // 담당 교역자에서 다른 역할로 바뀌면 부서마다 남아 있는 담당 레코드(auth-uid)를 정리한다.
+   for(const did of Object.keys(S.data.departments||{})){
+    const mid='auth-'+uid;
+    const ex=(deptDataOf(did).members||{})[mid];
+    if(ex&&String(ex.officerRole||'').startsWith('담당')){await wsRef().child('deptData/'+did+'/members/'+mid).remove();if(S.data.deptData[did])delete S.data.deptData[did].members[mid]}
    }
   }
   alert((m.name||m.email)+' 님을 '+roleLabel+'(으)로 지정했습니다.');
@@ -986,10 +996,19 @@ function saveMember(){
  const ed=editObj('members')||{};
  const obj={name,phone:$('mPhone').value.trim(),birth:$('mBirth').value,gender:$('mGender').value,position:$('mPosition').value,status:$('mStatus').value,group:$('mGroup').value.trim(),dept:($('mDept').value.trim()||deptName(S.deptId)),regDate:$('mRegDate').value,family:$('mFamily').value.trim(),address:$('mAddress').value.trim(),memo:$('mMemo').value,date:ed.date||today()};
  const typeEl=$('mMemberType');
+ const wasMinister=isMinisterMember(ed);
  let memberType=typeEl?typeEl.value:(ed.memberType||'');
- if(obj.position==='교사')memberType='교사';
+ if(wasMinister&&!typeEl)memberType='교역자';
+ if(obj.position==='교사'&&memberType!=='교역자')memberType='교사';
  if(isPlainTeacher()&&memberType==='교사'&&!(S.edit&&S.memberId&&S.edit.id===S.memberId)){alert('선생님 등록은 관리자가 합니다. 자기 반 아이만 등록할 수 있습니다.');return}
  if(memberType){obj.memberType=memberType;obj.isTeacher=memberType==='교사'}
+ if(wasMinister){
+  if(ed.officerRole)obj.officerRole=ed.officerRole;
+  if(memberType==='교역자'){
+   obj.isTeacher=false;
+   if(!['목사','전도사'].includes(obj.position)){const pr=String(ed.officerRole||'').replace('담당 ','').trim();if(['목사','전도사'].includes(pr))obj.position=pr}
+  }
+ }
  if(S._photo!==undefined)obj.photo=S._photo;
  saveForm('members',obj);S._photo=undefined;
 }
@@ -1943,7 +1962,7 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
     ${'<span id="ministerDeptBox-'+uid+'" style="font-size:14px;'+(officer.startsWith('담당')?'display:inline':'display:none!important')+'">담당 부서 '+Object.entries(S.data.departments||{}).map(([did,dd])=>'<label style="margin-right:8px"><input type="checkbox" class="ministerDept-'+uid+'" value="'+did+'" style="width:auto" '+(((m.ministerDepts||[]).includes(did))?'checked':'')+'> '+esc(dd.name)+'</label>').join('')+'</span><small>한 분이 두 부서를 맡으면 둘 다 고르세요.</small><label id="officerClassBox-'+uid+'" style="font-size:14px;'+(officer.startsWith('담당')?'display:none!important':'display:inline')+'">담당 반 <input id="officerClass-'+uid+'" value="'+esc(m.className||m.name||'')+'" placeholder="예: 조향신·서진성" style="width:150px;padding:8px"></label>'}
     <label style="font-size:14px;${officer&&!officer.startsWith('담당')?'':'display:none'}"><input type="checkbox" id="officerTeacher-${uid}" style="width:auto" ${teacherChecked?'checked':''} onchange="previewOfficer('${uid}')"> 반교사 겸임</label>
     <button class="sub" style="padding:8px 12px;font-size:13px" onclick="setOfficer('${uid}')">저장</button></span>
-    <br><small>부장·총무: 부서 전체 보기·관리, 반별 수정, 수입·지출 입력·수정 가능 · 회계: 수입·지출 입력·수정 · 반교사 겸임: 임원과 함께 담당 반 아이들 출석·달란트·심방 관리</small>`;
+    <br><small id="officerHelp-${uid}">${esc(officerHelpText(officer))}</small>`;
    let _rec=(m.deptId&&m.memberId&&(deptDataOf(m.deptId).members||{})[m.memberId])||null;
    if(!_rec&&m.deptId)_rec=Object.values(deptDataOf(m.deptId).members||{}).find(o=>o&&((o.email&&m.email&&o.email===m.email)||(o.name&&(o.name===m.name||o.name===m.className))))||{};
    const _mp=k=>(m&&m[k])||(_rec&&_rec[k])||'';
@@ -2081,7 +2100,9 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
   if(q)mems=mems.filter(x=>[x[1].name,x[1].phone,x[1].group,x[1].dept].some(f=>String(f||'').includes(q)));
   const badge=s=>s==='활동'?'green':s==='새신자'?'amber':s==='전출'?'red':'gray';
   const classDept=isClassDept();
-  const edKind=isTeacherMember(ed)?'교사':'아이';
+  const edIsMinister=isMinisterMember(ed);
+  const edKind=edIsMinister?'교역자':isTeacherMember(ed)?'교사':'아이';
+  const edPos=POSITIONS.includes(ed.position)?ed.position:(edIsMinister?String(ed.officerRole||'').replace('담당 ','').trim():'');
   const classOptions=deptClassNames();
   S._visibleSelKeys=mems.map(x=>S.deptId+':'+x[0]);
   v.innerHTML=`<div class="card"><details ${(S.edit&&S.edit.kind==='members')||S.memberFormOpen?'open':''}><summary style="cursor:pointer;font-weight:700;font-size:18px">${S.edit&&S.edit.kind==='members'?'교인 수정':'교인 등록 (눌러서 펼치기)'}</summary>
@@ -2091,8 +2112,8 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
   <label>전화<input id="mPhone" value="${esc(ed.phone||'')}" placeholder="010-0000-0000"></label>
   <label>생년월일<input id="mBirth" type="date" value="${esc(ed.birth||'')}"></label>
   <label>성별<select id="mGender"><option value="">선택안함</option>${['남','여'].map(g=>`<option ${ed.gender===g?'selected':''}>${g}</option>`).join('')}</select></label>
-  ${classDept?`<label>구분<select id="mMemberType"><option value="아이" ${edKind==='아이'?'selected':''}>아이</option><option value="교사" ${edKind==='교사'?'selected':''}>교사</option></select></label>`:''}
-  <label>직분<select id="mPosition">${POSITIONS.map(p=>`<option ${(ed.position||(classDept&&edKind==='아이'?'어린이':'성도'))===p?'selected':''}>${p}</option>`).join('')}</select></label>
+  ${classDept?`<label>구분<select id="mMemberType"><option value="아이" ${edKind==='아이'?'selected':''}>아이</option><option value="교사" ${edKind==='교사'?'selected':''}>교사</option><option value="교역자" ${edKind==='교역자'?'selected':''}>교역자</option></select></label>`:''}
+  <label>직분<select id="mPosition">${POSITIONS.map(p=>`<option ${(edPos||(classDept&&edKind==='아이'?'어린이':'성도'))===p?'selected':''}>${p}</option>`).join('')}</select></label>
   <label>상태<select id="mStatus">${MEMBER_STATUS.map(s2=>`<option ${(ed.status||'활동')===s2?'selected':''}>${s2}</option>`).join('')}</select></label>
   <label>${classDept?'반':'구역·셀'}<input id="mGroup" list="classNameList" value="${esc(ed.group||S.memberPrefillGroup||'')}" placeholder="${classDept?'예: 1반, 사랑반':'예: 1구역'}" ${(classDept&&S.isTeacher&&!isAdmin()&&S.className)?'readonly':''}><datalist id="classNameList">${classOptions.map(c=>`<option value="${esc(c)}"></option>`).join('')}</datalist>${(classDept&&S.isTeacher&&!isAdmin()&&S.className)?'<small>담당 반으로 자동 지정됩니다.</small>':''}</label>
   <label>부서<input id="mDept" value="${esc(ed.dept||deptName(S.deptId))}"></label>
@@ -2721,7 +2742,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=85').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=86').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
