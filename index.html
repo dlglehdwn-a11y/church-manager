@@ -616,7 +616,6 @@ async function setPerm(uid,key,val){
 async function setOfficer(uid){
  if(!isAdmin())return;
  const m=S.data.authMembers[uid];if(!m)return;
- if(uid===S.data.meta.admin||m.role==='admin'){alert('관리자는 임원 권한 프리셋을 적용하지 않습니다.');return}
  const roleEl=$('officerRole-'+uid),classEl=$('officerClass-'+uid),newEl=$('officerClassNew-'+uid),teacherEl=$('officerTeacher-'+uid);
  const role=roleEl?roleEl.value:'';
  const isTeacher=!role||!!(teacherEl&&teacherEl.checked);
@@ -646,7 +645,7 @@ async function setOfficer(uid){
   if(role&&(!memberObj.position||memberObj.position==='성도'||memberObj.position==='교사'))memberObj.position=role;
   if(!role&&isTeacher&&(!memberObj.position||memberObj.position==='성도'))memberObj.position='교사';
   const authUpdate={officerRole:role,className,memberId,isTeacher};
-  authUpdate.perms=officerPerms(role,isTeacher);
+  if(!(uid===S.data.meta.admin||m.role==='admin'))authUpdate.perms=officerPerms(role,isTeacher);
   await wsRef().child('authMembers/'+uid).update(authUpdate);
   if(deptId)await wsRef().child('deptData/'+deptId+'/members/'+memberId).set(memberObj);
   S.data.authMembers[uid]=Object.assign({},m,authUpdate);
@@ -1919,12 +1918,12 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
     if(S.isOwner&&!(S.data.meta.owners&&S.data.meta.owners[uid]))btns+=' <button class="sub" style="padding:6px 10px;font-size:13px" onclick="setCoOwner(\''+uid+'\',true)">최고 관리자 함께 지정</button>';
     if(S.isOwner&&(S.data.meta.owners&&S.data.meta.owners[uid]))btns+=' <button class="sub" style="padding:6px 10px;font-size:13px" onclick="setCoOwner(\''+uid+'\',false)">최고 관리자 해제</button>';
    }
-   const officer=['부장','총무','회계','서기'].includes(m.officerRole)?m.officerRole:'';
+   const officer=['담당 목사','담당 전도사','부장','총무','회계','서기'].includes(m.officerRole)?m.officerRole:'';
    const teacherChecked=!!m.isTeacher||m.officerRole==='교사';
    // 저장된 권한은 화면 표시만 하고 자동으로 덮어쓰지 않는다. 권한 변경은 체크박스·임원 지정 버튼으로만 한다.
    const roleBadge=[officer,teacherChecked?'반교사':''].filter(Boolean).join(' · ');
    const classOpts=m.deptId?classNamesForDept(m.deptId):[];
-   const officerHtml=isAdm?'':`<br><span style="display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0">
+   const officerHtml=`<br><span style="display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0">
     <select id="officerRole-${uid}" style="width:auto;padding:8px" onchange="previewOfficer('${uid}')"><option value="" ${!officer?'selected':''}>일반 교사</option>${['담당 목사','담당 전도사','부장','총무','회계','서기'].map(r=>`<option value="${r}" ${officer===r?'selected':''}>${r}</option>`).join('')}</select>
     <label style="font-size:14px">담당 반 <input id="officerClass-${uid}" value="${esc(m.className||m.name||'')}" placeholder="예: 조향신·서진성" style="width:150px;padding:8px"></label><small>한 반에 선생님 두 분이면 두 분 다 같은 반 이름을 적으세요.</small>
     <label style="font-size:14px;${officer?'':'display:none'}"><input type="checkbox" id="officerTeacher-${uid}" style="width:auto" ${teacherChecked?'checked':''} onchange="previewOfficer('${uid}')"> 반교사 겸임</label>
@@ -2705,7 +2704,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=72').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=73').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
