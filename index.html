@@ -2529,7 +2529,8 @@ function genTempPw(){const c='abcdefghjkmnpqrstuvwxyz23456789';let v='';for(let 
 async function createTeacherAccount(){
  if(!isAdmin()||S.demo){alert('계정 만들어 주기는 관리자만 할 수 있습니다.');return}
  const name=$('newAcctName').value.trim();let email=$('newAcctEmail').value.trim();const pw=$('newAcctPw').value,deptId=$('newAcctDept').value,role=$('newAcctRole').value;
- if(!email){const c='abcdefghjkmnpqrstuvwxyz23456789';let v='';for(let i=0;i<8;i++)v+=c[Math.floor(Math.random()*c.length)];email='t'+v+'@geumcheon.church'}
+ const autoId=!email;
+ if(autoId)email='t'+String(Math.floor(10000+Math.random()*90000))+'@geumcheon.church';
  const isTeacher=!role||$('newAcctTeacher').checked;
  const className=isTeacher?($('newAcctClass').value.trim()||name):'';
  if(!name){alert('이름을 입력해 주세요.');return}
@@ -2538,8 +2539,15 @@ async function createTeacherAccount(){
  if(!await askConfirm(name+' 님 계정을 만들까요? 부서: '+deptName(deptId)+' · 역할: '+(role||'일반 교사')+(className?' · 담당 반: '+className:'')+' 임시 비밀번호는 본인에게 직접 알려 주세요.'))return;
  try{
   const c=cfg();
-  const r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key='+encodeURIComponent(c.apiKey),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:pw,returnSecureToken:true})});
-  const j=await r.json();
+  let r,j;
+  for(let attempt=0;attempt<6;attempt++){
+   r=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key='+encodeURIComponent(c.apiKey),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password:pw,returnSecureToken:true})});
+   j=await r.json();
+   if(r.ok)break;
+   const m=(j.error&&j.error.message)||'';
+   if(autoId&&m.includes('EMAIL_EXISTS')){email='t'+String(Math.floor(10000+Math.random()*90000))+'@geumcheon.church';continue}
+   break;
+  }
   if(!r.ok){const msg=(j.error&&j.error.message)||'';
    if(msg.includes('EMAIL_EXISTS'))alert('이미 가입된 이메일입니다. 그분은 초대 링크로 가입한 뒤 설정에서 지정해 주세요.');
    else if(msg.includes('WEAK_PASSWORD'))alert('임시 비밀번호가 약합니다. 6자 이상으로 바꿔 주세요.');
@@ -2612,7 +2620,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=33').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=34').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
