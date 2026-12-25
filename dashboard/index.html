@@ -233,7 +233,7 @@ footer{color:var(--sub);font-size:16px;margin-top:50px;border-top:1px solid var(
       <button class="tab" role="tab" aria-selected="true" data-tab="overview">한눈에</button>
       <button class="tab" role="tab" aria-selected="false" data-tab="part1"><span class="tn">1부</span>연간계획</button>
       <button class="tab" role="tab" aria-selected="false" data-tab="part2"><span class="tn">2부</span>주일 예배</button>
-      <button class="tab" role="tab" aria-selected="false" data-tab="part3"><span class="tn">3부</span>결산·예산</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="part3"><span class="tn">3부</span>예산</button>
       <button class="tab" role="tab" aria-selected="false" data-tab="part4"><span class="tn">4부</span>앤드류 작전</button>
       <button class="tab" role="tab" aria-selected="false" data-tab="part5"><span class="tn">5부</span>THE BASIC</button>
       <button class="tab" role="tab" aria-selected="false" data-tab="decide">협의 사항</button>
@@ -248,10 +248,9 @@ footer{color:var(--sub);font-size:16px;margin-top:50px;border-top:1px solid var(
     <p class="lead">주제·예배·예산·프로그램을 한 화면에 모았습니다. 자세한 내용은 위 탭에서 부별로 봅니다.</p>
     <div class="grid kpis">
       <div class="card kpi reveal"><p class="lab">2027 주제</p><p class="val">소금과 빛</p><p class="note">마태복음 5:13-16 · 팻머스 홀리키즈 「Salt &amp; Light」</p></div>
-      <div class="card kpi teal reveal"><p class="lab">주일 시간</p><p class="val num">10:55~12:00</p><p class="note">기도회 10:05 · 예배 40분 · 반별 공과 25분 (2026년 공과 11:45~12:10에서 앞당김)</p></div>
+      <div class="card kpi teal reveal"><p class="lab">주일 시간</p><p class="val num">10:55~12:00</p><p class="note">기도회 10:05 · 예배 40분 · 반별 공과 25분</p></div>
       <div class="card kpi blue reveal"><p class="lab">공과 교재</p><p class="val num"><span data-count="29">0</span><small> 권</small></p><p class="note">학생 25권 + 티처북 4권 · 1/3 전 발주·수령</p></div>
-      <div class="card kpi coral reveal"><p class="lab">2026 1~11월 지출</p><p class="val num"><span data-count="11939257">0</span><small> 원</small></p><p class="note">당초 예산 11,000,000원의 108.5% · 11월 말 잔액 1,088,038원</p></div>
-      <div class="card kpi reveal"><p class="lab">2027 필요액</p><p class="val num"><span data-count="12200000">0</span><small> 원</small></p><p class="note">홀리파티 연 1회(11/21) 확정 · 2026 예산 대비 +10.9% (야외예배·물놀이 예산 별도 협의)</p></div>
+      <div class="card kpi reveal"><p class="lab">2027 필요액</p><p class="val num"><span data-count="12200000">0</span><small> 원</small></p><p class="note">홀리파티 연 1회(11/21) 확정 (야외예배·물놀이 예산 별도 협의)</p></div>
       <div class="card kpi teal reveal"><p class="lab">10월 앤드류 작전</p><p class="val num">10/3~10/31</p><p class="note">다섯 주일 · 40~44과 · 예산 215,000원 · D-Day 10/31</p></div>
       <div class="card kpi blue reveal"><p class="lab">겨울나들이</p><p class="val num">1/16 <small>(토)</small></p><p class="note">천안 상록리조트 씽씽 눈썰매장 당일 왕복 · 1,200,000원</p></div>
       <div class="card kpi teal reveal"><p class="lab">야외예배 (의견)</p><p class="val num">4/25 <small>(주일)</small></p><p class="note">간단한 게임 준비 · 장소 미정(배수지공원·한라비발디 뒤 공원·체육관)</p></div>
@@ -368,48 +367,13 @@ footer{color:var(--sub);font-size:16px;margin-top:50px;border-top:1px solid var(
 
   <!-- 3부 -->
   <section class="panel" id="panel-part3">
-    <h2 class="sec"><span class="no">3부</span> 2026년 결산 &amp; 2027년 예산안</h2>
-    <p class="lead">2026년 1~11월 11개월 장부를 1원 단위로 다시 검산했습니다. 12월 예정분 600,000원은 따로 표시합니다.</p>
-    <div class="grid kpis">
-      <div class="card kpi reveal"><p class="lab">2026 당초 예산</p><p class="val num"><span data-count="11000000">0</span><small> 원</small></p><p class="note">교회재정 7,000,000 + 자체 4,000,000 (23항목 합계 표기는 11,100,000)</p></div>
-      <div class="card kpi teal reveal"><p class="lab">1~11월 누적 수입</p><p class="val num"><span data-count="13027295">0</span><small> 원</small></p><p class="note">교회재정 · 후원 · 헌금</p></div>
-      <div class="card kpi coral reveal"><p class="lab">1~11월 누적 지출</p><p class="val num"><span data-count="11939257">0</span><small> 원</small></p><p class="note">예산의 <b>108.5%</b></p></div>
-      <div class="card kpi blue reveal"><p class="lab">11월 말 잔액</p><p class="val num"><span data-count="1088038">0</span><small> 원</small></p><p class="note">12월 예정 600,000원 포함 시 연 지출 12,539,257원 = 예산의 114.0%</p></div>
-    </div>
-
-    <h3 class="sub">월별 검산 — 전월 이월 + 수입 − 지출 = 월말 잔액</h3>
-    <div class="card reveal" id="monthlyChart"></div>
-    <p class="note">11개월 모두 1원 차이 없이 맞습니다. 1월 1일 잔액은 0원(2025년 결산 후 교회 반환)이고, 장부의 ‘오월드 이월금 626,541원’은 수입에 들어 있습니다. 교회재정은 1/4과 6/21에 3,500,000원씩 두 번 들어왔습니다.</p>
-    <div class="tblwrap reveal" style="margin-top:16px"><table id="monthlyTable"></table></div>
-
-    <h3 class="sub">수입 구성 (1~11월 13,027,295원)</h3>
-    <div class="card reveal"><div class="donut-wrap">
-      <div class="donut" role="img" aria-label="수입 구성: 교회재정 53.7%, 성경학교 후원 13.1%, 주일헌금 11.3%, 여름행사 목적헌금 6.6%, 기타 15.3%"></div>
-      <ul class="legend num">
-        <li><span><span class="dot" style="background:var(--blue)"></span>교회재정</span><b>7,000,000원 · 53.7%</b></li>
-        <li><span><span class="dot" style="background:var(--amber)"></span>성경학교 후원</span><b>1,700,000원 · 13.1%</b></li>
-        <li><span><span class="dot" style="background:var(--teal)"></span>주일헌금</span><b>1,475,700원 · 11.3%</b></li>
-        <li><span><span class="dot" style="background:var(--coral)"></span>여름행사 목적헌금</span><b>860,000원 · 6.6%</b></li>
-        <li><span><span class="dot" style="background:#9aa8c2"></span>기타</span><b>1,991,595원 · 15.3%</b></li>
-      </ul>
-    </div></div>
-
-    <h3 class="sub">주요 항목 집행률 (2026 예산 대비 1~11월)</h3>
-    <div class="card reveal" id="execChart"></div>
-    <p class="note">위 9개 항목이 1~11월 지출의 93.7%(10,594,587원)입니다. 예산 내 집행 11,307,717원(101.9%) + 예산 외 지출 631,540원(단체 티셔츠 303,500 · 간식 133,640 · 출산선물 107,900 · 사순절 말씀달력 57,600 · 설 선물 28,900) = 총지출 11,939,257원. 키즈데이·전도·심방·예비비 1,200,000원은 집행하지 않았습니다.</p>
-    <div class="grid two" style="margin-top:16px">
-      <div class="card reveal"><p style="margin:0;font-size:20px"><b>여름성경학교는 찬조로 감당했습니다.</b><br>후원 1,700,000 + 목적헌금 860,000 + 참가비 390,000 = 2,950,000원 vs 지출 3,290,820원. 부족 340,820원은 부서 예산 (77.8%를 찬조로).</p></div>
-      <div class="card reveal"><p style="margin:0;font-size:20px"><b>12월에 600,000원이 남아 있습니다.</b><br>성탄준비 500,000원 · 진급·졸업 100,000원. 11,939,257 + 600,000 = 12,539,257원 (예산의 114.0%).</p></div>
-    </div>
-
-    <h3 class="sub" style="margin-top:44px">2027년 예산안 — 홀리파티 연 1회</h3>
+    <h2 class="sec"><span class="no">3부</span> 2027년 예산</h2>
     <p class="lead" style="margin-bottom:16px">교회 배정 7,000,000원(2026-12-13 확정)은 ‘매주 돌아가는 것’에, 찬조·특별후원은 ‘여름과 행사’에 씁니다. 홀리파티는 연 1회로 11/21(전도축제 후속 프로그램)에 하기로 확정했고, 4/25 야외예배(의견)와 7/24 물놀이 활동 예산은 아직 정하지 않아 아래 합계에 넣지 않았습니다.</p>
     <div class="grid kpis">
       <div class="card kpi blue reveal"><p class="lab">교회 배정 (확정)</p><p class="val num">7,000,000<small> 원</small></p><p class="note">11항목 정기 지출 + 예비비</p></div>
       <div class="card kpi reveal"><p class="lab">찬조 · 특별후원 (목표)</p><p class="val num"><span id="sponsorVal">5,200,000</span><small> 원</small></p><p class="note" id="sponsorNote">여름성경학교 · 홀리파티 연 1회(11/21) · 겨울나들이 (야외예배·물놀이 제외)</p></div>
-      <div class="card kpi coral reveal"><p class="lab">2027 필요액</p><p class="val num"><span id="totalVal">12,200,000</span><small> 원</small></p><p class="note" id="totalNote">2026 예산 대비 +1,200,000원 (+10.9%) · 1~11월 지출 대비 +260,743원 (+2.2%)</p></div>
+      <div class="card kpi coral reveal"><p class="lab">2027 필요액</p><p class="val num"><span id="totalVal">12,200,000</span><small> 원</small></p><p class="note" id="totalNote">교회 배정 7,000,000 + 찬조 5,200,000 (야외예배·물놀이 제외)</p></div>
     </div>
-    <p class="note">찬조 목표 5,200,000원은 2026년 여름 후원·목적헌금·찬조 3,210,000원의 <b>1.6배</b>입니다. 확정 여부는 임원회의에서 정합니다.</p>
 
     <h3 class="sub">① 교회 배정 7,000,000원 — 연중 정기 지출</h3>
     <div class="tblwrap reveal"><table>
@@ -420,7 +384,7 @@ footer{color:var(--sub);font-size:16px;margin-top:50px;border-top:1px solid var(
       <tr><td>주일 운영</td><td>달란트 통장(각 반 선생님 기입·관리)·금액 단위별 도장·중간 보상(더블 달란트 데이, 일정 달란트 도달 시 뽑기 상품) (통장 20권 30,000 + 도장 5종 90,000 + 보상·복습퀴즈 상품 160,000)</td><td class="r num">280,000</td></tr>
       <tr><td>주일 운영</td><td><b>주일 간식비</b></td><td class="r num"><b>1,100,000</b></td></tr>
       <tr><td>주일 운영</td><td>교사 간식 및 교제</td><td class="r num">600,000</td></tr>
-      <tr><td>절기·선물</td><td>단체 티셔츠 (2026년 303,500원)</td><td class="r num">300,000</td></tr>
+      <tr><td>절기·선물</td><td>단체 티셔츠</td><td class="r num">300,000</td></tr>
       <tr><td>절기·선물</td><td><b>생일·새친구·어린이날·스승의날·진급·졸업</b> (홀리파티 선물은 11/21 홀리파티 찬조에 포함)</td><td class="r num"><b>1,050,000</b></td></tr>
       <tr><td>절기·선물</td><td>종려·부활 절기 활동 · 레크레이션</td><td class="r num">150,000</td></tr>
       <tr><td>연중행사</td><td>반별친교모임</td><td class="r num">300,000</td></tr>
@@ -433,7 +397,7 @@ footer{color:var(--sub);font-size:16px;margin-top:50px;border-top:1px solid var(
     <h3 class="sub">② 찬조 · 특별후원 — 여름과 행사</h3>
     <div class="tblwrap reveal"><table>
       <tr><th>항목</th><th>근거 · 비고</th><th class="r" style="width:170px">금액(원)</th></tr>
-      <tr><td><b>여름성경학교</b> (7/17~19, 3일)</td><td>2026년 실제 3,290,820원 → 2027년 3,000,000원으로 정리 (찬조·후원). 7/24(토) 물놀이 예산은 별도 협의</td><td class="r num"><b>3,000,000</b></td></tr>
+      <tr><td><b>여름성경학교</b> (7/17~19, 3일)</td><td>찬조·후원으로 감당합니다. 7/24(토) 물놀이 예산은 별도 협의</td><td class="r num"><b>3,000,000</b></td></tr>
       <tr><td><b>홀리파티(달란트 잔치) 연 1회</b></td><td>11/21(주일) 1,000,000원 — 전도축제 후속 프로그램. 중간 보상(더블 달란트 데이·뽑기 상품), 달란트 통장 반별 선생님 기입·관리.</td><td class="r num"><b>1,000,000</b></td></tr>
       <tr><td><b>겨울나들이</b> (눈썰매장)</td><td>1/16(토) 천안 상록리조트 씽씽 눈썰매장 당일 왕복</td><td class="r num"><b>1,200,000</b></td></tr>
       <tr><td><b>야외예배 · 물놀이</b></td><td>4/25 야외예배(의견, 간단한 게임 준비, 장소 미정 — 배수지공원·한라비발디 뒤 공원·체육관) · 7/24 물놀이 — 장소와 예산은 교사 회의에서 정합니다</td><td class="r num"><b>협의 필요</b></td></tr>
@@ -656,42 +620,6 @@ document.getElementById("months2027").innerHTML = M27.map(function(x){
   if(x[0] === 7) head = '<h3 class="half-head" data-half-head="second">하반기<span>7~12월 · 7~12단원 · 27~52과</span></h3>';
   return head + monthCard(x[0], x[1], x[2], x[0] <= 6 ? "first" : "second");
 }).join("");
-
-/* ---------- finance ---------- */
-var FIN = [
-[1,0,4600691,1596020,3004671],[2,3004671,141230,274650,2871251],[3,2871251,270617,313690,2828178],
-[4,2828178,180000,1200407,1807771],[5,1807771,129600,937660,999711],[6,999711,3851384,1563450,3287645],
-[7,3287645,2858530,2693520,3452655],[8,3452655,111201,690600,2873256],[9,2873256,138650,453250,2558656],
-[10,2558656,81164,316340,2323480],[11,2323480,664228,1899670,1088038]
-];
-var maxFin = 4600691;
-document.getElementById("monthlyChart").innerHTML =
-  '<p style="margin:0 0 10px;font-weight:800;font-size:19px">월별 수입 <span class="chip teal">초록</span> · 지출 <span class="chip coral">주황</span> <span style="color:var(--sub);font-weight:600;font-size:16px">(교회재정은 1월·6월에 350만 원씩)</span></p>' +
-  FIN.map(function(r){
-    return '<div class="bar-row"><span><b>'+r[0]+'월</b> 수입</span><div class="bar-track"><div class="bar-fill teal" data-w="'+(r[2]/maxFin*100).toFixed(1)+'"></div></div><span class="bar-val num">'+fmt(r[2])+'</span></div>' +
-           '<div class="bar-row"><span style="color:var(--sub)">'+r[0]+'월 지출</span><div class="bar-track"><div class="bar-fill coral" data-w="'+(r[3]/maxFin*100).toFixed(1)+'"></div></div><span class="bar-val num">'+fmt(r[3])+'</span></div>';
-  }).join("");
-document.getElementById("monthlyTable").innerHTML =
-  '<tr><th>월</th><th class="r">전월 이월</th><th class="r">수입</th><th class="r">지출</th><th class="r">월말 잔액</th></tr>' +
-  FIN.map(function(r){ return '<tr><td><b>'+r[0]+'월</b></td><td class="r num">'+fmt(r[1])+'</td><td class="r num">'+fmt(r[2])+'</td><td class="r num">'+fmt(r[3])+'</td><td class="r num"><b>'+fmt(r[4])+'</b></td></tr>'; }).join("") +
-  '<tr class="total"><td>1~11월</td><td class="r">—</td><td class="r num">13,027,295</td><td class="r num">11,939,257</td><td class="r num">1,088,038</td></tr>';
-
-var EXEC = [
-["겨울나들이 (눈썰매장 → 대전오월드)",500000,1233490,246.7],
-["달란트시장 (홀리파티)",1500000,2650057,176.7],
-["어린이날",300000,387000,129.0],
-["여름성경학교",3000000,3290820,109.7],
-["반별친교모임",300000,302700,100.9],
-["주일 간식비",1200000,1167180,97.3],
-["공과책값 (2학기분)",500000,472000,94.4],
-["교사 간식 및 교제",800000,724200,90.5],
-["생일",500000,367140,73.4]
-];
-document.getElementById("execChart").innerHTML = EXEC.map(function(r){
-  var cls = r[3] >= 130 ? "coral" : (r[3] > 100 ? "" : "teal");
-  return '<div class="bar-row"><span>'+esc(r[0])+'</span><div class="bar-track"><div class="bar-fill '+cls+'" data-w="'+Math.min(r[3]/2.6,100).toFixed(1)+'"></div></div><span class="bar-val num">'+r[3].toFixed(1)+'%</span></div>' +
-    '<p class="note" style="margin:0 0 8px 204px">예산 '+fmt(r[1])+'원 → 집행 '+fmt(r[2])+'원</p>';
-}).join("") + '<p class="note">23항목 계: 예산 11,100,000원 → 집행 11,307,717원 (101.9%). 달란트시장은 5월 1,116,197 · 10월 35,000 · 11월 1,498,860원.</p>';
 
 var ANDREW = [
 ["초청 선물·기념품","25명(초청 20 + 여유 5) × 5,000원",125000,""],
