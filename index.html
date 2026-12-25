@@ -608,7 +608,7 @@ async function setOfficer(uid){
   :role==='회계'?'수입·지출을 입력하고 수정할 수 있습니다. ':'')
   +(isTeacher?'반교사로 아이들 출석·달란트·심방을 관리합니다.':'')
   +(!role&&!isTeacher?'임원·교사 지정을 해제하고 권한 체크도 모두 끕니다.':'');
- if(!confirm((m.name||m.email)+' 님을 '+roleLabel+'(으)로 지정할까요?\n'+desc+(className?'\n담당 반: '+className:'')))return;
+ if(!await askConfirm((m.name||m.email)+' 님을 '+roleLabel+'(으)로 지정할까요? '+desc+(className?'담당 반: '+className:'')))return;
  try{
   const deptId=m.deptId||S.deptId;
   const d=deptDataOf(deptId);
@@ -2536,7 +2536,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=30').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=31').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
