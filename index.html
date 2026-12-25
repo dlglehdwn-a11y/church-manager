@@ -1996,7 +1996,7 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
   if((can('financeView')||can('members'))&&!(S.isTeacher&&!S.officerRole))menu.push(['📊','리포트',"go('report')",badgeCount('money')]);
   if(can('members')||can('financeView')||can('attendance')||S.isTeacher)menu.push(['🗂️','월례회 자료',"go('monthly')",badgeCount('monthly')]);
   if(can('export'))menu.push(['📗','Excel공유',"go('excel')"]);
-  if(can('members'))menu.push(['➕','교인등록',"go('members')",badgeCount('members')],['📥','엑셀가져오기',"go('import')"],['🌱','새신자',"S.memberFilter='새신자';go('members')",badgeCount('members')]);if(can('members')&&!isClassDept())menu.push(['👨‍👩‍👧','모임·구역',"go('groups')"]);
+  if(can('members'))menu.push(['➕','교인등록',"go('members')",badgeCount('members')],['📥','엑셀가져오기',"go('import')"],['🌱','새신자',"S.memberFilter='새신자';go('members')",badgeCount('members')]);if(can('members')&&/장년/.test(deptName(S.deptId)))menu.push(['👨‍👩‍👧','모임·구역',"go('groups')"]);
   if(talentEnabled()&&can('members')&&!S.isTeacher)menu.push(['🧒','아이들',"S.kidId='';go('kids')",badgeCount('members')]);
   if(talentEnabled()&&can('talent')&&!S.isTeacher)menu.push(['🪙','달란트통장',"go('talent')",badgeCount('talent')]);
   if(isAdmin())menu.push(['⛪','전교인',"go('allmembers')",badgeCount('members')]);
@@ -2701,7 +2701,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=59').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=60').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
