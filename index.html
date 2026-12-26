@@ -345,11 +345,38 @@ function ocrParseReceipt(text){
  if(ocrFindTotal(text))return ocrParsePaper(text);
  return ocrParseCard(text);
 }
+// ── v110: 무료 Gemini AI 비전(Cloudflare Worker) 우선 + 실패 시 오프라인 Tesseract fallback ──
+// 프론트에는 Worker 주소만 둔다. Gemini API 키는 Worker의 비밀 환경변수에만 있다.
+const OCR_WORKER='https://church-manager-receipt-ocr.dlglehdwn.workers.dev';
+async function ocrViaWorker(f){
+ const ctl=new AbortController();const timer=setTimeout(()=>ctl.abort(),30000);
+ try{
+  const bmp=await createImageBitmap(f);const sc=Math.min(1,1600/Math.max(bmp.width,bmp.height,1));const cv=document.createElement('canvas');cv.width=Math.max(1,Math.round(bmp.width*sc));cv.height=Math.max(1,Math.round(bmp.height*sc));cv.getContext('2d').drawImage(bmp,0,0,cv.width,cv.height);
+  const du=cv.toDataURL('image/jpeg',0.82);
+  const res=await fetch(OCR_WORKER+'/ocr',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({image:du.slice(du.indexOf(',')+1),mimeType:'image/jpeg'}),signal:ctl.signal});
+  const data=await res.json().catch(()=>null);
+  if(!res.ok||!data||data.ok!==true||!(Number(data.amount)>0))return null;
+  const row={name:data.item||data.merchant||'영수증 지출',amount:Number(data.amount)||0};
+  if(data.date)row.date=data.date;
+  return {rows:[row],items:Array.isArray(data.items)?data.items:[],ai:true};
+ }catch(e){return null}finally{clearTimeout(timer)}
+}
+function ocrShowPreview(box,kind,rows,items,ai){
+ const note=rows.find(x=>x.date);
+ box.innerHTML='<div style="margin:10px 0"><b>이렇게 추가할까요?</b>'+(ai?' <span style="display:inline-block;font-size:11px;font-weight:700;color:#1d4ed8;background:#dbeafe;border-radius:999px;padding:2px 8px;vertical-align:middle;margin-left:4px">AI 인식</span>':'')+rows.map((x,i)=>'<div style="display:flex;gap:6px;align-items:center;margin:6px 0"><input type="checkbox" class="ocrRow" value="'+i+'" checked style="width:auto"><input class="ocrName" id="ocrName'+i+'" value="'+esc(x.name)+'" placeholder="항목명" style="flex:1;min-width:0;padding:8px;margin:0;font-size:15px"><input class="ocrAmt" id="ocrAmt'+i+'" type="number" value="'+x.amount+'" style="width:110px;padding:8px;margin:0;font-size:15px"></div>').join('')+(ai?'<small>AI가 사진을 읽은 결과입니다. 다르면 위 칸에서 바로 고쳐 주세요.</small>':'')+(note?'<small>영수증 거래일시 '+esc(note.date)+' (저장 날짜는 오늘로 들어갑니다)</small>':'')+(items.length?'<details style="margin-top:6px"><summary style="cursor:pointer;font-size:13px;color:#64748b">품목별 금액 보기 (참고용 '+items.length+'건 · 합계로만 등록됩니다)</summary>'+items.map(x=>'<div style="font-size:13px;color:#475569;margin:3px 0">'+esc(x.name)+' · '+won(x.amount)+'</div>').join('')+'</details>':'')+'<div style="margin-top:8px"><button onclick="confirmOcr()">선택한 항목 추가</button> <button class="sub" onclick="document.getElementById(\''+(kind==='income'?'oOcr':'eOcr')+'\').innerHTML=\'\'">취소</button></div></div>';
+}
 async function ocrFinance(input,kind){
  const f=input.files[0];if(!f)return;
  const box=document.getElementById(kind==='income'?'oOcr':'eOcr');
- box.innerHTML='<small>사진 읽는 중… 처음 한 번은 30초쯤 걸립니다.</small>';alert('사진 읽는 중입니다. 잠시 기다려 주세요.');
+ box.innerHTML='<small>사진 읽는 중… (AI 판독)</small>';
  try{
+  const w=await ocrViaWorker(f);
+  if(w&&w.rows&&w.rows.length){
+   window._ocrRows=w.rows;window._ocrKind=kind;
+   ocrShowPreview(box,kind,w.rows,w.items||[],true);
+   return;
+  }
+  box.innerHTML='<small>사진 읽는 중… 처음 한 번은 30초쯤 걸립니다.</small>';alert('사진 읽는 중입니다. 잠시 기다려 주세요.');
   if(!window.Tesseract){await new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)})}
   let src=f;
   try{const bmp=await createImageBitmap(f);const cv=document.createElement('canvas');const sc=Math.min(2,1600/Math.max(bmp.width,1));cv.width=Math.round(bmp.width*sc);cv.height=Math.round(bmp.height*sc);const cx=cv.getContext('2d');cx.drawImage(bmp,0,0,cv.width,cv.height);const im=cx.getImageData(0,0,cv.width,cv.height);const d=im.data;let sum=0,n=0;for(let i=0;i<d.length;i+=4){const g=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];d[i]=g;sum+=g;n++}const dark=sum/n<110;if(dark){for(let i=0;i<d.length;i+=4){let g=255-d[i];g=g<150?0:255;d[i]=d[i+1]=d[i+2]=g}}else{const hist=new Array(256).fill(0);for(let i=0;i<d.length;i+=4)hist[d[i]|0]++;let lo=0,hi=255,acc=0;for(let v=0;v<256;v++){acc+=hist[v];if(acc>n*0.02){lo=v;break}}acc=0;for(let v=255;v>=0;v--){acc+=hist[v];if(acc>n*0.02){hi=v;break}}if(hi<=lo+8){hi=255;lo=0}const lut=new Array(256);for(let v=0;v<256;v++)lut[v]=Math.max(0,Math.min(255,Math.round((v-lo)*255/(hi-lo))));for(let i=0;i<d.length;i+=4){const g=lut[d[i]];d[i]=d[i+1]=d[i+2]=g}}cx.putImageData(im,0,0);src=cv}catch(e){}
@@ -359,7 +386,7 @@ async function ocrFinance(input,kind){
   const rows=res.rows||[];
   if(!rows.length){const msg=res.notice||'항목을 읽지 못했습니다. 직접 입력해 주세요.';box.innerHTML='<small>'+esc(msg)+'</small>';alert(msg);return}
   window._ocrRows=rows;window._ocrKind=kind;
-  const note=rows.find(x=>x.date),items=res.items||[];box.innerHTML='<div style="margin:10px 0"><b>이렇게 추가할까요?</b>'+rows.map((x,i)=>'<div style="display:flex;gap:6px;align-items:center;margin:6px 0"><input type="checkbox" class="ocrRow" value="'+i+'" checked style="width:auto"><input class="ocrName" id="ocrName'+i+'" value="'+esc(x.name)+'" placeholder="항목명" style="flex:1;min-width:0;padding:8px;margin:0;font-size:15px"><input class="ocrAmt" id="ocrAmt'+i+'" type="number" value="'+x.amount+'" style="width:110px;padding:8px;margin:0;font-size:15px"></div>').join('')+(note?'<small>영수증 거래일시 '+esc(note.date)+' (저장 날짜는 오늘로 들어갑니다)</small>':'')+(items.length?'<details style="margin-top:6px"><summary style="cursor:pointer;font-size:13px;color:#64748b">품목별 금액 보기 (참고용 '+items.length+'건 · 합계로만 등록됩니다)</summary>'+items.map(x=>'<div style="font-size:13px;color:#475569;margin:3px 0">'+esc(x.name)+' · '+won(x.amount)+'</div>').join('')+'</details>':'')+'<div style="margin-top:8px"><button onclick="confirmOcr()">선택한 항목 추가</button> <button class="sub" onclick="document.getElementById(\''+(kind==='income'?'oOcr':'eOcr')+'\').innerHTML=\'\'">취소</button></div></div>';
+  ocrShowPreview(box,kind,rows,res.items||[],false);
  }catch(e){box.innerHTML='<small>읽지 못했습니다. 직접 입력해 주세요.</small>'}
  finally{input.value=''}
 }
@@ -2961,7 +2988,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=109').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=110').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
