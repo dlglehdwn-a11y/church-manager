@@ -349,7 +349,7 @@ async function ocrFinance(input,kind){
  try{
   if(!window.Tesseract){await new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)})}
   let src=f;
-  try{const bmp=await createImageBitmap(f);const cv=document.createElement('canvas');const sc=Math.min(2,1600/Math.max(bmp.width,1));cv.width=Math.round(bmp.width*sc);cv.height=Math.round(bmp.height*sc);const cx=cv.getContext('2d');cx.drawImage(bmp,0,0,cv.width,cv.height);const im=cx.getImageData(0,0,cv.width,cv.height);let sum=0;for(let i=0;i<im.data.length;i+=16)sum+=im.data[i];const dark=sum/(im.data.length/16)<110;for(let i=0;i<im.data.length;i+=4){let g=0.299*im.data[i]+0.587*im.data[i+1]+0.114*im.data[i+2];if(dark)g=255-g;g=g<150?0:255;im.data[i]=im.data[i+1]=im.data[i+2]=g}cx.putImageData(im,0,0);src=cv}catch(e){}
+  try{const bmp=await createImageBitmap(f);const cv=document.createElement('canvas');const sc=Math.min(2,1600/Math.max(bmp.width,1));cv.width=Math.round(bmp.width*sc);cv.height=Math.round(bmp.height*sc);const cx=cv.getContext('2d');cx.drawImage(bmp,0,0,cv.width,cv.height);const im=cx.getImageData(0,0,cv.width,cv.height);const d=im.data;let sum=0,n=0;for(let i=0;i<d.length;i+=4){const g=0.299*d[i]+0.587*d[i+1]+0.114*d[i+2];d[i]=g;sum+=g;n++}const dark=sum/n<110;if(dark){for(let i=0;i<d.length;i+=4){let g=255-d[i];g=g<150?0:255;d[i]=d[i+1]=d[i+2]=g}}else{const hist=new Array(256).fill(0);for(let i=0;i<d.length;i+=4)hist[d[i]|0]++;let lo=0,hi=255,acc=0;for(let v=0;v<256;v++){acc+=hist[v];if(acc>n*0.02){lo=v;break}}acc=0;for(let v=255;v>=0;v--){acc+=hist[v];if(acc>n*0.02){hi=v;break}}if(hi<=lo+8){hi=255;lo=0}const lut=new Array(256);for(let v=0;v<256;v++)lut[v]=Math.max(0,Math.min(255,Math.round((v-lo)*255/(hi-lo))));for(let i=0;i<d.length;i+=4){const g=lut[d[i]];d[i]=d[i+1]=d[i+2]=g}}cx.putImageData(im,0,0);src=cv}catch(e){}
   const r=await Tesseract.recognize(src,'kor+eng');
   const text=r.data.text||'';
   const res=ocrParseReceipt(text);
@@ -1944,7 +1944,8 @@ function downloadMonthlyReport(){
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='월례회자료-'+deptName(S.deptId)+'-'+m+'.txt';a.click();
 }
 
-function headMemberSearch(){S.memberSearch=$('headSearch').value.trim();go('members')}
+function headMemberSearch(){S.memberSearch=$('headSearch').value.trim();go('members');setTimeout(()=>{const t=$('memberSearchTop');if(t)t.scrollIntoView({block:'start'});const el=$('memberSearch');if(el){try{el.focus();el.setSelectionRange(el.value.length,el.value.length)}catch(e){}}},60)}
+function memberSearchEnter(){const el=$('memberSearch');if(el)S.memberSearch=el.value.trim();render();setTimeout(()=>{const t=$('memberSearchTop');if(t)t.scrollIntoView({block:'start'});const s2=$('memberSearch');if(s2){try{s2.focus();s2.setSelectionRange(s2.value.length,s2.value.length)}catch(e){}}},0)}
 async function pinHash(pin){try{const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('cm-post-pin:'+pin));return [...new Uint8Array(buf)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=0;for(const c of pin)h=((h<<5)-h+c.charCodeAt(0))|0;return 'h'+(h>>>0).toString(16)}}
 function validPin(pin){return /^[0-9]{4}$/.test(pin||'')}
 function modalAsk(html){return new Promise(res=>{const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px';d.innerHTML='<div class="card" style="max-width:340px;width:100%">'+html+'</div>';document.body.appendChild(d);d.querySelector('[data-ok]').onclick=()=>{const _el=d.querySelector('select')||d.querySelector('input');const v=_el?_el.value:true;d.remove();res(v)};d.querySelector('[data-cancel]').onclick=()=>{d.remove();res(null)}})}
@@ -2319,7 +2320,7 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
   const edPos=POSITIONS.includes(ed.position)?ed.position:(edIsMinister?String(ed.officerRole||'').replace('담당 ','').trim():'');
   const classOptions=deptClassNames();
   S._visibleSelKeys=mems.map(x=>S.deptId+':'+x[0]);
-  v.innerHTML=`<div class="card"><details ${(S.edit&&S.edit.kind==='members')||S.memberFormOpen?'open':''}><summary style="cursor:pointer;font-weight:700;font-size:18px">${S.edit&&S.edit.kind==='members'?'교인 수정':'교인 등록 (눌러서 펼치기)'}</summary>
+  const regCard=`<div class="card"><details ${(S.edit&&S.edit.kind==='members')||S.memberFormOpen?'open':''}><summary style="cursor:pointer;font-weight:700;font-size:18px">${S.edit&&S.edit.kind==='members'?'교인 수정':'교인 등록 (눌러서 펼치기)'}</summary>
   <div class="formgrid">
   <label>이름 *<input id="mName" value="${esc(ed.name||'')}" placeholder="이름"></label>
   <div><label>사진</label><div style="display:flex;gap:10px;align-items:center;margin:6px 0">${avatarHtml({name:ed.name,photo:S._photo!==undefined?S._photo:ed.photo},64)}<span><label class="badge" style="cursor:pointer;padding:10px 14px;font-size:14px">📷 사진 선택 (카메라·앨범)<input type="file" accept="image/*" style="display:none" onchange="onPhotoPick(this)"></label> ${(S._photo!==undefined?S._photo:ed.photo)?'<button type="button" class="del" onclick="removePhoto()">사진 삭제</button>':''}<br><small>사진은 작게 줄여 저장됩니다. 이 부서 사람들만 봅니다.</small></span></div></div>
@@ -2338,11 +2339,12 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
   </div>
   <button onclick="saveMember()">${S.edit&&S.edit.kind==='members'?'수정 저장':'교인 등록'}</button>
   ${S.edit&&S.edit.kind==='members'?'<button class="sub" onclick="cancelEdit()">취소</button>':''}
-  <button class="sub" onclick="go('import')">엑셀 가져오기</button></details></div>
-  <div class="card"><input id="memberSearch" placeholder="이름·전화·${classDept?'반':'구역'}·부서 검색" value="${esc(S.memberSearch)}" oninput="S.memberSearch=this.value;searchDebounce('memberSearch')" oncompositionend="S.memberSearch=this.value;searchDebounce('memberSearch')">
+  <button class="sub" onclick="go('import')">엑셀 가져오기</button></details></div>`;
+  const searchCard=`<div class="card"><div id="memberSearchTop"></div><input id="memberSearch" placeholder="이름·전화·${classDept?'반':'구역'}·부서 검색" value="${esc(S.memberSearch)}" onkeydown="if(event.key==='Enter'){event.preventDefault();memberSearchEnter()}" oninput="S.memberSearch=this.value;searchDebounce('memberSearch')" oncompositionend="S.memberSearch=this.value;searchDebounce('memberSearch')">
   <div class="chips">${['전체','교역자','아이','교사','활동','새신자','휴면','전출','이달생일'].map(f=>`<button class="${S.memberFilter===f?'on':''}" onclick="S.memberFilter='${f}';render()">${f}</button>`).join('')}</div>
-  <small>${mems.length}명 표시 중</small>${bulkBarHtml()}
+  ${q?'<div style="margin:8px 0 2px"><b>🔎 ‘'+esc(q)+'’ 검색 결과</b></div>':''}<small>${mems.length}명 표시 중</small>${bulkBarHtml()}
   ${mems.map(x=>{const o=x[1];return `<div class="row" style="align-items:flex-start"><span>${selBox(S.deptId+':'+x[0])}${avatarHtml(o,44)} <b>${esc(o.name)}</b> ${o.position?esc(o.position):''} ${classDept?`<span class="badge ${isTeacherMember(o)?'amber':'green'}">${memberKind(o)}</span>`:''} <span class="badge ${badge(memberStatus(o))}">${memberStatus(o)}</span> <span class="badge">${esc(o.dept||deptName(S.deptId))}</span>${classDept&&o.group?` <span class="badge">${esc(o.group)}</span>`:''}<br><small>${[o.phone,o.group,o.birth].filter(Boolean).map(esc).join(' · ')}</small>${(o&&o.memo)?'<br><small>'+esc(o.memo)+'</small>':''}</span><span style="white-space:nowrap">${o.phone?`<a href="tel:${esc(String(o.phone).replace(/[^0-9+]/g,''))}"><button class="sub" style="padding:6px 10px;font-size:13px">전화걸기</button></a>`:''} ${editBtn('members',x[0])} ${delBtn('members',x[0])}</span></div>`}).join('')||'<p>교인이 없습니다.</p>'}</div>`;
+  v.innerHTML=q?searchCard:regCard+searchCard;
  }
  if(S.tab==='money'){
   if(!can('financeView')){v.innerHTML='<div class="card warn">재정 권한이 없습니다.</div>';return}
@@ -2956,7 +2958,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=107').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=108').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
