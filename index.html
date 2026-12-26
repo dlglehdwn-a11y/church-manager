@@ -1938,7 +1938,7 @@ function tickerHtml(){
  const text=head+top.map(x=>x.text).join('   ·   ')+'   ·   ';
  return '<div class="ticker" onclick="go(\'alerts\')" title="알림 목록 열기"><span>'+esc(text)+'</span></div>';
 }
-function openPost(kind,id){const x=(D()[kind]||{})[id];if(!x)return;x.views=(+x.views||0)+1;x.readers=x.readers||{};if(S.user)x.readers[S.user.uid]=myName();try{persist('deptData/'+S.deptId+'/'+kind+'/'+id+'/views',x.views);if(S.user)persist('deptData/'+S.deptId+'/'+kind+'/'+id+'/readers/'+S.user.uid,myName())}catch(e){}S.postKind=kind;S.postId=id;S.postEdit=false;go('post')}
+function openPost(kind,id){const x=(D()[kind]||{})[id];if(!x)return;x.readers=x.readers||{};const first=S.user&&!x.readers[S.user.uid];if(first){x.views=(+x.views||0)+1;x.readers[S.user.uid]=myName()}try{if(first){persist('deptData/'+S.deptId+'/'+kind+'/'+id+'/views',x.views);persist('deptData/'+S.deptId+'/'+kind+'/'+id+'/readers/'+S.user.uid,myName())}}catch(e){}S.postKind=kind;S.postId=id;S.postEdit=false;go('post')}
 function postComments(x){return Object.entries((x&&x.comments)||{}).sort((a,b)=>String(a[1].createdAt||'').localeCompare(String(b[1].createdAt||'')))}
 async function deletePost(){const x=(D()[S.postKind]||{})[S.postId];if(!x)return;if(!((S.user&&x.by===S.user.uid)||isAdmin()))return alert('자기 글만 지울 수 있습니다');if(!await checkPostPin(x))return;if(!await askConfirm('이 글을 지울까요? 댓글도 함께 지워집니다.'))return;delete D()[S.postKind][S.postId];persist('deptData/'+S.deptId+'/'+S.postKind+'/'+S.postId,null);go('board')}
 async function editPost(){const x=(D()[S.postKind]||{})[S.postId];if(!x)return;if(!((S.user&&x.by===S.user.uid)||isAdmin()))return alert('자기 글만 고칠 수 있습니다');if(!await checkPostPin(x))return;S.postEdit=true;render()}
@@ -2781,7 +2781,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=102').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=103').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
