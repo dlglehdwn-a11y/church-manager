@@ -1790,7 +1790,7 @@ function downloadMonthlyDoc(){
 // 마지막으로 본 시각(localStorage, 부서별) 이후 새로 생긴 항목 수를 센다. 화면을 열면 그 시각이 갱신돼 배지가 사라진다.
 const BADGE_KINDS={board:['board','notices'],members:['members'],monthly:['meetingNotes'],money:['offerings','expenses'],income:['offerings'],expense:['expenses'],care:['prayers','visits'],att:['attendance'],talent:['talentLedger']};
 const TAB_BADGE_KEY={board:'board',members:'members',allmembers:'members',monthly:'monthly',money:'money',care:'care',att:'att',talent:'talent'};
-function itemTs(x){if(!x||typeof x!=='object')return '';return x.createdAt||x.updatedAt||x.at||(x.date?x.date+'T00:00:00':'')||(x.regDate?x.regDate+'T00:00:00':'')}
+function itemTs(x){if(!x||typeof x!=='object')return '';return x.createdAt||x.at||(x.date?x.date+'T00:00:00':'')||(x.regDate?x.regDate+'T00:00:00':'')}
 function seenMap(){try{return JSON.parse(localStorage.getItem('cm-seen-v1')||'{}')}catch(e){return{}}}
 function seenAt(key){const m=seenMap();const d=(S.deptId&&m[S.deptId])||{};if(!d[key]){markSeen(key);return new Date().toISOString()}return d[key]}
 function markSeen(key){if(!S.deptId||!key)return;try{const m=seenMap();m[S.deptId]=m[S.deptId]||{};m[S.deptId][key]=new Date().toISOString();localStorage.setItem('cm-seen-v1',JSON.stringify(m))}catch(e){}}
@@ -1801,7 +1801,7 @@ function badgeCount(key){
  for(const kind of BADGE_KINDS[key]){
   if(!canKind(kind))continue;
   if(kind==='prayers'&&canPrivatePrayer()){/* 비공개는 아래에서 따로 셈 */}
-  for(const [id,x] of Object.entries(D()[kind]||{})){
+  for(const [id,x] of Object.entries(D()[kind]||{})){if(kind==='members'&&!isChildMember(x))continue;
    if(kind==='attendance'){const d=String(id).slice(0,10);if(d&&d+'T00:00:00'>since)n++;continue}
    if(!x||typeof x!=='object')continue;
    if(x.by&&S.user&&x.by===S.user.uid)continue;if(x.updatedBy&&S.user&&x.updatedBy===S.user.uid)continue;
@@ -2768,7 +2768,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=92').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=93').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
