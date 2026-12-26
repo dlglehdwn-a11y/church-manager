@@ -160,6 +160,98 @@ function onIncomeTypeChange(){const t=$('oType').value;$('oKindBox').style.displ
 function setOfferingKind(btn,k){window._oKind=k;document.querySelectorAll('#oKindChips button').forEach(b=>b.classList.toggle('on',b===btn))}
 function addAmt(n){const a=$('oAmt');a.value=(Number(a.value)||0)+n;a.focus()}
 
+// ── 영수증·카드 승인 문자 파서 (v102) ─────────────────────────────
+// 카드 승인 문자/알림톡과 종이 영수증을 구분해 읽는다. 누적·잔액·시각·날짜·전화번호가 금액으로 잡히지 않게 막는다.
+const OCR_NOISE_RE=/누\s*적|잔\s*액|한\s*도|할부\s*잔\s*액|소\s*계|합\s*계|총\s*액|총\s*결제|결제\s*금액|받을\s*금액|내실\s*금액|청구\s*금액|부\s*가\s*세|과\s*세|면\s*세|승인\s*번호|카드\s*번호|사업자|대표자|전\s*화|TEL|주\s*소|일\s*시\s*불|할\s*부|오\s*전|오\s*후|Web\s*발신|발\s*신|알\s*림|거\s*스\s*름\s*돈|가\s*맹\s*점|포인트|할\s*인|봉\s*사\s*료|공급\s*가|승인\s*취소|취소\s*승인|결제\s*취소|매입\s*취소|영\s*수\s*증|매\s*출|현\s*금|신\s*용\s*카\s*드|체\s*크\s*카\s*드|카\s*드|승\s*인|계\s*좌\s*이\s*체|입\s*금|출\s*금|ATM/i;
+const OCR_TIME_RE=/\d{1,2}\s*[:：]\s*\d{2}/;
+const OCR_DATE_RE=/\d{1,2}\s*\/\s*\d{1,2}|\d{4}\s*[-.\/]\s*\d{1,2}\s*[-.\/]\s*\d{1,2}/;
+const OCR_PHONE_RE=/\d{2,4}[-.)]\s*\d{3,4}\s*-\s*\d{3,4}|0\d{1,2}[-.]\d{3,4}[-.]\d{4}/;
+function ocrCleanText(t){return String(t||'').replace(/\r/g,'').replace(/[｜|│]/g,' ')}
+function ocrIsNoiseName(s){const str=String(s||'');const x=str.replace(/\s+/g,'');return !x||OCR_NOISE_RE.test(x)||OCR_TIME_RE.test(str)||OCR_DATE_RE.test(str)||OCR_PHONE_RE.test(str)}
+function ocrLooksLikeCard(text){
+ const t=ocrCleanText(text).replace(/\s+/g,'');
+ if(/Web발신|카드\(\d|일시불|할부|승인취소|취소승인|매입취소|결제취소/.test(t))return true;
+ if(/승인/.test(t)&&!/승인번호/.test(t))return true;
+ if(/(신한|삼성|현대|국민|KB|롯데|우리|하나|농협|NH|BC|씨티|광주|전북|수협|카카오뱅크|토스|비씨|IBK|기업|저축)(은행)?카드|체크카드/.test(t))return true;
+ return false;
+}
+function ocrMerchantText(line){
+ let x=' '+String(line||'');
+ x=x.replace(/\[[^\]]{0,24}\]/g,' ');
+ x=x.replace(/확인된\s*발신번호/g,' ');
+ x=x.replace(/(누\s*적|잔\s*액|한\s*도|할부\s*잔\s*액)\s*[:：]?\s*[\d,]+\s*원?/g,' ');
+ x=x.replace(/(\d{1,3}(?:,\d{3})+|\d{1,7})\s*원(?:\s*\(?\s*일\s*시\s*불\s*\)?|\s*\(?\s*할\s*부[^)0-9]{0,6}\)?)?/g,' ');
+ x=x.replace(/\d{4}\s*[-.\/]\s*\d{1,2}\s*[-.\/]\s*\d{1,2}/g,' ');
+ x=x.replace(/\d{1,2}\s*\/\s*\d{1,2}/g,' ');
+ x=x.replace(/\d{1,2}\s*[:：]\s*\d{1,2}/g,' ');
+ x=x.replace(/\d{2,4}\s*-\s*\d{3,4}\s*-\s*\d{3,4}/g,' ');
+ x=x.replace(/[가-힣]{1,3}\s*[*＊×]\s*[가-힣]{0,2}/g,' ');
+ x=x.replace(/[가-힣]{2,4}\s*님/g,' ');
+ x=x.replace(/(신한|삼성|현대|국민|KB|롯데|우리|하나|농협|NH|BC|씨티|광주|전북|수협|카카오뱅크|토스|비씨|IBK|기업|저축)\s*(은행)?\s*카\s*드\s*\(?\s*\d{0,4}\s*\)?/g,' ');
+ x=x.replace(/승인\s*취소|취소\s*승인|승인\s*번호\s*[:：]?\s*\d*|승인\s*금액|승인|취소|일\s*시\s*불|할\s*부|알\s*림|가\s*맹\s*점\s*명?|결제\s*금액|결제|금액|누\s*적|잔\s*액|한\s*도|오\s*전|오\s*후|발\s*신\s*번\s*호|확인된|Web/gi,' ');
+ return x.replace(/[^\uAC00-\uD7A3A-Za-z0-9&().,\- ]/g,' ').replace(/\s+/g,' ').trim();
+}
+function ocrParseCard(text){
+ const src=ocrCleanText(text);
+ if(/승인\s*취소|취소\s*승인|매입\s*취소|결제\s*취소/.test(src.replace(/\s+/g,' ')))return {rows:[],notice:'카드 승인 취소 문자로 보입니다. 지출로 추가하지 않았습니다.'};
+ const lines=src.split(/\n/).map(s=>s.trim()).filter(Boolean);
+ let amount=0;
+ const amtRe=/(\d{1,3}(?:,\d{3})+|\d{1,7})\s*원/g;let m;
+ while((m=amtRe.exec(src))){
+  const before=src.slice(Math.max(0,m.index-10),m.index).replace(/\s+/g,'');
+  if(/(누적|잔액|한도|할부잔액|합계|총액|소계)$/.test(before))continue;
+  const v=parseInt(m[1].replace(/,/g,''),10);
+  if(v>=100){amount=v;break}
+ }
+ if(!amount){
+  for(const ln of lines){
+   if(!/승인/.test(ln)&&ocrIsNoiseName(ln))continue;
+   const t=ln.replace(OCR_TIME_RE,' ').replace(OCR_DATE_RE,' ').replace(/\d{2,4}-\d{3,4}-\d{3,4}/g,' ').replace(/\(\s*\d{2,4}\s*\)/g,' ');
+   const mm=t.match(/(\d{1,3}(?:,\d{3})+|\d{3,7})\s*(?:원)?\s*$/);
+   if(mm){const v=parseInt(mm[1].replace(/,/g,''),10);if(v>=100){amount=v;break}}
+  }
+ }
+ let merchant='';
+ for(const ln of lines){
+  const tm=ln.match(/\d{1,2}\s*[:：]\s*\d{2}\s+(.+)$/);
+  if(!tm)continue;
+  const c=ocrMerchantText(tm[1]);
+  if(c.length>=2&&/[A-Za-z\uAC00-\uD7A3]/.test(c)&&!OCR_NOISE_RE.test(c.replace(/\s+/g,''))){merchant=c.slice(0,40);break}
+ }
+ if(!merchant)for(const ln of lines){
+  if(/발신|Web|확인된/i.test(ln))continue;
+  if(/승인\s*번호\s*[:：]?\s*\d+\s*$/i.test(ln))continue;
+  const c=ocrMerchantText(ln);
+  if(c.length>=2&&/[A-Za-z\uAC00-\uD7A3]/.test(c)&&!/[&]/.test(c)&&!OCR_NOISE_RE.test(c.replace(/\s+/g,''))){merchant=c.slice(0,40);break}
+ }
+ if(!amount)return {rows:[],notice:'카드 승인 금액을 읽지 못했습니다. 직접 입력해 주세요.'};
+ return {rows:[{name:merchant||'카드 결제',amount}],notice:''};
+}
+function ocrParsePaper(text){
+ const lines=ocrCleanText(text).split(/\n/).map(s=>s.replace(/\s+/g,' ').trim()).filter(Boolean);
+ const rows=[];let total=0;
+ for(const raw of lines){
+  let ln=raw.replace(OCR_TIME_RE,' ').replace(/\s+/g,' ').trim();
+  if(!ln)continue;
+  const tm=ln.match(/(합\s*계|총\s*액|총\s*결제\s*금액|결제\s*금액|받을\s*금액|내실\s*금액|청구\s*금액)[^0-9]{0,12}([0-9][0-9,]{2,})\s*(원|₩)?\s*$/);
+  if(tm&&!total){const v=parseInt(tm[2].replace(/,/g,''),10);if(v>=100)total=v}
+  const t2=ln.replace(/^\s*\d{4}\s*[-.\/]\s*\d{1,2}\s*[-.\/]\s*\d{1,2}\s*/,'').replace(/^\s*\d{1,2}\s*\/\s*\d{1,2}\s*/,'').trim();
+  if(ocrIsNoiseName(t2))continue;
+  if(OCR_PHONE_RE.test(t2))continue;
+  const mm=t2.match(/^(.+?)\s*([0-9][0-9,]{2,})\s*(?:원|₩)?\s*$/);
+  if(!mm)continue;
+  const name=mm[1].replace(/(?:\s+\d[\d,]*)+$/,'').trim();
+  const amt=parseInt(mm[2].replace(/,/g,''),10);
+  if(!name||amt<100)continue;
+  if(!/[A-Za-z\uAC00-\uD7A3]/.test(name))continue;
+  if(ocrIsNoiseName(name)||OCR_NOISE_RE.test(name.replace(/\s+/g,'')))continue;
+  rows.push({name:name.slice(0,30),amount:amt});
+ }
+ if(!rows.length&&total)rows.push({name:'총 결제금액',amount:total});
+ if(!rows.length)return {rows:[],notice:'항목을 읽지 못했습니다. 직접 입력해 주세요.'};
+ return {rows,notice:''};
+}
+function ocrParseReceipt(text){return ocrLooksLikeCard(text)?ocrParseCard(text):ocrParsePaper(text)}
 async function ocrFinance(input,kind){
  const f=input.files[0];if(!f)return;
  const box=document.getElementById(kind==='income'?'oOcr':'eOcr');
@@ -170,30 +262,20 @@ async function ocrFinance(input,kind){
   try{const bmp=await createImageBitmap(f);const cv=document.createElement('canvas');const sc=Math.min(2,1600/Math.max(bmp.width,1));cv.width=Math.round(bmp.width*sc);cv.height=Math.round(bmp.height*sc);const cx=cv.getContext('2d');cx.drawImage(bmp,0,0,cv.width,cv.height);const im=cx.getImageData(0,0,cv.width,cv.height);let sum=0;for(let i=0;i<im.data.length;i+=16)sum+=im.data[i];const dark=sum/(im.data.length/16)<110;for(let i=0;i<im.data.length;i+=4){let g=0.299*im.data[i]+0.587*im.data[i+1]+0.114*im.data[i+2];if(dark)g=255-g;g=g<150?0:255;im.data[i]=im.data[i+1]=im.data[i+2]=g}cx.putImageData(im,0,0);src=cv}catch(e){}
   const r=await Tesseract.recognize(src,'kor+eng');
   const text=r.data.text||'';
-  const rows=[];
-  const clean=text.replace(/누적\s*[0-9,]+\s*원/g,'');
-  const card=clean.match(/([0-9][0-9,]*)\s*원/);
-  const shop=clean.match(/\d{1,2}:\d{2}\s+([^\n]+)/);
-  if(card&&shop){const amt=parseInt(card[1].replace(/,/g,''));const name=shop[1].trim();if(amt>=100&&name)rows.push({name,amount:amt})}
-  if(!rows.length)text.split(/\n/).forEach(line=>{
-   const m=line.match(/(.+?)\s*([0-9][0-9,]{2,})\s*(원)?\s*$/);
-   if(!m)return;
-   const name=m[1].trim(),amt=parseInt(m[2].replace(/,/g,''));
-   if(!name||amt<1000||/소계|합계|잔액|누적|오후|오전/.test(name))return;
-   rows.push({name,amount:amt});
-  });
-  if(!rows.length){box.innerHTML='<small>항목을 읽지 못했습니다. 직접 입력해 주세요.</small>';alert('항목을 읽지 못했습니다.');return}
+  const res=ocrParseReceipt(text);
+  const rows=res.rows||[];
+  if(!rows.length){const msg=res.notice||'항목을 읽지 못했습니다. 직접 입력해 주세요.';box.innerHTML='<small>'+esc(msg)+'</small>';alert(msg);return}
   window._ocrRows=rows;window._ocrKind=kind;
-  box.innerHTML='<div style="margin:10px 0"><b>항목과 금액 미리보기</b>'+rows.map((x,i)=>'<label style="display:block;margin:6px 0"><input type="checkbox" class="ocrRow" value="'+i+'" checked style="width:auto"> '+esc(x.name)+' · '+won(x.amount)+'</label>').join('')+'<button onclick="confirmOcr()">입력</button> <button class="sub" onclick="document.getElementById(\''+(kind==='income'?'oOcr':'eOcr')+'\').innerHTML=\'\'">취소</button></div>';
+  box.innerHTML='<div style="margin:10px 0"><b>이렇게 추가할까요?</b>'+rows.map((x,i)=>'<label style="display:block;margin:6px 0"><input type="checkbox" class="ocrRow" value="'+i+'" checked style="width:auto"> '+esc(x.name)+' · '+won(x.amount)+'</label>').join('')+'<button onclick="confirmOcr()">선택한 항목 추가</button> <button class="sub" onclick="document.getElementById(\''+(kind==='income'?'oOcr':'eOcr')+'\').innerHTML=\'\'">취소</button></div>';
  }catch(e){box.innerHTML='<small>읽지 못했습니다. 직접 입력해 주세요.</small>'}
- input.value='';
+ finally{input.value=''}
 }
 function confirmOcr(){
  const rows=window._ocrRows||[],kind=window._ocrKind;
  document.querySelectorAll('.ocrRow:checked').forEach(cb=>{
   const x=rows[+cb.value];if(!x)return;
   if(kind==='income')add('offerings',{date:today(),type:'기타',name:x.name,amount:x.amount,method:'현금',memo:'사진 입력',offeringType:''});
-  else add('expenses',{date:today(),category:x.name,amount:x.amount,payee:'',name:'',memo:'사진 입력'});
+  else add('expenses',{date:today(),category:'기타',amount:x.amount,payee:x.name,name:x.name,memo:'사진 입력'});
  });
  render();
 }
@@ -2781,7 +2863,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=103').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=104').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
