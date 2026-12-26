@@ -723,11 +723,12 @@ async function setCoOwner(uid,on){
  render();
 }
 const ELEMENTARY_DASHBOARD_URL='https://dlglehdwn-a11y.github.io/church-manager/dashboard/';
+const ADULT_DASHBOARD_URL='https://dlglehdwn-a11y.github.io/church-manager/adult-dashboard/';
 const OLD_MUSE_DASHBOARD_URL='https://muse.ai/s/2027-yucodeungbu-sayeog-daesibodeu-wxm7expxt7xaxtsu/0sWszn9jFyDZopB7V5pkp5V94WmvHsF0DbLWXlGqdR8';
 function dashboardUrlForDept(deptId){
  const d=S.data.departments[deptId||S.deptId]||{};
  if(d.dashboardUrl!==undefined)return d.dashboardUrl===OLD_MUSE_DASHBOARD_URL?ELEMENTARY_DASHBOARD_URL:(d.dashboardUrl||'');
- return String(d.name||'').includes('유초등부')?ELEMENTARY_DASHBOARD_URL:'';
+ const nm=String(d.name||'');return nm.includes('유초등부')?ELEMENTARY_DASHBOARD_URL:(nm.includes('장년')?ADULT_DASHBOARD_URL:'');
 }
 function openDashboard(url){
  if(!url)return;
@@ -755,7 +756,7 @@ function dashboardBannerHtml(){
  const isElem=String(deptName(S.deptId)).includes('유초등부');
  return `<button onclick="openDashboard(decodeURIComponent('${encodeURIComponent(url)}'))" style="width:100%;text-align:left;background:linear-gradient(135deg,#1e3a5f,#2563eb);border-radius:18px;padding:18px;margin:12px 0;box-shadow:0 8px 20px #1e3a5f33">
  <span style="display:block;font-size:14px;opacity:.85">📋 ${esc(deptName(S.deptId))} 대시보드</span>
- <b style="display:block;font-size:22px;margin:4px 0">${isElem?'2027 유초등부 사역 대시보드':'부서 대시보드 열기'} →</b>
+ <b style="display:block;font-size:22px;margin:4px 0">${isElem?'2027 유초등부 사역 대시보드':(String(deptName(S.deptId)).includes('장년')?'2027 장년부 목회 대시보드':'부서 대시보드 열기')} →</b>
  <small style="color:#dbeafe">${isElem?'연간 계획 · 예배 콘티 · 결산·예산 · 앤드류 작전 · THE BASIC':'눌러서 대시보드를 엽니다'}${nextMonthPlan(today().slice(0,7))?'<br>다음달: '+esc(nextMonthPlan(today().slice(0,7)).unit):''}</small></button>`;
 }
 function bandUrlForDept(deptId){const d=S.data.departments[deptId||S.deptId]||{};if(d.bandUrl!==undefined)return d.bandUrl||'';return String(d.name||'').includes('유초등부')?'https://band.us/n/aba2AfS106t9s':''}
@@ -2742,7 +2743,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=88').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=89').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
