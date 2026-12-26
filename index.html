@@ -168,21 +168,28 @@ async function ocrFinance(input,kind){
   if(!window.Tesseract){await new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc)})}
   const r=await Tesseract.recognize(f,'kor+eng');
   const text=r.data.text||'';
-  const nums=[...text.matchAll(/[0-9][0-9,]{2,}/g)].map(x=>parseInt(x[0].replace(/,/g,''))).filter(n=>n>=100&&n<100000000);
-  const amt=nums.length?Math.max(...nums):0;
-  const dm=text.match(/(20\d\d)[.\/-](\d{1,2})[.\/-](\d{1,2})/);
-  if(kind==='income'){
-   if(amt)document.getElementById('oAmt').value=amt;
-   if(dm)document.getElementById('oDate').value=dm[1]+'-'+dm[2].padStart(2,'0')+'-'+dm[3].padStart(2,'0');
-   document.getElementById('oMemo').value=text.replace(/\s+/g,' ').slice(0,120);
-  }else{
-   if(amt)document.getElementById('eAmt').value=amt;
-   if(dm)document.getElementById('eDate').value=dm[1]+'-'+dm[2].padStart(2,'0')+'-'+dm[3].padStart(2,'0');
-   document.getElementById('eMemo').value=text.replace(/\s+/g,' ').slice(0,120);
-  }
-  box.innerHTML='<small>읽었습니다. 금액·날짜를 확인하고 고친 뒤 저장하세요.</small>';
+  const rows=[];
+  text.split(/\n/).forEach(line=>{
+   const m=line.match(/(.+?)\s+([0-9][0-9,]{2,})\s*$/);
+   if(!m)return;
+   const name=m[1].trim(),amt=parseInt(m[2].replace(/,/g,''));
+   if(!name||amt<100||/소계|합계|잔액/.test(name))return;
+   rows.push({name,amount:amt});
+  });
+  if(!rows.length){box.innerHTML='<small>항목을 읽지 못했습니다. 직접 입력해 주세요.</small>';return}
+  window._ocrRows=rows;window._ocrKind=kind;
+  box.innerHTML='<div style="margin:10px 0"><b>이렇게 추가할까요?</b>'+rows.map((x,i)=>'<label style="display:block;margin:6px 0"><input type="checkbox" class="ocrRow" value="'+i+'" checked style="width:auto"> '+esc(x.name)+' · '+won(x.amount)+'</label>').join('')+'<button onclick="confirmOcr()">선택한 항목 추가</button> <button class="sub" onclick="document.getElementById(\''+(kind==='income'?'oOcr':'eOcr')+'\').innerHTML=\'\'">취소</button></div>';
  }catch(e){box.innerHTML='<small>읽지 못했습니다. 직접 입력해 주세요.</small>'}
  input.value='';
+}
+function confirmOcr(){
+ const rows=window._ocrRows||[],kind=window._ocrKind;
+ document.querySelectorAll('.ocrRow:checked').forEach(cb=>{
+  const x=rows[+cb.value];if(!x)return;
+  if(kind==='income')add('offerings',{date:today(),type:'기타',name:x.name,amount:x.amount,method:'현금',memo:'사진 입력',offeringType:''});
+  else add('expenses',{date:today(),category:x.name,amount:x.amount,payee:'',name:'',memo:'사진 입력'});
+ });
+ render();
 }
 function saveIncome(){const t=$('oType').value;const obj={date:$('oDate').value,type:t,name:$('oName').value.trim(),amount:+$('oAmt').value,method:$('oMethod').value,memo:$('oMemo').value};if(t==='헌금')obj.offeringType=window._oKind||'주일헌금';add('offerings',obj)}
 function canKind(k){return can(KIND_PERM[k])}
@@ -2768,7 +2775,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=94').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=95').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
