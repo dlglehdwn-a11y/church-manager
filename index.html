@@ -173,12 +173,12 @@ async function ocrFinance(input,kind){
    const m=line.match(/(.+?)\s*([0-9][0-9,]{2,})\s*(원)?\s*$/);
    if(!m)return;
    const name=m[1].trim(),amt=parseInt(m[2].replace(/,/g,''));
-   if(!name||amt<100||/소계|합계|잔액/.test(name))return;
+   if(!name||amt<1000||/소계|합계|잔액|누적|오후|오전/.test(name))return;
    rows.push({name,amount:amt});
   });
   if(!rows.length){box.innerHTML='<small>항목을 읽지 못했습니다. 직접 입력해 주세요.</small>';alert('항목을 읽지 못했습니다.');return}
   window._ocrRows=rows;window._ocrKind=kind;
-  box.innerHTML='<div style="margin:10px 0"><b>이렇게 추가할까요?</b>'+rows.map((x,i)=>'<label style="display:block;margin:6px 0"><input type="checkbox" class="ocrRow" value="'+i+'" checked style="width:auto"> '+esc(x.name)+' · '+won(x.amount)+'</label>').join('')+'<button onclick="confirmOcr()">선택한 항목 추가</button> <button class="sub" onclick="document.getElementById(\''+(kind==='income'?'oOcr':'eOcr')+'\').innerHTML=\'\'">취소</button></div>';
+  box.innerHTML='<div style="margin:10px 0"><b>항목과 금액 미리보기</b>'+rows.map((x,i)=>'<label style="display:block;margin:6px 0"><input type="checkbox" class="ocrRow" value="'+i+'" checked style="width:auto"> '+esc(x.name)+' · '+won(x.amount)+'</label>').join('')+'<button onclick="confirmOcr()">입력</button> <button class="sub" onclick="document.getElementById(\''+(kind==='income'?'oOcr':'eOcr')+'\').innerHTML=\'\'">취소</button></div>';
  }catch(e){box.innerHTML='<small>읽지 못했습니다. 직접 입력해 주세요.</small>'}
  input.value='';
 }
@@ -2775,7 +2775,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=100').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=101').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
