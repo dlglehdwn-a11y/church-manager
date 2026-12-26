@@ -2176,12 +2176,7 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
    const curKind=offeringType(ed)||window._oKind||'주일헌금';window._oKind=curKind;
    const legacySum=sumOfferingType('',m);
    const rows=list('offerings').filter(x=>(x[1].date||'').startsWith(m));
-   v.innerHTML=monthNav+`<div class="card"><h3>${m} 수입 구분별 합계</h3>
-   ${INCOME_TYPES.map(t=>`<div class="row"><span><b>${t}</b></span><b>${won(sumIncomeType(t,m))}</b></div>`).join('')}
-   <h4 style="margin:14px 0 4px">헌금 종류별</h4>
-   ${OFFERING_TYPES.map(t=>`<div class="row"><span>&nbsp;&nbsp;${t}</span><span>${won(sumOfferingType(t,m))}</span></div>`).join('')}
-   ${legacySum?`<div class="row"><span>&nbsp;&nbsp;헌금 (종류 미지정)</span><span>${won(legacySum)}</span></div>`:''}</div>
-   ${can('finance')?`<div class="card"><h3>${S.edit&&S.edit.kind==='offerings'?'수입 수정':'수입 입력'}</h3>
+   v.innerHTML=monthNav+`${can('finance')?`<div class="card"><h3>${S.edit&&S.edit.kind==='offerings'?'수입 수정':'수입 입력'}</h3>
    <label>수입 구분<select id="oType" onchange="onIncomeTypeChange()">${INCOME_TYPES.map(t=>`<option ${curType===t?'selected':''}>${t}</option>`).join('')}</select></label>
    <div id="oKindBox" style="display:${curType==='헌금'?'':'none'}"><label>헌금 종류</label><div class="chips" id="oKindChips">${OFFERING_TYPES.map(t=>`<button type="button" class="${curKind===t?'on':''}" onclick="setOfferingKind(this,'${t}')">${t}</button>`).join('')}</div></div>
    <label id="oNameLabel">${curType==='헌금'?'헌금자 * (무명이면 무명 버튼)':curType==='찬조'?'찬조한 분/단체 *':curType==='교회 재정'?'출처 *':'이름/항목 *'}</label>
@@ -2194,13 +2189,17 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
    <label>메모<input id="oMemo" value="${esc((ed&&ed.memo)||'')}"></label>
    <button class="sub" onclick="document.getElementById('oPhoto').click()">📷 사진으로 입력</button><input id="oPhoto" type="file" accept="image/*" capture="environment" style="display:none" onchange="ocrFinance(this,'income')"><div id="oOcr"></div><button onclick="saveIncome()">${S.edit&&S.edit.kind==='offerings'?'수정 저장':'수입 저장'}</button>
    ${S.edit&&S.edit.kind==='offerings'?'<button class="sub" onclick="cancelEdit()">취소</button>':''}</div>`:''}
+   <div class="card"><h3>${m} 수입 구분별 합계</h3>
+   ${INCOME_TYPES.map(t=>`<div class="row"><span><b>${t}</b></span><b>${won(sumIncomeType(t,m))}</b></div>`).join('')}
+   <h4 style="margin:14px 0 4px">헌금 종류별</h4>
+   ${OFFERING_TYPES.map(t=>`<div class="row"><span>&nbsp;&nbsp;${t}</span><span>${won(sumOfferingType(t,m))}</span></div>`).join('')}
+   ${legacySum?`<div class="row"><span>&nbsp;&nbsp;헌금 (종류 미지정)</span><span>${won(legacySum)}</span></div>`:''}</div>
    <div class="card"><h3>${m} 수입 목록 (${rows.length}건)</h3>${rows.map(x=>{const o=x[1];return `<div class="row" style="align-items:flex-start"><span><b>[${esc(incomeLabel(o))}]</b> ${esc(o.name||'')}<br><small>${[o.date,o.method,authorName(o)?'입력 '+authorName(o):'',o.updatedBy?'최종 수정 '+storedName(o.updatedBy):''].filter(Boolean).map(esc).join(' · ')}</small>${(o&&o.memo)?'<br><small>'+esc(o.memo)+'</small>':''}</span><span style="white-space:nowrap"><b>${won(o.amount)}</b> ${editBtn('offerings',x[0])} ${delBtn('offerings',x[0])}</span></div>`}).join('')||'<p>이달 수입이 없습니다.</p>'}</div>`;
   }else{
    const ed=editObj('expenses')||{};
    const curCat=ed.category||window._eCat||'기타';window._eCat=curCat;
    const rows=list('expenses').filter(x=>(x[1].date||'').startsWith(m));
-   v.innerHTML=monthNav+`<div class="card"><h3>${m} 지출 분류별 합계</h3>${[...new Set(rows.map(x=>x[1].category||'기타'))].map(c=>`<div class="row"><span>${esc(c)}</span><span>${won(sumExpenseCat(c,m))}</span></div>`).join('')||'<p>이달 지출이 없습니다.</p>'}</div>
-   ${can('finance')?`<div class="card"><h3>${S.edit&&S.edit.kind==='expenses'?'지출 수정':'지출 입력'}</h3>
+   v.innerHTML=monthNav+`${can('finance')?`<div class="card"><h3>${S.edit&&S.edit.kind==='expenses'?'지출 수정':'지출 입력'}</h3>
    
    <label>분류 (직접 입력하면 추가됩니다)<input id="eCat" value="${esc(curCat==='기타'?'':curCat)}" placeholder="예: 간식, 교재, 행사" list="eCatList"><datalist id="eCatList">${[...new Set([...EXPENSE_CATS,...list('expenses').map(x=>x[1].category).filter(Boolean)])].map(c=>`<option value="${esc(c)}">`).join('')}</datalist></label>
    <label>금액 *<input id="eAmt" type="number" value="${ed.amount||''}" placeholder="금액"></label>
@@ -2210,6 +2209,7 @@ function render(){const _dOpen={};document.querySelectorAll('#view details[id]')
    <label>내용·메모<input id="eMemo" value="${esc((ed&&ed.memo)||'')}"></label>
    <button class="sub" onclick="document.getElementById('ePhoto').click()">📷 영수증 사진으로 입력</button><input id="ePhoto" type="file" accept="image/*" capture="environment" style="display:none" onchange="ocrFinance(this,'expense')"><div id="eOcr"></div><button onclick="saveExpense()">${S.edit&&S.edit.kind==='expenses'?'수정 저장':'지출 저장'}</button>
    ${S.edit&&S.edit.kind==='expenses'?'<button class="sub" onclick="cancelEdit()">취소</button>':''}</div>`:''}
+   <div class="card"><h3>${m} 지출 분류별 합계</h3>${[...new Set(rows.map(x=>x[1].category||'기타'))].map(c=>`<div class="row"><span>${esc(c)}</span><span>${won(sumExpenseCat(c,m))}</span></div>`).join('')||'<p>이달 지출이 없습니다.</p>'}</div>
    <div class="card"><h3>${m} 지출 목록 (${rows.length}건)</h3>${rows.map(x=>{const o=x[1];return `<div class="row" style="align-items:flex-start"><span><b>[${esc(o.category||'기타')}]</b> ${esc(o.payee||o.name||'')}<br><small>${[o.date,authorName(o)?'입력 '+authorName(o):'',o.updatedBy?'최종 수정 '+storedName(o.updatedBy):''].filter(Boolean).map(esc).join(' · ')}</small>${(o&&o.memo)?'<br><small>'+esc(o.memo)+'</small>':''}</span><span style="white-space:nowrap"><b>${won(o.amount)}</b> ${editBtn('expenses',x[0])} ${delBtn('expenses',x[0])}</span></div>`}).join('')||'<p>이달 지출이 없습니다.</p>'}</div>`;
   }
  }
@@ -2768,7 +2768,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=93').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=94').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
