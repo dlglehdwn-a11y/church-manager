@@ -1,0 +1,64 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>2027 장년부 목회 대시보드</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,'Malgun Gothic',sans-serif;background:#f6f3ec;color:#1e293b}
+.hero{background:linear-gradient(135deg,#1e3a5f,#2563eb);color:#fff;padding:28px 20px}
+.hero h1{margin:0 0 8px;font-size:28px;line-height:1.3}.hero p{margin:0;opacity:.9}
+.wrap{max-width:900px;margin:0 auto;padding:16px}
+.cards{display:grid;grid-template-columns:1fr;gap:12px;margin:16px 0}
+@media(min-width:640px){.cards{grid-template-columns:1fr 1fr}}
+.card{background:#fff;border-radius:16px;padding:18px;box-shadow:0 2px 10px #0001}
+.card h2{margin:0 0 10px;font-size:20px}.card ul{margin:0;padding-left:20px;line-height:1.7}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.tabs button{border:0;border-radius:999px;padding:10px 16px;background:#e2e8f0;font-size:15px}
+.tabs button.on{background:#1e3a5f;color:#fff}
+section{display:none}section.on{display:block}
+.month{background:#fff;border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 2px 10px #0001}
+.month h3{margin:0 0 8px}.month ul{margin:0;padding-left:20px;line-height:1.7}
+</style></head><body>
+<div class="hero"><h1>2027년, 하나님을 가까이하는 교회</h1><p>하나님을 가까이! 이웃을 가까이! 열방을 가까이! (약 4:8)</p></div>
+<div class="wrap">
+<div class="tabs">
+<button class="on" onclick="show(0,this)">한눈에</button>
+<button onclick="show(1,this)">연간 계획</button>
+<button onclick="show(2,this)">5대 핵심 사역</button>
+<button onclick="show(3,this)">조직·구역</button>
+</div>
+<section class="on">
+<div class="cards">
+<div class="card"><h2>3대 실천 목표</h2><ul><li>하나님을 가까이 — 예배로 나아가는 교회</li><li>이웃을 가까이 — 사랑으로 다가가는 교회</li><li>열방을 가까이 — 복음으로 이끄는 교회</li></ul></div>
+<div class="card"><h2>절기·성례</h2><ul><li>부활주일 3/28 · 맥추감사주일 7/4</li><li>추수감사절 11/21 · 성탄절 12/25</li><li>세례식 3/14, 11/14 · 성찬식 3/21, 11/21</li></ul></div>
+<div class="card"><h2>특별 집회</h2><ul><li>신년특별새벽기도회 1/4~8</li><li>고난주간특별새벽기도회 3/22~26</li><li>하반기 특별새벽기도회 8/30~9/4</li><li>일일부흥회 9/12</li></ul></div>
+<div class="card"><h2>선교</h2><ul><li>스리랑카 단기선교 8/9~15 (6박 7일)</li><li>10월 전도의 달</li><li>국내·해외 선교 매월 후원</li></ul></div>
+</div>
+</section>
+<section>
+<div class="month"><h3>1월 기도의 달</h3><ul><li>1/3 신년감사 · 연합구역예배</li><li>1/4~8 신년특별새벽기도회</li><li>1/24 공동의회 · 제직세미나</li><li>1/31 열린구역예배</li></ul></div>
+<div class="month"><h3>2월 실천의 달</h3><ul><li>2/10 사순절 시작 · 153 성경쓰기 시작</li><li>2/14 상반기 세례학교 개강</li><li>2/21 선교훈련 시작 (5회)</li><li>2/28 열린구역예배</li></ul></div>
+<div class="month"><h3>3월 봉사의 달</h3><ul><li>3/14 세례식 · 기관월례회</li><li>3/21 종려주일 · 성찬식</li><li>3/22~26 고난주간특별새벽기도회</li><li>3/28 부활주일 · 부활절 축제</li></ul></div>
+<div class="month"><h3>4월 헌신의 달</h3><ul><li>4/4 정기당회</li><li>4/22 봄소풍 (연합남여전도회)</li><li>4/25 열린구역예배</li></ul></div>
+<div class="month"><h3>5월 가정의 달</h3><ul><li>5/2 어린이주일 · 온세대예배</li><li>5/9 어버이주일 · 기관월례회</li><li>5/16 성령강림주일</li><li>5/30 열린구역예배</li></ul></div>
+<div class="month"><h3>6월 애국의 달</h3><ul><li>예배팀 세미나 1·2차</li><li>6/20 정기당회 · 이단 세미나</li><li>6/27 열린구역예배</li></ul></div>
+<div class="month"><h3>7월 교육의 달</h3><ul><li>7/4 맥추감사주일 · 찬양콘서트</li><li>7/18 공동의회 (상반기)</li><li>7/25 열린구역예배 · 여름성경학교</li></ul></div>
+<div class="month"><h3>8월 수양의 달</h3><ul><li>8/9~15 스리랑카 단기선교</li><li>8/29 열린구역예배</li><li>8/30~9/4 하반기 특별새벽기도회</li></ul></div>
+<div class="month"><h3>9월 선교의 달</h3><ul><li>9/12 일일부흥회</li><li>9/26 열린구역예배 · 하반기 세례학교 개강</li></ul></div>
+<div class="month"><h3>10월 전도의 달</h3><ul><li>10월 전도의 달 · 관계 전도</li><li>10/24 종교개혁주일 세미나</li><li>10/31 종교개혁주일 · 열린구역예배</li></ul></div>
+<div class="month"><h3>11월 감사의 달</h3><ul><li>11/14 세례식 · 기관월례회</li><li>11/20 교회 김장</li><li>11/21 추수감사절 · 성찬식 · 밀알심장재단 찬양콘서트</li></ul></div>
+<div class="month"><h3>12월 결산과 준비의 달</h3><ul><li>12/19 예산 공동의회 · 성탄발표회</li><li>12/25 전교인 성탄절예배</li><li>12/26 임명식 · 12/31 송구영신예배</li></ul></div>
+</section>
+<section>
+<div class="cards">
+<div class="card"><h2>① 예배</h2><ul><li>주일예배 · 강해 설교 · 찬양의 갱신</li><li>새벽·수요·금요 기도회</li><li>헌신예배 매월 첫 주 오후</li></ul></div>
+<div class="card"><h2>② 교육</h2><ul><li>153 성경쓰기 · 153 성경통독 (하루 5장)</li><li>제직·이단·종교개혁주일 세미나</li><li>세례·새가족·구역장 교육</li></ul></div>
+<div class="card"><h2>③ 전도·선교</h2><ul><li>10월 관계 전도 · 절기 전도 축제</li><li>스리랑카 단기선교 8/9~15</li><li>국내·해외 선교 후원</li></ul></div>
+<div class="card"><h2>④ 교제</h2><ul><li>구역·목장 활성화</li><li>열린 구역 예배 매월 마지막 주</li><li>봄소풍 · 성탄발표회 12/19</li></ul></div>
+<div class="card"><h2>⑤ 섬김·구제</h2><ul><li>장학 사역 · 기관 후원</li><li>밀알심장재단 찬양콘서트 11/21</li><li>교회 김장 11/20</li></ul></div>
+</div>
+</section>
+<section>
+<div class="card"><h2>당회</h2><ul><li>당회장 김영신 목사</li><li>당회원 김명철 · 김재성 · 양성민 · 연해옥 · 김원용</li></ul></div>
+<div class="card" style="margin-top:12px"><h2>위원회</h2><ul><li>예배위원회 민병현 · 기도위원회 김원용</li><li>찬양위원회 연해옥 · 재정관리위원회 김재성</li><li>교육위원회 조성환 · 전도선교위원회 김명철</li><li>구제봉사위원회 양성민</li></ul></div>
+<div class="card" style="margin-top:12px"><h2>구역</h2><ul><li>1교구 101~110구역 (10개)</li><li>2교구 201~209구역 (9개)</li><li>열린 구역 예배 매월 마지막 주 오후</li></ul></div>
+</section>
+</div>
+<script>
+function show(i,btn){document.querySelectorAll('section').forEach((s,j)=>s.classList.toggle('on',i===j));document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('on'));btn.classList.add('on')}
+</script></body></html>
