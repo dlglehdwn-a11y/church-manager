@@ -163,7 +163,7 @@ function addAmt(n){const a=$('oAmt');a.value=(Number(a.value)||0)+n;a.focus()}
 // ── 영수증·카드 승인 문자 파서 (v105) ─────────────────────────────
 // 카드 승인 문자/알림톡, 종이 신용승인 전표, 일반 영수증을 구분해 읽는다.
 // 누적·잔액·공급가액·부가세·단가·수량·시각·날짜·전화번호는 지출로 잡지 않는다.
-const OCR_NOISE_RE=/누\s*적|잔\s*액|한\s*도|할부\s*잔\s*액|소\s*계|합\s*[계게]|총\s*액|총\s*결제|결제\s*금액|받을\s*금액|내실\s*금액|청구\s*금액|부\s*가\s*세|과\s*세|면\s*세|승인\s*번호|카드\s*번호|사업자|대표자|전\s*화|TEL|주\s*소|일\s*시\s*불|할\s*부|오\s*전|오\s*후|Web\s*발신|발\s*신|알\s*림|거\s*스\s*름\s*돈|가\s*맹\s*점|포인트|할\s*인|봉\s*사\s*료|공급\s*가|승인\s*취소|취소\s*승인|결제\s*취소|매입\s*취소|영\s*수\s*증|매\s*출|매\s*입|현\s*금|신\s*용\s*카\s*드|체\s*크\s*카\s*드|카\s*드|승\s*인|계\s*좌\s*이\s*체|입\s*금|출\s*금|ATM|금\s*액|단\s*가|유\s*량|수\s*량|거\s*래\s*일\s*시|단\s*말\s*기|전\s*표|신\s*용\s*승\s*인|고\s*객\s*용|문\s*의/i;
+const OCR_NOISE_RE=/누\s*적|잔\s*액|한\s*도|할부\s*잔\s*액|소\s*계|합\s*[계게]|총\s*액|총\s*결제|결제\s*금액|받을\s*금액|내실\s*금액|청구\s*금액|부\s*가\s*세|과\s*세|면\s*세|승인\s*번호|카드\s*번호|사업자|대표자|전\s*화|TEL|주\s*소|일\s*시\s*불|할\s*부|오\s*전|오\s*후|Web\s*발신|발\s*신|알\s*림|거\s*스\s*름\s*돈|가\s*맹\s*점|포인트|할\s*인|봉\s*사\s*료|공급\s*가|승인\s*취소|취소\s*승인|결제\s*취소|매입\s*취소|영\s*수\s*증|매\s*출|매\s*입|현\s*금|신\s*용\s*카\s*드|체\s*크\s*카\s*드|카\s*드|승\s*인|계\s*좌\s*이\s*체|입\s*금|출\s*금|ATM|금\s*액|단\s*가|유\s*량|수\s*량|거\s*래\s*일\s*시|단\s*말\s*기|전\s*표|신\s*용\s*승\s*인|고\s*객\s*용|문\s*의|물\s*품\s*가\s*액|받은\s*금액|거\s*스\s*름\s*액|바\s*코\s*드|영\s*수\s*증\s*번\s*호|POS|제\s*품\s*명|카\s*드\s*매\s*출|카\s*드\s*승\s*인\s*전\s*표|출\s*력\s*일\s*자|담\s*당|할\s*부\s*개\s*월|카\s*드\s*사\s*명|유\s*효\s*기\s*간/i;
 const OCR_TIME_RE=/\d{1,2}\s*[:：]\s*\d{2}/;
 const OCR_DATE_RE=/\d{1,2}\s*\/\s*\d{1,2}|\d{4}\s*[-.\/]\s*\d{1,2}\s*[-.\/]\s*\d{1,2}/;
 const OCR_PHONE_RE=/\d{2,4}[-.)]\s*\d{3,4}\s*-?\s*\d{3,4}|0\d{1,2}[-.]\d{3,4}[-.]\d{4}/;
@@ -205,13 +205,32 @@ function ocrMerchantText(line){
  return x.replace(/[^\uAC00-\uD7A3A-Za-z0-9&().,\- ]/g,' ').replace(/\s+/g,' ').trim();
 }
 function ocrValidMerchant(c){return !!c&&c.length>=2&&/[A-Za-z\uAC00-\uD7A3]/.test(c)&&!/&/.test(c)&&!OCR_NOISE_RE.test(c.replace(/\s+/g,''))}
-// 상호명 우선순위: 주유 → 가맹점/상호 라벨 → 시각 뒤 가맹점(카드 문자) → 영수증 첫 상호 후보
+function ocrJoinLines(lines){
+ const out=[];
+ for(let i=0;i<lines.length;i++){
+  let ln=lines[i];
+  if(/\([^)]*$/.test(ln)&&lines[i+1]&&lines[i+1].length<=8&&/^[^()]*\)/.test(lines[i+1])){ln=(ln+lines[i+1]).replace(/\s+/g,' ');i++}
+  out.push(ln);
+ }
+ return out;
+}
+// 상호명 우선순위: 주유 → 가맹점/상호 라벨 → 사업자·주소·전화 바로 위 상호 → 시각 뒤 가맹점(카드 문자) → 영수증 첫 상호 후보
 function ocrPickMerchant(src,lines){
  if(OCR_FUEL_RE.test(src))return '주유';
+ const ls=ocrJoinLines(lines);
  const gm=src.match(/(?:가\s*맹\s*점|상\s*호|매\s*장\s*명|업\s*체\s*명)\s*[:：]\s*([^\n]+)/)||src.match(/(?:가\s*맹\s*점|상\s*호|매\s*장\s*명|업\s*체\s*명)\s+([^\n]+)/);
  if(gm){let n=gm[1].replace(/\s+/g,' ').trim().replace(/\s*(주\s*소|대\s*표|사\s*업\s*자|TEL)\b.*$/i,'').trim();if(n.length>=2&&/[A-Za-z\uAC00-\uD7A3]/.test(n))return n.slice(0,30)}
- for(const ln of lines){const tm=ln.match(/\d{1,2}\s*[:：]\s*\d{2}(?:\s*:\s*\d{2})?\s+(.+)$/);if(!tm)continue;const c=ocrMerchantText(tm[1]);if(ocrValidMerchant(c))return c.slice(0,40)}
- for(const ln of lines){
+ for(let i=0;i<ls.length;i++){
+  if(!/사\s*업\s*자|주\s*소\s*[:：]|전\s*화\s*[:：]|대\s*표\s*[:：]/.test(ls[i]))continue;
+  for(let j=i-1;j>=Math.max(0,i-3);j--){
+   if(/^[-=\s]+$/.test(ls[j]))continue;
+   if(/\d[\d,]{2,}\s*(?:원|₩)?\s*$/.test(ls[j]))continue;
+   const c=ocrMerchantText(ls[j]);if(ocrValidMerchant(c))return c.slice(0,40);
+  }
+  break;
+ }
+ for(const ln of ls){const tm=ln.match(/\d{1,2}\s*[:：]\s*\d{2}(?:\s*:\s*\d{2})?\s+(.+)$/);if(!tm)continue;const c=ocrMerchantText(tm[1]);if(ocrValidMerchant(c))return c.slice(0,40)}
+ for(const ln of ls){
   if(/발신|Web|확인된/i.test(ln))continue;
   if(/승인\s*번호/i.test(ln))continue;
   if(/\d[\d,]{2,}\s*(?:원|₩)?\s*$/.test(ln))continue;
@@ -222,7 +241,7 @@ function ocrPickMerchant(src,lines){
 // 최종 결제 금액(합계) 찾기 — 합 계/합 게/총액/결제금액/받을금액/청구금액/승인금액/카드결제
 function ocrFindTotal(src){
  for(const ln of ocrLines(src)){
-  const m=ln.match(/(합\s*[계게]|총\s*액|총\s*결제\s*금액|결제\s*금액|받을\s*금액|내실\s*금액|청구\s*금액|승인\s*금액|카드\s*결제\s*금액|카드\s*결제)[^0-9]{0,14}(\d[\d,. ]{2,})\s*(?:원|₩)?\s*$/);
+  const m=ln.match(/(합\s*[계게]|총\s*액|총\s*결제\s*금액|결제\s*금액|받을\s*금액|내실\s*금액|청구\s*금액|승인\s*금액|카드\s*결제\s*금액|카드\s*결제|카드\s*매출)[^0-9]{0,14}(\d[\d,. ]{2,})\s*(?:원|₩)?\s*$/);
   if(m){const v=ocrNum(m[2]);if(v>=100)return v}
  }
  let cut=0;
@@ -2925,7 +2944,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=105').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=106').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
