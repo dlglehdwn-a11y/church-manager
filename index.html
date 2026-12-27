@@ -96,6 +96,7 @@ h3{margin:6px 0 8px}h4{margin:10px 0 6px}.row{padding:8px 0}
 <label style="display:flex;gap:8px;align-items:center"><input id="rememberLogin" type="checkbox" checked style="width:auto"> 로그인 상태 저장 (다음에 열면 자동 로그인)</label>
 <button onclick="doAuth()">시작하기</button>
 <p id="authMsg" style="font-weight:bold;color:#b91c1c;min-height:24px"></p>
+<p><button class="sub" style="width:100%" onclick="resetPassword()">비밀번호 찾기 (재설정 메일 받기)</button></p>
 <p><button class="sub" style="width:100%" onclick="googleAuth()">G&nbsp; 구글로 로그인</button></p>
 <small>구글 계정으로 처음 들어오시는 분은 위에서 초대 코드로 가입 또는 새 교회 만들기를 먼저 고른 뒤 구글 로그인을 누르세요. 한 번 로그인하면 이 기기에서는 로그인 상태가 저장돼 다음부터 바로 열립니다.</small>
 <p><button class="sub" onclick="mode('login')">로그인</button>
@@ -592,6 +593,7 @@ async function applyPersistence(){
  if(remember){localStorage.setItem('cm-email',$('email').value.trim());localStorage.setItem('cm-name',$('name').value.trim())}
  else{localStorage.removeItem('cm-email');localStorage.removeItem('cm-name')}
 }
+async function resetPassword(){const email=($('email').value||'').trim();if(!email){$('authMsg').textContent='이메일을 먼저 입력해 주세요.';return}try{await S.auth.sendPasswordResetEmail(email);$('authMsg').textContent='비밀번호 재설정 메일을 보냈습니다. 메일함을 확인해 새 비밀번호를 정한 뒤 로그인해 주세요.'}catch(e){$('authMsg').textContent=authErrText(e)}}
 async function googleAuth(){$('authMsg').textContent='구글 로그인 창을 여는 중입니다…';
  try{
   await applyPersistence();
@@ -2992,7 +2994,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=127').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=128').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
