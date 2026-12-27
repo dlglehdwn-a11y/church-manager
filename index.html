@@ -722,7 +722,7 @@ function add(kind,obj){
  if(!S.deptId){alert('먼저 부서를 만드세요.');return}
  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
  obj.by=S.user?S.user.uid:'';obj.byName=myName();obj.createdAt=new Date().toISOString();
- D()[kind][id]=obj;persist('deptData/'+S.deptId+'/'+kind+'/'+id,obj);if(kind==='offerings'||kind==='expenses')logFinance('입력',kind,id,null,obj);render();return id;
+ D()[kind][id]=obj;persist('deptData/'+S.deptId+'/'+kind+'/'+id,obj);if(kind==='offerings'||kind==='expenses')logFinance('입력',kind,id,null,obj);window._skipRestore=true;render();return id;
 }
 function del(kind,id){
  if(!can('delete')||!canWriteKind(kind)){alert('삭제 권한이 없습니다. 관리자에게 요청하세요.');return}
@@ -1190,21 +1190,21 @@ function put(kind,id,obj){D()[kind][id]=obj;persist('deptData/'+S.deptId+'/'+kin
 function editObj(kind){return S.edit&&S.edit.kind===kind?(D()[kind][S.edit.id]||{}):null}
 function startEdit(kind,id){
  if(!canEditRecord(kind,id)){alert(editScopeMsg());return}
- const o=D()[kind][id]||{};S.edit={kind,id};
+ const o=D()[kind][id]||{};window._skipRestore=true;S.edit={kind,id};
  if(kind==='offerings'){window._oKind=offeringType(o)||'주일헌금';go('money',{finTab:'income'})}
  else if(kind==='expenses'){window._eCat=o.category||'기타';go('money',{finTab:'expense'})}
  else if(kind==='members'){S._photo=undefined;go('members')}
  else if(kind==='visits'){window._vType=o.visitType||'가정';go('care',{careTab:'visits'})}
  else if(kind==='prayers'||kind==='prayersPrivate')go('care',{careTab:'prayers'});
 }
-function cancelEdit(){S.edit=null;S._photo=undefined;render()}
-function openMemberForm(group){S.edit=null;S._photo=undefined;S.memberFormOpen=true;S.memberPrefillGroup=(group&&group!=='전체'&&group!=='(반 없음)')?group:(S.className||'');go('members')}
+function cancelEdit(){S.edit=null;S._photo=undefined;window._skipRestore=true;render()}
+function openMemberForm(group){window._skipRestore=true;S.edit=null;S._photo=undefined;S.memberFormOpen=true;S.memberPrefillGroup=(group&&group!=='전체'&&group!=='(반 없음)')?group:(S.className||'');go('members')}
 function editBtn(kind,id){return canWriteKind(kind)&&canEditRecord(kind,id)?`<button class="sub" style="padding:6px 10px;font-size:13px" onclick="startEdit('${kind}','${id}')">수정</button>`:''}
 function saveForm(kind,obj){
  if(!canWriteKind(kind)){alert('이 영역은 권한이 없습니다. 관리자에게 권한을 요청하세요.');return}
  const ed=editObj(kind);
  if(ed&&!canEditRecord(kind,S.edit.id)){alert(editScopeMsg());S.edit=null;render();return}
- if(ed){const before=Object.assign({},ed);const merged=Object.assign({},ed,obj,{updatedBy:myName(),updatedAt:new Date().toISOString()});put(kind,S.edit.id,merged);if(kind==='offerings'||kind==='expenses')logFinance('수정',kind,S.edit.id,before,merged);S.edit=null;render()}
+ if(ed){const before=Object.assign({},ed);const merged=Object.assign({},ed,obj,{updatedBy:myName(),updatedAt:new Date().toISOString()});put(kind,S.edit.id,merged);if(kind==='offerings'||kind==='expenses')logFinance('수정',kind,S.edit.id,before,merged);S.edit=null;window._skipRestore=true;render()}
  else add(kind,obj);
 }
 function onIncomeTypeChange(){const t=$('oType').value;$('oKindBox').style.display=t==='헌금'?'':'none';$('oNameLabel').textContent=t==='헌금'?'헌금자 * (무명이면 무명 버튼)':t==='찬조'?'찬조한 분/단체 *':t==='교회 재정'?'출처 *':'이름/항목 *';$('oName').placeholder=t==='헌금'?'헌금자 이름 검색 또는 직접 입력':t==='찬조'?'찬조한 분/단체 이름':t==='교회 재정'?'예: 교회 지원금, 부서 예산':'이름/항목'}
@@ -2183,7 +2183,8 @@ function noticesHtml(){
  if(!recent.length)return '';
  return '<div class="card" style="border:2px solid #fde68a;background:#fffbeb"><h3>📢 이번 주 공지</h3>'+recent.map(x=>'<div class="row"><span><b>'+esc(x[1].title)+'</b><br><small>'+esc(x[1].body||'')+'</small></span><small>'+esc(x[1].date||'')+'</small></div>').join('')+'</div>';
 }
-function render(){const _dOpen={};document.querySelectorAll('#view details[id]').forEach(el=>{_dOpen[el.id]=el.open});window._dOpen=_dOpen;
+function render(){const _snap={};const _tab=S.tab;document.querySelectorAll('#view input[id],#view select[id],#view textarea[id]').forEach(el=>{if(el.type!=='file')_snap[el.id]={v:el.value,c:el.checked}});const _ae=document.activeElement;const _fid=_ae&&_ae.id&&_snap[_ae.id]?_ae.id:'';const _sel=_ae&&typeof _ae.selectionStart==='number'?_ae.selectionStart:null;renderInner();if(window._skipRestore){window._skipRestore=false;return}if(S.tab!==_tab)return;for(const id in _snap){const el=document.getElementById(id);if(!el||el.type==='file')continue;if(el.type==='checkbox'||el.type==='radio')el.checked=_snap[id].c;else if(el.value!==_snap[id].v)el.value=_snap[id].v}if(_fid){const el=document.getElementById(_fid);if(el){el.focus();if(_sel!==null&&el.setSelectionRange)try{el.setSelectionRange(_sel,_sel)}catch(e){}}}}
+function renderInner(){const _dOpen={};document.querySelectorAll('#view details[id]').forEach(el=>{_dOpen[el.id]=el.open});window._dOpen=_dOpen;
  const myMember=(S.memberId&&D().members&&D().members[S.memberId])||Object.values(D().members||{}).find(x=>x.name===(S.user&&S.user.name))||{};
  const myPosition=myMember.position&&![S.officerRole,'교사'].includes(myMember.position)?myMember.position:'';
  const myOfficer=['부장','총무','회계','서기'].includes(S.officerRole||myMember.officerRole)?(S.officerRole||myMember.officerRole):'';
@@ -3007,7 +3008,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=112').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=113').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
