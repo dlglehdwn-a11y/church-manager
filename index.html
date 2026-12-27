@@ -2024,7 +2024,7 @@ function badgeCount(key){
   for(const [id,x] of Object.entries(D()[kind]||{})){if(kind==='members'&&!isChildMember(x))continue;
    if(kind==='attendance'){const d=String(id).slice(0,10);if(d&&d+'T00:00:00'>since)n++;continue}
    if(!x||typeof x!=='object')continue;
-   if(x.by&&S.user&&x.by===S.user.uid)continue;if(x.updatedBy&&S.user&&x.updatedBy===S.user.uid)continue;
+   if(x.updatedBy&&S.user&&x.updatedBy===S.user.uid)continue;
    const ts=itemTs(x);if(ts&&ts>since)n++;
    if(key==='board'&&(kind==='board'||kind==='notices'))for(const c of Object.values(x.comments||{})){if(c&&typeof c==='object'&&!(c.by&&S.user&&c.by===S.user.uid)&&c.createdAt&&c.createdAt>since)n++}
   }
@@ -2044,7 +2044,7 @@ function deptBadgeCount(deptId){
  for(const kind of ['board','notices','members']){
   for(const x of Object.values(dd[kind]||{})){
    if(!x||typeof x!=='object')continue;
-   if(x.by&&S.user&&x.by===S.user.uid)continue;
+   
    const ts=itemTs(x);if(ts&&ts>since)n++;
   }
  }
@@ -2134,7 +2134,7 @@ function pendingJoinCount(){if(!isAdmin())return 0;const ownerUid=S.data.meta.ad
 function tickerHtml(){
  const items=[];
  try{
-  const push=(kind,prefix,nameKey)=>{if(!canKind(kind))return;Object.values(D()[kind]||{}).forEach(x=>{if(x&&typeof x==='object')items.push({ts:itemTs(x),text:prefix+(x[nameKey]||'')})})};
+  const push=(kind,prefix,nameKey)=>{if(!canKind(kind))return;Object.entries(D()[kind]||{}).forEach(([id,x])=>{if(x&&typeof x==='object')items.push({ts:itemTs(x),text:prefix+(x[nameKey]||''),kind,id})})};
   push('notices','📢 공지: ','title');push('board','📌 게시글: ','title');push('members','🌱 새 등록: ','name');
  }catch(e){}
  items.sort((a,b)=>String(b.ts).localeCompare(String(a.ts))); // 최신순
@@ -2142,8 +2142,8 @@ function tickerHtml(){
  if(!top.length)return '';
  const unread=(can('members')?badgeCount('board')+badgeCount('members'):0);
  const head=unread>0?'🔴 새 소식 '+unread+'건   ·   ':'';
- const text=head+top.map(x=>x.text).join('   ·   ')+'   ·   ';
- return '<div class="ticker" onclick="go(\'alerts\')" title="알림 목록 열기"><span>'+esc(text)+'</span></div>';
+ const links=top.map(x=>'<a href="#" style="color:#fff;text-decoration:none" onclick="event.preventDefault();event.stopPropagation();'+(x.kind==='members'?"go('members')":"openPost('"+x.kind+"','"+x.id+"')")+'">'+esc(x.text)+'</a>').join('   ·   ');
+ return '<div class="ticker" onclick="go(\'alerts\')" title="알림 목록 열기"><span>'+esc(head)+links+'   ·   </span></div>';
 }
 function openPost(kind,id){const x=(D()[kind]||{})[id];if(!x)return;x.readers=x.readers||{};const first=S.user&&!x.readers[S.user.uid];if(first){x.views=(+x.views||0)+1;x.readers[S.user.uid]=myName()}try{if(first){persist('deptData/'+S.deptId+'/'+kind+'/'+id+'/views',x.views);persist('deptData/'+S.deptId+'/'+kind+'/'+id+'/readers/'+S.user.uid,myName())}}catch(e){}S.postKind=kind;S.postId=id;S.postEdit=false;go('post')}
 function postComments(x){return Object.entries((x&&x.comments)||{}).sort((a,b)=>String(a[1].createdAt||'').localeCompare(String(b[1].createdAt||'')))}
@@ -2578,9 +2578,9 @@ function renderInner(){const _dOpen={};document.querySelectorAll('#view details[
  }
  if(S.tab==='alerts'){
   const seen=(seenMap()[S.deptId]||{});const items=[];
-  const addItems=(kind,icon,label,field,target)=>{for(const [id,x] of Object.entries(D()[kind]||{})){if(x.by&&S.user&&x.by===S.user.uid)continue;const ts=itemTs(x);items.push({icon,label,text:x[field]||'',date:x.date||'',ts,unread:!!ts&&ts>(seen[kind==='notices'?'board':kind]||''),target,kind,id})}};
+  const addItems=(kind,icon,label,field,target)=>{for(const [id,x] of Object.entries(D()[kind]||{})){const ts=itemTs(x);items.push({icon,label,text:x[field]||'',date:x.date||'',ts,unread:!!ts&&ts>(seen[kind==='notices'?'board':kind]||''),target,kind,id})}};
   addItems('notices','📢','공지','title','board');addItems('board','📌','새 글','title','board');addItems('members','🌱','새 등록','name','members');for(const [id,x] of Object.entries(D().meetingNotes||{})){if(x.byName&&x.byName===myName())continue;const ts=x.updatedAt||'';items.push({icon:'🗂️',label:'월례회 안건',text:(x.month||'')+' 안건 기록',date:String(ts).slice(0,10),ts,unread:!!ts&&ts>(seen.monthly||''),target:'monthly',kind:'meetingNotes',id})}
-  for(const kind of ['board','notices'])for(const [pid,x] of Object.entries(D()[kind]||{}))for(const c of Object.values((x&&x.comments)||{})){if(c.by&&S.user&&c.by===S.user.uid)continue;items.push({icon:'💬',label:'댓글',text:(x.title||'')+' — '+(c.body||''),date:String(c.createdAt||'').slice(0,10),ts:c.createdAt||'',unread:!!c.createdAt&&c.createdAt>(seen.board||''),target:'board',kind,id:pid})}
+  for(const kind of ['board','notices'])for(const [pid,x] of Object.entries(D()[kind]||{}))for(const c of Object.values((x&&x.comments)||{})){items.push({icon:'💬',label:'댓글',text:(x.title||'')+' — '+(c.body||''),date:String(c.createdAt||'').slice(0,10),ts:c.createdAt||'',unread:!!c.createdAt&&c.createdAt>(seen.board||''),target:'board',kind,id:pid})}
   items.sort((a,b)=>String(b.ts).localeCompare(String(a.ts)));
   html=`<div class="card"><h2>🔔 알림</h2>${items.slice(0,50).map(x=>`<div class="row" style="cursor:pointer;${x.unread?'background:#fff7e6':''}" onclick="${x.kind==='board'||x.kind==='notices'?`openPost('${x.kind}','${x.id}')`:`go('${x.target}')`}"><span>${x.icon} <b>${esc(x.label)}</b> ${esc(x.text)}<br><small>${esc(x.date)}</small></span>${x.unread?'<span class="countbadge" style="position:static">새</span>':''}</div>`).join('')||'<p>알림이 없습니다.</p>'}</div>`;
   v.innerHTML=html;markSeen('board');markSeen('members');markSeen('monthly');
@@ -2992,7 +2992,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=119').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=120').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
