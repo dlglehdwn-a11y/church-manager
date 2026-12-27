@@ -1064,7 +1064,7 @@ function toggleMic(targetId){
 }
 let _navStack=[];let _navBack=false;
 function navSnap(){return {tab:S.tab,planMonth:S.planMonth,planItem:S.planItem,postKind:S.postKind,postId:S.postId,kidsGroup:S.kidsGroup,kidId:S.kidId}}
-function go(tab,opts){stopMic();if(tab!=='members'){S.edit=null;S.memberFormOpen=false}if(tab==='members'&&S.tab!=='members'&&!S.edit)S.memberFilter='전체';if(tab==='board'){S.boardWrite=false;S.noticeWrite=false}if(TAB_BADGE_KEY[tab])markSeen(TAB_BADGE_KEY[tab]);if(tab==='money'){markSeen('income');markSeen('expense')}if(tab==='report')markSeen('money');if(tab==='care')markSeen('care');if(tab==='allmembers')Object.keys(S.data.departments||{}).forEach(markDeptSeen);if(!_navBack&&S.tab&&S.tab!==tab){_navStack.push(navSnap());try{history.pushState({tab},'')}catch(e){}}_navBack=false;S.tab=tab;if(opts)Object.assign(S,opts);render();window.scrollTo(0,0)}
+function go(tab,opts){stopMic();if(tab!=='members'){S.edit=null;S.memberFormOpen=false}if(tab==='members'&&S.tab!=='members'&&!S.edit&&!(opts&&opts.memberFilter))S.memberFilter='전체';if(tab==='board'){S.boardWrite=false;S.noticeWrite=false}if(TAB_BADGE_KEY[tab])markSeen(TAB_BADGE_KEY[tab]);if(tab==='money'){markSeen('income');markSeen('expense')}if(tab==='report')markSeen('money');if(tab==='care')markSeen('care');if(tab==='allmembers')Object.keys(S.data.departments||{}).forEach(markDeptSeen);if(!_navBack&&S.tab&&S.tab!==tab){_navStack.push(navSnap());try{history.pushState({tab},'')}catch(e){}}_navBack=false;S.tab=tab;if(opts)Object.assign(S,opts);render();window.scrollTo(0,0)}
 window.addEventListener('popstate',()=>{if(window._photoClosing){window._photoClosing=false;return}const ph=document.getElementById('photoOverlay');if(ph){ph.remove();return}const dash=document.getElementById('dashOverlay');if(dash){dash.remove();return}if(S.selMode){S.selMode=false;S.sel={};render();return}const prev=_navStack.pop();if(prev){_navBack=true;go(prev.tab,prev)}else if(S.tab!=='home'){_navBack=true;go('home')}});
 function searchDebounce(id){clearTimeout(window._sd);window._sd=setTimeout(()=>renderKeep(id),700)}
 function renderKeep(id){render();const el=$(id);if(el){el.focus();try{el.setSelectionRange(el.value.length,el.value.length)}catch(e){}}}
@@ -2275,7 +2275,7 @@ function renderInner(){const _dOpen={};document.querySelectorAll('#view details[
   if(can('members'))stats.push(['부서 재적 인원',mems.length,'myeong',isClassDept()?'교역자 '+mems.filter(x=>isMinisterMember(x[1])).length+'명 · 교사 '+mems.filter(x=>isTeacherMember(x[1])).length+'명 · 아이 '+mems.filter(x=>isChildMember(x[1])).length+'명':'',"go('members')",'home-members']);
   if(can('financeView'))stats.push(['누적 잔액',bal,'won','수입-지출',(S.isTeacher&&!S.officerRole?"go('monthly')":"go('money')"),'home-bal'],['이달 수입',sumMonth('offerings',thisMonth),'won','헌금·교회재정·찬조',(S.isTeacher&&!S.officerRole?"go('monthly')":"go('money',{finTab:'income'})"),'home-in'],['이달 지출',sumMonth('expenses',thisMonth),'won','',(S.isTeacher&&!S.officerRole?"go('monthly')":"go('money',{finTab:'expense'})"),'home-out']);
   if(can('ministry')||canPrivatePrayer())stats.push(['기도 중',praying,'geon','미응답',"go('care',{careTab:'prayers'})",'home-pray']);
-  if(can('members'))stats.push(['이달 생일',birthdays.filter(x=>+(x[1].birth||'').slice(5,7)===_bm).length,'myeong','',"S.memberFilter='이달생일';go('members')",'home-birth']);
+  if(can('members'))stats.push(['이달 생일',birthdays.filter(x=>+(x[1].birth||'').slice(5,7)===_bm).length,'myeong','',"S.memberSearch='';go('members',{memberFilter:'이달생일'})",'home-birth']);
   const menu=[];
   if(can('members')&&(isAdmin()||['부장','총무'].includes(S.officerRole)))menu.push(['👥','교인관리',"go('members')",badgeCount('members')]);
   if(can('finance')&&(isAdmin()||['부장','총무','회계'].includes(S.officerRole)))menu.push(['💵','수입입력',"go('money',{finTab:'income'})",badgeCount('income')],['🧾','지출입력',"go('money',{finTab:'expense'})",badgeCount('expense')]);
@@ -2283,8 +2283,8 @@ function renderInner(){const _dOpen={};document.querySelectorAll('#view details[
   if((can('financeView')||can('members'))&&!(S.isTeacher&&!S.officerRole))menu.push(['📊','리포트',"go('report')",badgeCount('money')]);
   if(can('members')||can('financeView')||can('attendance')||S.isTeacher)menu.push(['🗂️','월례회 자료',"go('monthly')",badgeCount('monthly')]);
   if(can('export'))menu.push(['📗','Excel공유',"go('excel')"]);
-  if(can('members'))menu.push(['➕','교인등록',"go('members')",badgeCount('members')],['📥','엑셀가져오기',"go('import')"],['🌱','새신자',"S.memberFilter='새신자';go('members')",badgeCount('members')]);if(can('members')&&/장년/.test(deptName(S.deptId)))menu.push(['👨‍👩‍👧','모임·구역',"go('groups')"]);
-  if(talentEnabled()&&can('members')&&!S.isTeacher)menu.push(['🧒','아이들',"S.kidId='';go('kids')",badgeCount('members')]);
+  if(can('members'))menu.push(['➕','교인등록',"go('members')",badgeCount('members')],['📥','엑셀가져오기',"go('import')"],['🌱','새신자',"S.memberSearch='';go('members',{memberFilter:'새신자'})",badgeCount('members')]);if(can('members')&&/장년/.test(deptName(S.deptId)))menu.push(['👨‍👩‍👧','모임·구역',"go('groups')"]);
+  if(talentEnabled()&&can('members')&&!S.isTeacher)menu.push(['🧒','아이들',"S.memberSearch='';go('members',{memberFilter:'아이'})",badgeCount('members')]);
   if(talentEnabled()&&can('talent')&&!S.isTeacher)menu.push(['🪙','달란트통장',"go('talent')",badgeCount('talent')]);
   if(isAdmin())menu.push(['⛪','전교인',"go('allmembers')",badgeCount('members')]);
   if(bandUrlForDept(S.deptId))menu.push(['🟢','네이버밴드',"window.open(decodeURIComponent('"+encodeURIComponent(bandUrlForDept(S.deptId))+"'),'_blank','noopener')"]);if(can('members'))menu.push(['📌','게시판·공지',"go('board')",badgeCount('board')],['💬','질문하기',"go('ask')"]);
@@ -2998,7 +2998,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=144').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=145').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
