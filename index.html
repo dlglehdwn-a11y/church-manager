@@ -1240,7 +1240,7 @@ function saveMember(){
  const name=$('mName').value.trim();
  if(!name){alert('이름을 입력해 주세요.');return}
  const ed=editObj('members')||{};
- const obj={name,phone:$('mPhone').value.trim(),birth:$('mBirth').value,gender:$('mGender').value,position:$('mPosition').value,status:$('mStatus').value,group:$('mGroup').value.trim(),dept:($('mDept').value.trim()||deptName(S.deptId)),regDate:$('mRegDate').value,family:$('mFamily').value.trim(),address:$('mAddress').value.trim(),memo:$('mMemo').value,date:ed.date||today()};
+ const obj={name,phone:$('mPhone').value.trim(),birth:$('mBirth').value,grade:($('mGrade')?$('mGrade').value:''),gender:$('mGender').value,position:$('mPosition').value,status:$('mStatus').value,group:$('mGroup').value.trim(),dept:($('mDept').value.trim()||deptName(S.deptId)),regDate:$('mRegDate').value,family:$('mFamily').value.trim(),address:$('mAddress').value.trim(),memo:$('mMemo').value,date:ed.date||today()};
  const typeEl=$('mMemberType');
  const wasMinister=isMinisterMember(ed);
  let memberType=typeEl?typeEl.value:(ed.memberType||'');
@@ -2362,6 +2362,7 @@ function renderInner(){const _dOpen={};document.querySelectorAll('#view details[
   <div><label>사진</label><div style="display:flex;gap:10px;align-items:center;margin:6px 0">${avatarHtml({name:ed.name,photo:S._photo!==undefined?S._photo:ed.photo},64)}<span><label class="badge" style="cursor:pointer;padding:10px 14px;font-size:14px">📷 사진 선택 (카메라·앨범)<input type="file" accept="image/*" style="display:none" onchange="onPhotoPick(this)"></label> ${(S._photo!==undefined?S._photo:ed.photo)?'<button type="button" class="del" onclick="removePhoto()">사진 삭제</button>':''}<br><small>사진은 작게 줄여 저장됩니다. 이 부서 사람들만 봅니다.</small></span></div></div>
   <label>전화<input id="mPhone" value="${esc(ed.phone||'')}" placeholder="010-0000-0000"></label>
   <label>생년월일<input id="mBirth" type="date" value="${esc(ed.birth||'')}"></label>
+  <label>학년<select id="mGrade"><option value="">선택안함</option>${['유아','유치 3세','유치 4세','유치 5세','초등 1학년','초등 2학년','초등 3학년','초등 4학년','초등 5학년','초등 6학년','중등 1학년','중등 2학년','중등 3학년','고등 1학년','고등 2학년','고등 3학년'].map(g=>`<option ${ed.grade===g?'selected':''}>${g}</option>`).join('')}</select></label>
   <label>성별<select id="mGender"><option value="">선택안함</option>${['남','여'].map(g=>`<option ${ed.gender===g?'selected':''}>${g}</option>`).join('')}</select></label>
   ${classDept?`<label>구분<select id="mMemberType"><option value="아이" ${edKind==='아이'?'selected':''}>아이</option><option value="교사" ${edKind==='교사'?'selected':''}>교사</option><option value="교역자" ${edKind==='교역자'?'selected':''}>교역자</option></select></label>`:''}
   <label>직분<select id="mPosition">${POSITIONS.map(p=>`<option ${(edPos||(classDept&&edKind==='아이'?'어린이':'성도'))===p?'selected':''}>${p}</option>`).join('')}</select></label>
@@ -2994,7 +2995,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=131').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=132').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
