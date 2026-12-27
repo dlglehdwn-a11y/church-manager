@@ -1063,7 +1063,7 @@ function toggleMic(targetId){
 let _navStack=[];let _navBack=false;
 function navSnap(){return {tab:S.tab,planMonth:S.planMonth,planItem:S.planItem,postKind:S.postKind,postId:S.postId,kidsGroup:S.kidsGroup,kidId:S.kidId}}
 function go(tab,opts){stopMic();if(tab==='board'){S.boardWrite=false;S.noticeWrite=false}if(TAB_BADGE_KEY[tab])markSeen(TAB_BADGE_KEY[tab]);if(tab==='money'){markSeen('income');markSeen('expense')}if(tab==='report')markSeen('money');if(tab==='care')markSeen('care');if(tab==='allmembers')Object.keys(S.data.departments||{}).forEach(markDeptSeen);if(!_navBack&&S.tab&&S.tab!==tab){_navStack.push(navSnap());try{history.pushState({tab},'')}catch(e){}}_navBack=false;S.tab=tab;if(opts)Object.assign(S,opts);render();window.scrollTo(0,0)}
-window.addEventListener('popstate',()=>{if(S.selMode){S.selMode=false;S.sel={};render();return}const prev=_navStack.pop();if(prev){_navBack=true;go(prev.tab,prev)}else if(S.tab!=='home'){_navBack=true;go('home')}});
+window.addEventListener('popstate',()=>{const ph=document.getElementById('photoOverlay');if(ph){ph.remove();return}const dash=document.getElementById('dashOverlay');if(dash){dash.remove();return}if(S.selMode){S.selMode=false;S.sel={};render();return}const prev=_navStack.pop();if(prev){_navBack=true;go(prev.tab,prev)}else if(S.tab!=='home'){_navBack=true;go('home')}});
 function searchDebounce(id){clearTimeout(window._sd);window._sd=setTimeout(()=>renderKeep(id),700)}
 function renderKeep(id){render();const el=$(id);if(el){el.focus();try{el.setSelectionRange(el.value.length,el.value.length)}catch(e){}}}
 function shiftMonth(m,d){const[y,mo]=m.split('-').map(Number);const dt=new Date(y,mo-1+d,1);return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')}
@@ -1211,7 +1211,7 @@ function saveExpense(){
  if(!amt||amt<=0){alert('금액을 입력해 주세요.');return}
  saveForm('expenses',{date:$('eDate').value||today(),category:($('eCat')?$('eCat').value.trim():'')||'기타',amount:amt,payee:$('ePayee').value.trim(),name:$('ePayee').value.trim(),memo:$('eMemo').value});
 }
-function showPhoto(src){const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:#000d;z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';d.innerHTML='<img src="'+src+'" style="max-width:100%;max-height:100%;border-radius:12px">';d.onclick=()=>d.remove();document.body.appendChild(d)}
+function showPhoto(src){history.pushState({photo:1},'');const d=document.createElement('div');d.id='photoOverlay';d.style.cssText='position:fixed;inset:0;background:#000d;z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px';d.innerHTML='<img src="'+src+'" style="max-width:100%;max-height:100%;border-radius:12px">';d.onclick=()=>{d.remove();history.back()};document.body.appendChild(d)}
 function avatarHtml(o,size){
  size=size||44;
  if(o&&o.photo)return `<img class="avatar" src="${esc(o.photo)}" width="${size}" height="${size}" alt="" style="cursor:pointer" onclick="event.stopPropagation();showPhoto(this.src)">`;
@@ -2992,7 +2992,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=126').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=127').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
