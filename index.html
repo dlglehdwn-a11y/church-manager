@@ -1064,7 +1064,7 @@ function toggleMic(targetId){
 }
 let _navStack=[];let _navBack=false;
 function navSnap(){return {tab:S.tab,planMonth:S.planMonth,planItem:S.planItem,postKind:S.postKind,postId:S.postId,kidsGroup:S.kidsGroup,kidId:S.kidId}}
-function go(tab,opts){stopMic();if(tab!=='members'){S.edit=null;S.memberFormOpen=false}if(tab==='board'){S.boardWrite=false;S.noticeWrite=false}if(TAB_BADGE_KEY[tab])markSeen(TAB_BADGE_KEY[tab]);if(tab==='money'){markSeen('income');markSeen('expense')}if(tab==='report')markSeen('money');if(tab==='care')markSeen('care');if(tab==='allmembers')Object.keys(S.data.departments||{}).forEach(markDeptSeen);if(!_navBack&&S.tab&&S.tab!==tab){_navStack.push(navSnap());try{history.pushState({tab},'')}catch(e){}}_navBack=false;S.tab=tab;if(opts)Object.assign(S,opts);render();window.scrollTo(0,0)}
+function go(tab,opts){stopMic();if(tab!=='members'){S.edit=null;S.memberFormOpen=false}if(tab==='members'&&S.tab!=='members'&&!S.edit)S.memberFilter='전체';if(tab==='board'){S.boardWrite=false;S.noticeWrite=false}if(TAB_BADGE_KEY[tab])markSeen(TAB_BADGE_KEY[tab]);if(tab==='money'){markSeen('income');markSeen('expense')}if(tab==='report')markSeen('money');if(tab==='care')markSeen('care');if(tab==='allmembers')Object.keys(S.data.departments||{}).forEach(markDeptSeen);if(!_navBack&&S.tab&&S.tab!==tab){_navStack.push(navSnap());try{history.pushState({tab},'')}catch(e){}}_navBack=false;S.tab=tab;if(opts)Object.assign(S,opts);render();window.scrollTo(0,0)}
 window.addEventListener('popstate',()=>{if(window._photoClosing){window._photoClosing=false;return}const ph=document.getElementById('photoOverlay');if(ph){ph.remove();return}const dash=document.getElementById('dashOverlay');if(dash){dash.remove();return}if(S.selMode){S.selMode=false;S.sel={};render();return}const prev=_navStack.pop();if(prev){_navBack=true;go(prev.tab,prev)}else if(S.tab!=='home'){_navBack=true;go('home')}});
 function searchDebounce(id){clearTimeout(window._sd);window._sd=setTimeout(()=>renderKeep(id),700)}
 function renderKeep(id){render();const el=$(id);if(el){el.focus();try{el.setSelectionRange(el.value.length,el.value.length)}catch(e){}}}
@@ -2383,7 +2383,7 @@ function renderInner(){const _dOpen={};document.querySelectorAll('#view details[
   <div class="chips">${['전체','교역자','아이','교사','활동','새신자','휴면','전출','이달생일'].map(f=>`<button class="${S.memberFilter===f?'on':''}" onclick="S.memberFilter='${f}';render()">${f}</button>`).join('')}</div>
   ${q?'<div style="margin:8px 0 2px"><b>🔎 ‘'+esc(q)+'’ 검색 결과</b></div>':''}<small>${mems.length}명 표시 중</small>${bulkBarHtml()}
   ${mems.map(x=>{const o=x[1];return `<div class="row" style="align-items:flex-start"><span>${selBox(S.deptId+':'+x[0])}${avatarHtml(o,44)} <b>${esc(o.name)}</b> ${o.position?esc(o.position):''} ${classDept?`<span class="badge ${isTeacherMember(o)?'amber':'green'}">${memberKind(o)}</span>`:''} <span class="badge ${badge(memberStatus(o))}">${memberStatus(o)}</span> <span class="badge">${esc(o.dept||deptName(S.deptId))}</span>${classDept&&o.group?` <span class="badge">${esc(o.group)}</span>`:''}<br><small>${[o.phone,o.group,o.birth].filter(Boolean).map(esc).join(' · ')}</small>${(o&&o.memo)?'<br><small>'+esc(o.memo)+'</small>':''}</span><span style="white-space:nowrap">${o.phone?`<a href="tel:${esc(String(o.phone).replace(/[^0-9+]/g,''))}"><button class="sub" style="padding:6px 10px;font-size:13px">전화걸기</button></a>`:''} ${editBtn('members',x[0])} ${delBtn('members',x[0])}</span></div>`}).join('')||'<p>교인이 없습니다.</p>'}</div>`;
-  v.innerHTML=q?searchCard:regCard+searchCard;
+  v.innerHTML=(q||S.memberFilter!=='전체')?searchCard:regCard+searchCard;
  }
  if(S.tab==='money'){
   if(!can('financeView')){v.innerHTML='<div class="card warn">재정 권한이 없습니다.</div>';return}
@@ -2753,11 +2753,11 @@ function renderInner(){const _dOpen={};document.querySelectorAll('#view details[
   v.innerHTML=dashboardBannerHtml()+`<div class="card"><div class="classhead"><div><h3>🧒 ${esc(deptName(S.deptId))} 반별 한눈에</h3><small>교사 먼저, 그 아래 아이들이 반별로 보입니다.</small></div>
   ${canManageClasses()?'<button class="sub" onclick="addClass()">＋ 반 추가</button>':''}</div>
   <div class="grid">
-  <div class="stat" style="cursor:pointer" onclick="S.memberFilter='아이';go('members')"><span>전체 아이 ›</span><b data-countup="${kids.length}" data-format="myeong" data-count-key="kids-total">${kids.length}명</b></div>
-  <div class="stat" style="cursor:pointer" onclick="S.memberFilter='교사';go('members')"><span>교사 ›</span><b data-countup="${teachers.length}" data-format="myeong" data-count-key="kids-teachers">${teachers.length}명</b></div>
+  <div class="stat" style="cursor:pointer" onclick="S.kidId='';S.kidsGroup='전체';go('kids')"><span>전체 아이 ›</span><b data-countup="${kids.length}" data-format="myeong" data-count-key="kids-total">${kids.length}명</b></div>
+  <div class="stat" style="cursor:pointer" onclick="S.kidId='';S.kidsGroup='전체';go('kids')"><span>교사 ›</span><b data-countup="${teachers.length}" data-format="myeong" data-count-key="kids-teachers">${teachers.length}명</b></div>
   <div class="stat" style="cursor:pointer" onclick="document.getElementById('classChips')?.scrollIntoView({behavior:'smooth'})"><span>반</span><b data-countup="${groups.filter(g=>g!=='(반 없음)').length}" data-format="gae" data-count-key="kids-classes">${groups.filter(g=>g!=='(반 없음)').length}개</b></div>
   <div class="stat" style="cursor:pointer" onclick="go('att')"><span>최근 주일 출석 아이 ›</span><b data-countup="${sundayKidCount}" data-format="myeong" data-count-key="kids-sunday">${sundayKidCount}명</b><small>${sunday?esc(sunday.date)+' '+esc(sunday.service):'기록 없음'}</small></div>
-  <div class="stat" style="cursor:pointer" onclick="S.memberFilter='새신자';go('members')"><span>새신자 아이 ›</span><b data-countup="${newKids.length}" data-format="myeong" data-count-key="kids-new">${newKids.length}명</b></div>
+  <div class="stat" style="cursor:pointer" onclick="S.kidId='';S.kidsGroup='전체';go('kids')"><span>새신자 아이 ›</span><b data-countup="${newKids.length}" data-format="myeong" data-count-key="kids-new">${newKids.length}명</b></div>
   <div class="stat" style="cursor:pointer" onclick="document.getElementById('absentBox')?.scrollIntoView({behavior:'smooth'})"><span>3주 이상 결석 ›</span><b data-countup="${absent.length}" data-format="myeong" data-count-key="kids-absent">${absent.length}명</b><small>챙길 아이</small></div>
   </div>
   ${officers.length?`<div class="teacherstrip">${officers.map(t=>`<button class="teachercard" onclick="S.kidId='${t.id}';render()">${avatarHtml(t.o,40)}<span><b>${esc(t.o.name)}</b> <span class="badge amber">${esc(t.o.officerRole)}</span><small>${esc(t.o.phone||'연락처 없음')}</small></span></button>`).join('')}</div>`:''}
@@ -2998,7 +2998,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=140').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=141').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
