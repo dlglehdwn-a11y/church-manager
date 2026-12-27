@@ -991,26 +991,7 @@ function dashboardUrlForDept(deptId){
  if(d.dashboardUrl!==undefined)return d.dashboardUrl===OLD_MUSE_DASHBOARD_URL?ELEMENTARY_DASHBOARD_URL:(d.dashboardUrl||'');
  const nm=String(d.name||'');return nm.includes('유초등부')?ELEMENTARY_DASHBOARD_URL:(nm.includes('장년')?ADULT_DASHBOARD_URL:'');
 }
-function openDashboard(url){
- if(!url)return;
- const ua=navigator.userAgent||'';
- const isAndroid=/Android/i.test(ua);
- const isIOS=/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
- try{
-  const u=new URL(url);
-  if(isAndroid){
-   location.href='intent://'+u.host+u.pathname+u.search+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(url)+';end';
-   return;
-  }
-  if(isIOS){
-   const started=Date.now();
-   location.href=(u.protocol==='https:'?'googlechromes://':'googlechrome://')+u.host+u.pathname+u.search;
-   setTimeout(()=>{if(!document.hidden&&Date.now()-started<2500)window.open(url,'_blank','noopener')},1400);
-   return;
-  }
- }catch(e){}
- window.open(url,'_blank','noopener');
-}
+function openDashboard(url){if(!url)return;location.href=url}
 function dashboardBannerHtml(){
  const url=dashboardUrlForDept(S.deptId);
  if(!url)return '';
@@ -3009,7 +2990,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=114').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=115').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
