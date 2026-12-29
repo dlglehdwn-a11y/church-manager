@@ -9,11 +9,27 @@
 <meta name="apple-mobile-web-app-title" content="교회관리">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Malgun Gothic",sans-serif;background:#f6f4ef;color:#1c2733;padding-bottom:76px}
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Malgun Gothic",sans-serif;background:#f6f4ef;color:#1c2733;padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
 header{background:#f6f4ef;color:#1c2430;padding:16px;border-bottom:1px solid #e4dfd2;position:sticky;top:0;z-index:8}
 header b{font-size:22px}header small{color:#7c7668;display:block;margin-top:4px}
 main{max-width:980px;margin:0 auto;padding:10px}
 .card{background:#fff;border-radius:16px;padding:12px 14px;margin:8px 0;box-shadow:0 2px 10px #1e3a5f14}
+.auth-card{max-width:440px;margin:20px auto;padding:20px}
+.auth-card h2{margin:12px 0 10px;font-size:20px}
+.auth-tabs{margin:0 0 12px;gap:6px}
+.auth-tabs button{padding:10px 6px;font-size:14px;white-space:nowrap}
+.auth-submit{width:100%;margin-top:8px;padding:13px 18px;font-weight:700}
+.auth-msg{font-weight:700;color:#b91c1c;margin:10px 0 0;font-size:14px;line-height:1.45}
+.auth-msg:empty{display:none;margin:0}
+.auth-divider{display:flex;align-items:center;gap:10px;margin:14px 0 10px;color:#94a3b8;font-size:12px}
+.auth-divider::before,.auth-divider::after{content:'';flex:1;height:1px;background:#e2e8f0}
+.auth-link{background:none;color:#475569;padding:6px 4px;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+.auth-link-row{text-align:right;margin:2px 0 0}
+.auth-google{width:100%;background:#fff;color:#1c2733;border:1px solid #d7e0ea;font-weight:600}
+.auth-help{display:block;margin-top:8px;line-height:1.45}
+.auth-util-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.auth-util-row button{flex:1 1 160px;font-size:14px;padding:10px 12px}
+@media(max-width:480px){.auth-card{margin:10px auto;padding:16px}.auth-tabs button{font-size:13px;padding:9px 4px}}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}@media(min-width:1024px){.grid{grid-template-columns:repeat(6,1fr)}.menu{grid-template-columns:repeat(7,1fr)}}
 .stat{background:#fff;border-radius:12px;padding:8px;box-shadow:0 2px 10px #1e3a5f14}.stat span{color:#64748b;font-size:12px}.stat b{font-size:16px;display:block;margin-top:2px;color:#1d4ed8;white-space:nowrap}.stat small{font-size:11px;line-height:1.3}
 .menu{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
@@ -75,7 +91,7 @@ h3{margin:6px 0 8px}h4{margin:10px 0 6px}.row{padding:8px 0}
 .ticker{overflow:hidden;background:#1e3a5f;color:#fff;border-radius:10px;padding:8px 0;margin-bottom:10px;white-space:nowrap;cursor:pointer}.ticker span{display:inline-block;padding-left:12px;animation:tick 24s linear infinite}@keyframes tick{from{transform:translateX(100vw)}to{transform:translateX(-100%)}}.menu button,nav button{position:relative}.countbadge{position:absolute;top:-6px;right:-6px;background:#dc2626;color:#fff;border-radius:999px;min-width:20px;height:20px;line-height:20px;padding:0 5px;font-size:12px;font-weight:800;text-align:center;box-shadow:0 1px 4px #0004;z-index:2}.headbtns button{position:relative}
 #absentBox,#classChips{scroll-margin-top:150px}
 </style></head><body>
-<header><div class="headbar"><div style="min-width:0"><b id="headChurch" style="cursor:pointer;white-space:nowrap" onclick="go('home')">⛪ 교회 관리 시스템</b><small id="who"></small></div><div class="headbtns hide" id="headTopBtns" style="flex:0 0 auto;margin-left:auto"><button class="sub" id="headBell" onclick="clearPushBadge();go(S.tab==='alerts'?'home':'alerts')" title="알림 모음">🔔</button><button class="sub" id="headSettings" onclick="go('settings')">설정</button></div></div><div class="headbtns hide" id="headBtns" style="margin-top:8px"><input id="headSearch" type="search" name="church-member-search" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" placeholder="🔍 교인 검색" readonly onfocus="this.removeAttribute('readonly');if(this.value.includes('@'))this.value=''" style="width:108px;flex:0 0 108px;padding:9px 8px;margin:0" onkeydown="if(event.key==='Enter')headMemberSearch()"><button id="headAddMember" onclick="openMemberForm()">+ 교인등록</button><span id="headDepts" style="display:flex;gap:6px;flex-wrap:wrap;width:100%"></span></div></div></header>
+<header><div class="headbar"><div style="min-width:0"><b id="headChurch" style="cursor:pointer;white-space:nowrap" onclick="go('home')">⛪ 교회 관리 시스템</b><small id="who"></small></div><div class="headbtns hide" id="headTopBtns" style="flex:0 0 auto;margin-left:auto"><button class="sub" id="headBell" onclick="clearPushBadge();go(S.tab==='alerts'?'home':'alerts')" title="알림 모음">🔔</button><button class="sub" id="headSettings" onclick="go('settings')">설정</button></div></div><div class="headbtns hide" id="headBtns" style="margin-top:8px"><input id="headSearch" type="search" name="church-member-search" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" placeholder="🔍 교인 검색" readonly onfocus="this.removeAttribute('readonly');if(this.value.includes('@'))this.value=''" style="flex:1 1 150px;min-width:140px;max-width:220px;padding:9px 10px;margin:0" onkeydown="if(event.key==='Enter')headMemberSearch()"><button id="headAddMember" onclick="openMemberForm()">+ 교인등록</button><span id="headDepts" style="display:flex;gap:6px;flex-wrap:wrap;width:100%"></span></div></div></header>
 <main>
 <section id="setup" class="card hide">
 <h2>처음 설정 — 무료 서버(Firebase) 연결</h2>
@@ -86,31 +102,40 @@ h3{margin:6px 0 8px}h4{margin:10px 0 6px}.row{padding:8px 0}
 <button class="sub" onclick="demo()">체험 모드로 시작 (이 기기만)</button>
 </section>
 
-<section id="auth" class="card hide">
+<section id="auth" class="card auth-card hide">
+<div class="tabs2 auth-tabs" role="tablist" aria-label="로그인 및 가입 방식">
+<button type="button" id="tabLogin" class="on" role="tab" aria-selected="true" onclick="mode('login')">로그인</button>
+<button type="button" id="tabJoin" role="tab" aria-selected="false" onclick="mode('join')">초대 코드로 가입</button>
+<button type="button" id="tabCreate" role="tab" aria-selected="false" onclick="mode('create')">새 교회 만들기</button>
+</div>
 <h2 id="authTitle">로그인</h2>
-<div id="joinBox" class="hide"><label>초대 코드<input id="invite" placeholder="예: ABC123"></label></div>
-<div id="churchBox" class="hide"><label>교회 이름<input id="church" placeholder="예: 금천중앙교회"></label><small>부서(장년·청년·청소년·유초등부·유아유치)는 자동으로 만들어집니다.</small></div>
-<label>이름<input id="name" placeholder="담당자 이름"></label>
-<label>이메일<input id="email" type="email"></label>
-<label>비밀번호<input id="pw" type="password"></label>
-<label style="display:flex;gap:8px;align-items:center"><input id="rememberLogin" type="checkbox" checked style="width:auto"> 로그인 상태 저장 (다음에 열면 자동 로그인)</label>
-<button onclick="doAuth()">시작하기</button>
-<p id="authMsg" style="font-weight:bold;color:#b91c1c;min-height:24px"></p>
-<p><button class="sub" style="width:100%" onclick="resetPassword()">비밀번호 찾기 (재설정 메일 받기)</button></p>
-<p><button class="sub" style="width:100%" onclick="googleAuth()">G&nbsp; 구글로 로그인</button></p>
-<small>구글 계정으로 처음 들어오시는 분은 위에서 초대 코드로 가입 또는 새 교회 만들기를 먼저 고른 뒤 구글 로그인을 누르세요. 한 번 로그인하면 이 기기에서는 로그인 상태가 저장돼 다음부터 바로 열립니다.</small>
-<p><button class="sub" onclick="mode('login')">로그인</button>
-<button class="sub" onclick="mode('join')">초대 코드로 가입</button>
-<button class="sub" onclick="mode('create')">새 교회 만들기</button></p>
-<p><button class="sub" id="installAppBtn" style="width:100%" onclick="installApp()">📱 내 폰에 앱으로 설치하기</button></p>
-<p><button class="sub" onclick="resetLogin()">로그아웃하고 새로 로그인</button> <button class="sub" onclick="demo()">체험 모드로 시작 (이 기기만)</button></p>
+<form id="authForm" onsubmit="event.preventDefault();doAuth()">
+<div id="joinBox" class="hide"><label>초대 코드<input id="invite" placeholder="예: ABC123" autocomplete="one-time-code" autocapitalize="characters"></label></div>
+<div id="churchBox" class="hide"><label>교회 이름<input id="church" placeholder="예: 금천중앙교회" autocomplete="organization"></label><small style="display:block;margin-bottom:4px">부서(장년·청년·청소년·유초등부·유아유치)는 자동으로 만들어집니다.</small></div>
+<div id="nameBox" class="hide"><label>이름<input id="name" placeholder="담당자 이름" autocomplete="name"></label></div>
+<label>이메일<input id="email" type="email" placeholder="example@church.org" autocomplete="email" required></label>
+<label>비밀번호<input id="pw" type="password" placeholder="6자 이상" autocomplete="current-password" required></label>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0 6px">
+<label style="display:flex;gap:8px;align-items:center;cursor:pointer"><input id="rememberLogin" type="checkbox" checked style="width:auto;margin:0"> 로그인 상태 저장</label>
+<span id="resetPwWrap"><button type="button" class="auth-link" onclick="resetPassword()">비밀번호 찾기</button></span>
+</div>
+<button type="submit" class="auth-submit" id="authSubmitBtn">로그인</button>
+</form>
+<p id="authMsg" class="auth-msg"></p>
+<div class="auth-divider">또는</div>
+<button type="button" class="auth-google" onclick="googleAuth()">G&nbsp; 구글로 로그인</button>
+<small class="auth-help">구글 계정으로 처음 들어오시는 분은 위에서 <b>초대 코드로 가입</b> 또는 <b>새 교회 만들기</b>를 먼저 고른 뒤 구글 로그인을 누르세요. 한 번 로그인하면 이 기기에서는 로그인 상태가 저장돼 다음부터 바로 열립니다.</small>
+<p style="margin:12px 0 0"><button type="button" class="sub" id="installAppBtn" style="width:100%" onclick="installApp()">📱 내 폰에 앱으로 설치하기</button></p>
+<div class="auth-util-row">
+<button type="button" class="sub" onclick="demo()">체험 모드로 시작 (이 기기만)</button>
+<button type="button" class="auth-link" id="resetLoginBtn" onclick="resetLogin()">다른 계정으로 새로 로그인</button>
+</div>
 </section>
 
 <section id="app" class="hide">
 <div class="card hide" id="topCard"><b id="churchName"></b><br><small id="inviteInfo"></small>
 <div id="deptBox"></div><div id="memberAdmin"></div><p><button class="sub" id="copyBtn" onclick="copyInvite()">초대 링크 복사</button>
-<button class="sub" id="exportBtn" onclick="go('excel')">Excel공유</button>
-<button class="sub" onclick="logout()">로그아웃</button></p></div>
+<button class="sub" id="exportBtn" onclick="go('excel')">Excel공유</button></p></div>
 <nav id="tabs"></nav>
 <div id="view"></div>
 </section>
@@ -443,7 +468,17 @@ function demo(){
  }
  S.deptId=Object.keys(S.data.departments)[0]||null;S.myDeptId=S.deptId;const _dp=(S.data.authMembers||{}).demo;if(_dp&&_dp.name)S.user.name=_dp.name;enter();
 }
-function mode(m){S.mode=m;$('joinBox').classList.toggle('hide',m!=='join');$('churchBox').classList.toggle('hide',m!=='create');$('authTitle').textContent={login:'로그인',join:'초대 코드로 가입',create:'새 교회 만들기'}[m]}
+function mode(m){
+ S.mode=m;
+ $('joinBox').classList.toggle('hide',m!=='join');
+ $('churchBox').classList.toggle('hide',m!=='create');
+ if($('nameBox'))$('nameBox').classList.toggle('hide',m==='login');
+ if($('resetPwWrap'))$('resetPwWrap').classList.toggle('hide',m!=='login');
+ if($('pw'))$('pw').setAttribute('autocomplete',m==='login'?'current-password':'new-password');
+ $('authTitle').textContent={login:'로그인',join:'초대 코드로 가입',create:'새 교회 만들기'}[m];
+ if($('authSubmitBtn'))$('authSubmitBtn').textContent={login:'로그인',join:'시작하기',create:'새 교회 시작하기'}[m];
+ [['tabLogin','login'],['tabJoin','join'],['tabCreate','create']].forEach(([id,k])=>{const el=$(id);if(el){el.classList.toggle('on',m===k);el.setAttribute('aria-selected',m===k?'true':'false')}});
+}
 function authErrText(e){
  const map={'auth/invalid-email':'이메일 형식이 맞지 않습니다.','auth/wrong-password':'비밀번호가 맞지 않습니다.','auth/invalid-credential':'이메일 또는 비밀번호가 맞지 않습니다.','auth/user-not-found':'등록되지 않은 이메일입니다. 처음이면 새 교회 만들기를 눌러 주세요.','auth/weak-password':'비밀번호는 6자 이상으로 정해 주세요.','auth/email-already-in-use':'이미 가입된 이메일입니다. 비밀번호가 맞으면 그대로 이어서 진행합니다.','auth/too-many-requests':'시도가 너무 많습니다. 잠시 뒤 다시 해 주세요.','auth/network-request-failed':'인터넷 연결을 확인해 주세요.'};
  if(e&&e.code&&map[e.code])return map[e.code];
@@ -2205,7 +2240,7 @@ function renderInner(){const _dOpen={};document.querySelectorAll('#view details[
  $('copyBtn').classList.toggle('hide',!isAdmin()||!S.deptId);
  $('exportBtn').classList.toggle('hide',!can('export'));
  if(isAdmin()){
-  $('deptBox').innerHTML='<b>부서</b><div class="chips">'+Object.entries(S.data.departments).map(([id,d])=>`<button class="${S.deptId===id?'on':''}" onclick="switchDept('${id}')">${esc(d.name)}</button>`).join('')+'<button onclick="addDept()">＋ 부서 추가</button></div><small>관리자는 모든 부서를 볼 수 있습니다. 부서마다 초대 링크가 따로 있어 담당자는 자기 부서만 봅니다.</small>'+(S.deptId?'<div style="margin-top:10px"><b>'+esc(deptName(S.deptId))+' 대시보드 연결</b><input id="dashUrl" placeholder="https://... (비우면 연결 해제)" value="'+esc(dashboardUrlForDept(S.deptId))+'"><button class="sub" onclick="setDashboardUrl()">대시보드 링크 저장</button><div style="margin-top:10px"><b>'+esc(deptName(S.deptId))+' 네이버 밴드 연결</b><input id="bandUrl" placeholder="밴드 초대 링크 https://band.us/..." value="'+esc(bandUrlForDept(S.deptId))+'"><button class="sub" onclick="setBandUrl()">밴드 링크 저장</button><small>유초등부·유아유치부마다 따로 넣으면 그 부서 빠른 메뉴에 네이버밴드 버튼이 뜹니다.</small></div><label style="display:block;margin-top:10px"><input type="checkbox" style="width:auto" '+(talentEnabled(S.deptId)?'checked':'')+' onchange="setTalentEnabled(this.checked)"> 달란트 통장 사용 (유초등부는 기본 켜짐)</label></div>':'');
+  $('deptBox').innerHTML='<b>부서</b><div class="chips">'+Object.entries(S.data.departments).map(([id,d])=>`<button class="${S.deptId===id?'on':''}" onclick="switchDept('${id}')">${esc(d.name)}</button>`).join('')+'<button onclick="addDept()">＋ 부서 추가</button></div><small>관리자는 모든 부서를 볼 수 있습니다. 부서마다 초대 링크가 따로 있어 담당자는 자기 부서만 봅니다.</small>'+(S.deptId?'<div style="margin-top:10px"><b>'+esc(deptName(S.deptId))+' 대시보드 연결</b><input id="dashUrl" placeholder="https://... (비우면 연결 해제)" value="'+esc(dashboardUrlForDept(S.deptId))+'"><button class="sub" onclick="setDashboardUrl()">대시보드 링크 저장</button><div style="margin-top:12px"><b>'+esc(deptName(S.deptId))+' 네이버 밴드 연결</b><input id="bandUrl" placeholder="밴드 초대 링크 https://band.us/..." value="'+esc(bandUrlForDept(S.deptId))+'"><button class="sub" onclick="setBandUrl()">밴드 링크 저장</button><small style="display:block;margin-top:6px;line-height:1.45">유초등부·유아유치부마다 따로 넣으면 그 부서 빠른 메뉴에 네이버밴드 버튼이 뜹니다.</small></div><label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" style="width:auto;margin:0" '+(talentEnabled(S.deptId)?'checked':'')+' onchange="setTalentEnabled(this.checked)"> 달란트 통장 사용 (유초등부는 기본 켜짐)</label></div>':'');
   const permLabels=[['members','교인'],['finance','재정 입력·수정'],['financeView','재정 보기'],['ministry','기도·사역'],['visits','심방'],['attendance','출석'],['delete','삭제'],['export','엑셀'],['privatePrayer','비공개 기도(사역자)'],['talent','달란트']];
   const ownerUid=S.data.meta.admin;
   const owner=S.data.authMembers[ownerUid]||{};const ownerNames=[ownerUid,...Object.keys(S.data.meta.owners||{})].filter((v,i,a)=>a.indexOf(v)===i).map(id=>{const a=S.data.authMembers[id]||{};return memberDisplayName(id,a)}).join(', ');
@@ -2516,10 +2551,10 @@ function renderInner(){const _dOpen={};document.querySelectorAll('#view details[
   <label>예배<select onchange="S.attService=this.value;S.attKey='';render()">${SERVICES.map(s2=>`<option ${S.attService===s2?'selected':''}>${s2}</option>`).join('')}</select></label></div>
   ${can('members')?`${isClassDept()?`<div class="chips"><button class="${!S.attClass?'on':''}" onclick="S.attClass='';render()">전체 반</button>${deptClassNames().map(g=>`<button class="${S.attClass===g?'on':''}" onclick="S.attClass='${esc(g)}';render()">${classIcon(g)} ${esc(g)}</button>`).join('')}</div><small>반 선생님·부장·총무 모두 반별로 출결을 체크할 수 있습니다.</small>`:''}<input id="attSearch" placeholder="이름 검색" value="${esc(S.attSearch)}" oninput="S.attSearch=this.value;searchDebounce('attSearch')" oncompositionend="S.attSearch=this.value;searchDebounce('attSearch')">
   <p><b>출석 ${count}명</b> / 전체 ${mems.length}명 · 교사·임원 ${teacherCount}/${teacherMems.length}명 · 아이 ${kidCount}/${kidMems.length}명</p>
-  ${isClassDept()?`<h4>👩‍🏫 교사·임원 출석</h4><div class="attgrid">${shownTeachers.map(attBtn).join('')||'<p>등록된 교사·임원이 없습니다. 교인 등록에서 구분을 교사로 정하거나 임원으로 지정하세요.</p>'}</div>
-  <h4>🧒 아이 출석</h4><div class="attgrid">${shownKids.map(attBtn).join('')||'<p>등록된 아이가 없습니다.</p>'}</div>
+  ${isClassDept()?`<h4>👩‍🏫 교사·임원 출석</h4>${shownTeachers.length?`<div class="attgrid">${shownTeachers.map(attBtn).join('')}</div>`:'<p style="margin:6px 0;color:#64748b">등록된 교사·임원이 없습니다. 교인 등록에서 구분을 교사로 정하거나 임원으로 지정하세요.</p>'}
+  <h4>🧒 아이 출석</h4>${shownKids.length?`<div class="attgrid">${shownKids.map(attBtn).join('')}</div>`:'<p style="margin:6px 0;color:#64748b">등록된 아이가 없습니다.</p>'}
   ${shownOthers.length?`<h4>그 밖의 교인</h4><div class="attgrid">${shownOthers.map(attBtn).join('')}</div>`:''}`
-  :`<div class="attgrid">${shown.map(attBtn).join('')||'<p>교인이 없습니다. 먼저 교인을 등록하세요.</p>'}</div>`}
+  :`${shown.length?`<div class="attgrid">${shown.map(attBtn).join('')}</div>`:'<p style="margin:6px 0;color:#64748b">교인이 없습니다. 먼저 교인을 등록하세요.</p>'}`}
   <button class="sub" onclick="attAll(true)">전체 선택</button> <button class="sub" onclick="attAll(false)">전체 해제</button> <button onclick="attSave()">출석 저장</button>`
   :'<p>교인 명단을 보려면 교인 권한도 필요합니다. 관리자에게 요청하세요.</p>'}</div>`;
  }
@@ -3020,7 +3055,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=149').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=150').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
@@ -3033,6 +3068,7 @@ function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge
  try{if(localStorage.getItem('cm-email'))$('email').value=localStorage.getItem('cm-email');if(localStorage.getItem('cm-name'))$('name').value=localStorage.getItem('cm-name')}catch(e){}
  $('auth').classList.remove('hide');
  if(h.get('join')){mode('join');$('invite').value=h.get('join')}
+ else mode('login');
  S.auth.onAuthStateChanged(async u=>{
   if(u&&!S.ws&&!h.get('join')){
    S.user={uid:u.uid,name:u.displayName||u.email,email:u.email};
