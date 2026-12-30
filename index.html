@@ -1216,7 +1216,7 @@ function startEdit(kind,id){
  const o=D()[kind][id]||{};window._skipRestore=true;S.edit={kind,id};
  if(kind==='offerings'){window._oKind=offeringType(o)||'주일헌금';go('money',{finTab:'income'})}
  else if(kind==='expenses'){window._eCat=o.category||'기타';go('money',{finTab:'expense'})}
- else if(kind==='members'){S._photo=undefined;go('members');setTimeout(()=>{const el=document.querySelector('#view details');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},80)}
+ else if(kind==='members'){S._photo=undefined;go('members');setTimeout(()=>{const el=document.getElementById('memberEditCard');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},80)}
  else if(kind==='visits'){window._vType=o.visitType||'가정';go('care',{careTab:'visits'})}
  else if(kind==='prayers'||kind==='prayersPrivate')go('care',{careTab:'prayers'});
 }
@@ -2412,7 +2412,7 @@ function renderInner(){const _dOpen={};document.querySelectorAll('#view details[
   const edPos=POSITIONS.includes(ed.position)?ed.position:(edIsMinister?String(ed.officerRole||'').replace('담당 ','').trim():'');
   const classOptions=deptClassNames();
   S._visibleSelKeys=mems.map(x=>S.deptId+':'+x[0]);
-  const regCard=`<div class="card"><details ${(S.edit&&S.edit.kind==='members')||S.memberFormOpen?'open':''}><summary style="cursor:pointer;font-weight:700;font-size:18px">${S.edit&&S.edit.kind==='members'?'교인 수정':'교인 등록 (눌러서 펼치기)'}</summary>
+  const regCard=`<div class="card" id="memberEditCard"><details ${(S.edit&&S.edit.kind==='members')||S.memberFormOpen?'open':''}><summary style="cursor:pointer;font-weight:700;font-size:18px">${S.edit&&S.edit.kind==='members'?'교인 수정':'교인 등록 (눌러서 펼치기)'}</summary>
   <div class="formgrid">
   <label>이름 *<input id="mName" value="${esc(ed.name||'')}" placeholder="이름"></label>
   <div><label>사진</label><div style="display:flex;gap:10px;align-items:center;margin:6px 0">${avatarHtml({name:ed.name,photo:S._photo!==undefined?S._photo:ed.photo},64)}<span><label class="badge" style="cursor:pointer;padding:10px 14px;font-size:14px">📷 사진 선택 (카메라·앨범)<input type="file" accept="image/*" style="display:none" onchange="onPhotoPick(this)"></label> ${(S._photo!==undefined?S._photo:ed.photo)?'<button type="button" class="del" onclick="removePhoto()">사진 삭제</button>':''}<br><small>사진은 작게 줄여 저장됩니다. 이 부서 사람들만 봅니다.</small></span></div></div>
@@ -2437,7 +2437,7 @@ function renderInner(){const _dOpen={};document.querySelectorAll('#view details[
   <div class="chips">${['전체','교역자','아이','교사','활동','새신자','휴면','전출','이달생일'].map(f=>`<button class="${S.memberFilter===f?'on':''}" onclick="S.memberFilter='${f}';render()">${f}</button>`).join('')}</div>
   ${q?'<div style="margin:8px 0 2px"><b>🔎 ‘'+esc(q)+'’ 검색 결과</b></div>':''}<small>${mems.length}명 표시 중</small>${bulkBarHtml()}
   ${mems.map(x=>{const o=x[1];return `<div class="row" style="align-items:flex-start"><span>${selBox(S.deptId+':'+x[0])}${avatarHtml(o,44)} <b>${esc(o.name)}</b> ${o.position?esc(o.position):''} ${classDept?`<span class="badge ${isTeacherMember(o)?'amber':'green'}">${memberKind(o)}</span>`:''} <span class="badge ${badge(memberStatus(o))}">${memberStatus(o)}</span> <span class="badge">${esc(o.dept||deptName(S.deptId))}</span>${classDept&&o.group?` <span class="badge">${esc(o.group)}</span>`:''}<br><small>${[o.phone,o.group,o.birth].filter(Boolean).map(esc).join(' · ')}</small>${(o&&o.memo)?'<br><small>'+esc(o.memo)+'</small>':''}</span><span style="white-space:nowrap">${o.phone?`<a href="tel:${esc(String(o.phone).replace(/[^0-9+]/g,''))}"><button class="sub" style="padding:6px 10px;font-size:13px">전화걸기</button></a>`:''} ${editBtn('members',x[0])} ${delBtn('members',x[0])}</span></div>`}).join('')||'<p>교인이 없습니다.</p>'}</div>`;
-  v.innerHTML=(q||S.memberFilter!=='전체')?searchCard:regCard+searchCard;
+  v.innerHTML=((q||S.memberFilter!=='전체')&&!(S.edit&&S.edit.kind==='members')&&!S.memberFormOpen)?searchCard:regCard+searchCard;
  }
  if(S.tab==='money'){
   if(!can('financeView')){v.innerHTML='<div class="card warn">재정 권한이 없습니다.</div>';return}
@@ -3055,7 +3055,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=150').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=151').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
