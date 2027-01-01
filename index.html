@@ -2061,7 +2061,19 @@ async function saveBoardPost(){
  if(f.size>700*1024)return alert('첨부 파일은 700KB 이하만 가능합니다. 큰 문서는 드라이브 링크를 본문에 적어 주세요.');
  const r=new FileReader();r.onload=()=>done({name:f.name,data:r.result});r.readAsDataURL(f);
 }
-function saveMeetingNote(m){if(!canWriteKind('meetingNotes')){alert('회의록을 저장할 권한이 없습니다.');return}const txt=$('meetingNote').value;const prev=D().meetingNotes[m]||{};const obj=Object.assign({},prev,{month:m,text:txt,byName:myName(),updatedAt:new Date().toISOString()});D().meetingNotes[m]=obj;if(S.demo)persist('deptData/'+S.deptId+'/meetingNotes/'+m,obj);else wsRef().child('deptData/'+S.deptId+'/meetingNotes/'+m).update(obj).catch(e=>alert('저장 권한이 없습니다: '+e.message));alert('회의록을 저장했습니다. 선생님들과 함께 볼 수 있습니다.');render()}
+function saveMeetingNote(m){
+ if(!canWriteKind('meetingNotes')){alert('회의록을 저장할 권한이 없습니다.');return}
+ const el=$('meetingNote');
+ if(!el){alert('회의록 입력칸을 찾을 수 없습니다. 화면을 새로 열어 주세요.');return}
+ if(el.getAttribute('data-month')&&el.getAttribute('data-month')!==m){alert('보고 있는 달과 저장할 달이 달라 저장하지 않았습니다. 화면을 새로 열어 주세요.');return}
+ const txt=el.value;
+ const d=D();if(!d.meetingNotes||typeof d.meetingNotes!=='object')d.meetingNotes={};
+ const prev=d.meetingNotes[m]||{};
+ const obj=Object.assign({},prev,{month:m,text:txt,byName:myName(),updatedAt:new Date().toISOString()});
+ const okMsg='회의록을 저장했습니다. 선생님들과 함께 볼 수 있습니다.';
+ if(S.demo){d.meetingNotes[m]=obj;persist('deptData/'+S.deptId+'/meetingNotes/'+m,obj);alert(okMsg);render();return}
+ wsRef().child('deptData/'+S.deptId+'/meetingNotes/'+m).update(obj).then(()=>{d.meetingNotes[m]=obj;alert(okMsg);render()}).catch(e=>{if(prev&&Object.keys(prev).length)d.meetingNotes[m]=prev;else delete d.meetingNotes[m];alert('저장하지 못했습니다: '+e.message)});
+}
 function downloadMonthlyExcel(){
  const m=S.monthlyMonth||today().slice(0,7);
  const rows=monthlyReportText(m).split('\n').map(l=>'"'+l.replace(/"/g,'""')+'"');
@@ -2234,8 +2246,8 @@ function noticesHtml(){
  if(!recent.length)return '';
  return '<div class="card" style="border:2px solid #fde68a;background:#fffbeb"><h3>📢 이번 주 공지</h3>'+recent.map(x=>'<div class="row"><span><b>'+esc(x[1].title)+'</b><br><small>'+esc(x[1].body||'')+'</small></span><small>'+esc(x[1].date||'')+'</small></div>').join('')+'</div>';
 }
-function render(){const _snap={};const _tab=S.tab;document.querySelectorAll('#view input[id],#view select[id],#view textarea[id]').forEach(el=>{if(el.type!=='file')_snap[el.id]={v:el.value,c:el.checked}});const _ae=document.activeElement;const _fid=_ae&&_ae.id&&_snap[_ae.id]?_ae.id:'';const _sel=_ae&&typeof _ae.selectionStart==='number'?_ae.selectionStart:null;renderInner();if(window._skipRestore){window._skipRestore=false;return}if(S.tab!==_tab)return;for(const id in _snap){const el=document.getElementById(id);if(!el||el.type==='file')continue;if(el.type==='checkbox'||el.type==='radio')el.checked=_snap[id].c;else if(el.value!==_snap[id].v)el.value=_snap[id].v}if(_fid){const el=document.getElementById(_fid);if(el){el.focus();if(_sel!==null&&el.setSelectionRange)try{el.setSelectionRange(_sel,_sel)}catch(e){}}}}
-function renderInner(){const _dOpen={};document.querySelectorAll('#view details[id]').forEach(el=>{_dOpen[el.id]=el.open});window._dOpen=_dOpen;
+function render(){const _snap={};const _tab=S.tab;const _noteMonthPrev=S._noteMonthRendered||'';document.querySelectorAll('#view input[id],#view select[id],#view textarea[id]').forEach(el=>{if(el.type!=='file')_snap[el.id]={v:el.value,c:el.checked}});const _ae=document.activeElement;const _fid=_ae&&_ae.id&&_snap[_ae.id]?_ae.id:'';const _sel=_ae&&typeof _ae.selectionStart==='number'?_ae.selectionStart:null;renderInner();if(window._skipRestore){window._skipRestore=false;return}if(S.tab!==_tab)return;const _noteMonthChanged=(S._noteMonthRendered||'')!==_noteMonthPrev;for(const id in _snap){const el=document.getElementById(id);if(!el||el.type==='file')continue;if(id==='meetingNote'&&_noteMonthChanged)continue;if(el.type==='checkbox'||el.type==='radio')el.checked=_snap[id].c;else if(el.value!==_snap[id].v)el.value=_snap[id].v}if(_fid&&!(_fid==='meetingNote'&&_noteMonthChanged)){const el=document.getElementById(_fid);if(el){el.focus();if(_sel!==null&&el.setSelectionRange)try{el.setSelectionRange(_sel,_sel)}catch(e){}}}}
+function renderInner(){const _dOpen={};document.querySelectorAll('#view details[id]').forEach(el=>{_dOpen[el.id]=el.open});window._dOpen=_dOpen;S._noteMonthRendered='';
  const myMember=(S.memberId&&D().members&&D().members[S.memberId])||Object.values(D().members||{}).find(x=>x.name===(S.user&&S.user.name))||{};
  const myPosition=myMember.position&&![S.officerRole,'교사'].includes(myMember.position)?myMember.position:'';
  const myOfficer=['부장','총무','회계','서기'].includes(S.officerRole||myMember.officerRole)?(S.officerRole||myMember.officerRole):'';
@@ -2596,7 +2608,9 @@ function renderInner(){const _dOpen={};document.querySelectorAll('#view details[
   const wonRow=(label,p,c)=>`<div class="row"><span>${label}</span><span style="text-align:right"><small>${monthLabel(prev.month)}</small> <b>${won(p)}</b> → <small>${monthLabel(cur.month)}</small> <b style="color:#1d4ed8">${won(c)}</b><br><small>${deltaText(c,p,'원')}</small></span></div>`;
   const maxAtt=Math.max(1,prev.attAvg,cur.attAvg);
   const maxFin=Math.max(1,prev.income,cur.income,prev.expense,cur.expense);
-  v.innerHTML=dashboardBannerHtml()+`<div class="card"><details id="monthlyNote" open><summary style="cursor:pointer;font-weight:700;font-size:18px">📝 안건 기록·회의록 메모</summary><small>안건·결정 사항·다음 달 준비를 적어 저장하면 선생님들과 함께 볼 수 있습니다. 복사·엑셀·문서 파일에도 함께 들어갑니다.</small><textarea id="meetingNote" rows="8" placeholder="예: 안건 1. 겨울나들이 차량 준비\n결정: ...">${esc(((D().meetingNotes||{})[m]||{}).text||'')}</textarea><p><button onclick="saveMeetingNote('${m}')">회의록 저장</button> ${((D().meetingNotes||{})[m]||{}).updatedAt?'<small>마지막 저장 '+esc(new Date(((D().meetingNotes||{})[m]).updatedAt).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:false}).slice(0,20))+' · '+esc(authorName((D().meetingNotes||{})[m]))+'</small>':''}</p></details></div>
+  S._noteMonthRendered=m;
+  v.innerHTML=dashboardBannerHtml()+`<div class="card"><div class="monthnav"><button class="sub" onclick="S.monthlyMonth=shiftMonth(S.monthlyMonth||'${m}',-1);render()">◀ 이전 달</button><input type="month" value="${m}" onchange="S.monthlyMonth=this.value;render()"><button class="sub" onclick="S.monthlyMonth=shiftMonth(S.monthlyMonth||'${m}',1);render()">다음 달 ▶</button></div><div style="text-align:center;margin-top:8px;font-weight:700">${esc(monthLabel(m))} 월례회 자료</div></div>
+  <div class="card"><details id="monthlyNote" open><summary style="cursor:pointer;font-weight:700;font-size:18px">📝 안건 기록·회의록 메모</summary><small>안건·결정 사항·다음 달 준비를 적어 저장하면 선생님들과 함께 볼 수 있습니다. 복사·엑셀·문서 파일에도 함께 들어갑니다.</small><textarea id="meetingNote" data-month="${m}" rows="8" placeholder="예: 안건 1. 겨울나들이 차량 준비\n결정: ...">${esc(((D().meetingNotes||{})[m]||{}).text||'')}</textarea><p><button onclick="saveMeetingNote('${m}')">회의록 저장</button> ${((D().meetingNotes||{})[m]||{}).updatedAt?'<small>마지막 저장 '+esc(new Date(((D().meetingNotes||{})[m]).updatedAt).toLocaleString('ko-KR',{timeZone:'Asia/Seoul',hour12:false}).slice(0,20))+' · '+esc(authorName((D().meetingNotes||{})[m]))+'</small>':''}</p></details></div>
   <div class="card"><details id="monthlyCopy"><summary style="cursor:pointer;font-weight:700;font-size:18px">📋 복사해서 쓰는 월례회 자료 (눌러서 펼치기)</summary>${monthlyReportTableHtml(m)}
 <p><button onclick="copyMonthlyReport()">자료 복사</button> <button class="sub" onclick="downloadMonthlyReport()">파일 받기</button></p></details></div>
   ${can('financeView')?`<div class="card"><details id="monthlyFinance"><summary style="cursor:pointer;font-weight:700;font-size:18px">💰 재정보고 (눌러서 펼치기)</summary>
@@ -2630,7 +2644,6 @@ function renderInner(){const _dOpen={};document.querySelectorAll('#view details[
   ${(can('ministry')||canPrivatePrayer())?row('새 기도제목',prev.prayersNew,cur.prayersNew,'건')+row('기도 응답',prev.prayersAnswered,cur.prayersAnswered,'건')+row('기도 중',prev.praying,cur.praying,'건'):''}</details></div>
 <div class="card"><div class="classhead"><div><h3>🗂️ ${esc(deptName(S.deptId))} 월례회 자료</h3><small>지난달 통계와 이번달 통계를 한눈에 비교합니다. 재정보고 · 출석 보고 · 다음달 계획 순서로 보여줍니다.</small></div>
   <span><button class="sub" onclick="copyMonthlyReport()">자료 복사</button> <button class="sub" onclick="downloadMonthlyExcel()">엑셀 받기</button> <button class="sub" onclick="downloadMonthlyDoc()">문서 받기</button> <button onclick="window.print()">인쇄</button></span></div>
-  <div class="monthnav"><button class="sub" onclick="S.monthlyMonth=shiftMonth(S.monthlyMonth||'${m}',-1);render()">◀ 이전 달</button><input type="month" value="${m}" onchange="S.monthlyMonth=this.value;render()"><button class="sub" onclick="S.monthlyMonth=shiftMonth(S.monthlyMonth||'${m}',1);render()">다음 달 ▶</button></div>
   <div class="grid" style="margin-top:12px">
   ${can('financeView')?`<div class="stat"><span>이번달 수입</span><b>${won(cur.income)}</b><small>지난달 ${won(prev.income)} · ${deltaText(cur.income,prev.income,'원')}</small></div>
   <div class="stat"><span>이번달 지출</span><b>${won(cur.expense)}</b><small>지난달 ${won(prev.expense)} · ${deltaText(cur.expense,prev.expense,'원')}</small></div>
@@ -3067,7 +3080,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=153').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=154').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
