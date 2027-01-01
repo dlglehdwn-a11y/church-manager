@@ -94,7 +94,37 @@ h3{margin:6px 0 8px}h4{margin:10px 0 6px}.row{padding:8px 0}
 .dashban-cap .dashban-ttl{grid-column:1}
 .dashban-cap .dashban-nx{grid-column:1;font-size:13px;font-weight:600;color:#dbeafe}
 .dashban-cap .dashban-go{grid-column:2;grid-row:1 / span 2;color:#f6c453;white-space:nowrap}
-</style></head><body>
+
+html[data-theme="dark"] body{background:#10151d;color:#e8edf5}
+html[data-theme="dark"] header{background:#10151d;color:#e8edf5;border-bottom-color:#263144}
+html[data-theme="dark"] header small{color:#9aa7ba}
+html[data-theme="dark"] .card,html[data-theme="dark"] .stat,html[data-theme="dark"] .menu button,html[data-theme="dark"] .kidcard{background:#1a2230;color:#e8edf5;box-shadow:0 2px 10px #0006}
+html[data-theme="dark"] .kidcard{border-color:#263144}
+html[data-theme="dark"] .stat span,html[data-theme="dark"] small,html[data-theme="dark"] label{color:#9aa7ba}
+html[data-theme="dark"] .stat b{color:#7db3ff}
+html[data-theme="dark"] input,html[data-theme="dark"] select,html[data-theme="dark"] textarea{background:#121a26;color:#e8edf5;border-color:#33445e;color-scheme:dark}
+html[data-theme="dark"] button.sub,html[data-theme="dark"] .chips button,html[data-theme="dark"] .tabs2 button,html[data-theme="dark"] .attgrid button,html[data-theme="dark"] .micbtn{background:#26344a;color:#e8edf5}
+html[data-theme="dark"] .chips button.on,html[data-theme="dark"] .tabs2 button.on,html[data-theme="dark"] .attgrid button.on{background:#2f5aa8;color:#fff}
+html[data-theme="dark"] nav{background:#161e2b}
+html[data-theme="dark"] nav button{color:#9aa7ba;background:none}
+html[data-theme="dark"] nav button.on{color:#7db3ff}
+html[data-theme="dark"] .row{border-bottom-color:#263144}
+html[data-theme="dark"] .warn{background:#3a3018;color:#f5e3b0}
+html[data-theme="dark"] .badge{background:#26344a;color:#cfe0ff}
+html[data-theme="dark"] .auth-google{background:#1a2230;color:#e8edf5;border-color:#33445e}
+html[data-theme="dark"] .auth-link{color:#9aa7ba}
+html[data-theme="dark"] .deptcard{background:#161e2b;border-color:#263144;color:#e8edf5}
+html[data-theme="dark"] .deptcard.on{border-color:#2f5aa8;background:#1d2c46}
+html[data-theme="dark"] .teachercard{background:#2a2118;border-color:#5a4020;color:#e8edf5}
+html[data-theme="dark"] .msg.a{background:#26344a;color:#e8edf5}
+html[data-theme="dark"] .hbar .track{background:#263144}
+html[data-theme="dark"] .avatar{background:#26344a}
+</style><script>
+function themePref(){try{return localStorage.getItem('cm-theme')||'system'}catch(e){return 'system'}}
+function applyTheme(){var p=themePref();var dark=p==='dark'||(p==='system'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);document.documentElement.dataset.theme=dark?'dark':'light';var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=dark?'#10151d':'#1e3a5f';['light','system','dark'].forEach(function(k){var b=document.getElementById('themeBtn-'+k);if(b)b.classList.toggle('on',k===p)});}
+function setTheme(p){try{localStorage.setItem('cm-theme',p)}catch(e){}applyTheme()}
+applyTheme();if(window.matchMedia)matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme);
+</script></head><body>
 <header><div class="headbar"><div style="min-width:0"><b id="headChurch" style="cursor:pointer;white-space:nowrap" onclick="go('home')">⛪ 교회 관리 시스템</b><small id="who"></small></div><div class="headbtns hide" id="headTopBtns" style="flex:0 0 auto;margin-left:auto"><button class="sub" id="headBell" onclick="clearPushBadge();go(S.tab==='alerts'?'home':'alerts')" title="알림 모음">🔔</button><button class="sub" id="headSettings" onclick="go('settings')">설정</button></div></div><div class="headbtns hide" id="headBtns" style="margin-top:8px"><input id="headSearch" type="search" name="church-member-search" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" placeholder="🔍 교인 검색" readonly onfocus="this.removeAttribute('readonly');if(this.value.includes('@'))this.value=''" style="flex:1 1 150px;min-width:140px;max-width:220px;padding:9px 10px;margin:0" onkeydown="if(event.key==='Enter')headMemberSearch()"><button id="headAddMember" onclick="openMemberForm()">+ 교인등록</button><span id="headDepts" style="display:flex;gap:6px;flex-wrap:wrap;width:100%"></span></div></div></header>
 <main>
 <section id="setup" class="card hide">
@@ -2928,6 +2958,7 @@ ${selBal?`<div class="card" id="talentHistory"><h3>${esc(selBal.name)} 적립·�
   <p><button class="sub" onclick="enablePush()">🔔 푸시 알림 켜기</button> <button class="sub" onclick="disablePush()">끄기</button><br><small>${esc(pushStatusText())}</small>${pushDeptHtml()}</p>
   <label>비밀번호 정하기·바꾸기<input id="myNewPw" type="password" placeholder="6자 이상" autocomplete="new-password"></label><small>아이패드처럼 구글 로그인이 막히는 기기에서는 이 비밀번호로 로그인하세요.</small><p><button class="sub" onclick="changeMyPassword()">비밀번호 저장</button></p>
   <p><button class="sub" onclick="logout()">로그아웃</button></p></div>
+  <div class="card"><h3>테마</h3><div class="tabs2"><button id="themeBtn-light" onclick="setTheme('light')">밝게</button><button id="themeBtn-system" onclick="setTheme('system')">기기 설정</button><button id="themeBtn-dark" onclick="setTheme('dark')">어둡게</button></div><small>이 기기에만 저장됩니다. 기기 설정은 폰의 다크모드를 따릅니다.</small></div>
   ${isAdmin()&&!S.demo?`<div class="card"><h3>선생님 계정 만들어 주기</h3><small>가입을 어려워하는 선생님 계정을 관리자가 만들어 드립니다. 임시 비밀번호는 본인에게 직접 알려 주세요. 처음 로그인하면 비밀번호를 바꾸게 됩니다.</small>
   <label>이름<input id="newAcctName" placeholder="선생님 이름"></label>
   <label>이메일(로그인 아이디)<input id="newAcctEmail" type="email" placeholder="모르면 비워 두세요. 아이디를 만들어 드립니다"></label><small>실제 이메일이 아니어도 로그인됩니다. 비워 두면 아이디를 자동으로 만들어 알려 드립니다.</small>
@@ -2941,7 +2972,7 @@ ${selBal?`<div class="card" id="talentHistory"><h3>${esc(selBal.name)} 적립·�
   ${isAdmin()?`<div class="card"><h3>교회 설정</h3><label>교회 이름<input id="churchRename" value="${esc(S.data.meta.church||'')}"></label><button onclick="renameChurch()">교회 이름 저장</button>
   <small>부서 추가·대시보드 연결·초대 링크·가입자 권한 관리는 위 카드에서 합니다.</small></div>`:''}`;
  }
- if(S.tab==='settings'&&window._keepMy)Object.entries(window._keepMy).forEach(([id,val])=>{const el=$(id);if(el)el.value=val});
+ if(S.tab==='settings'){applyTheme();if(window._keepMy)Object.entries(window._keepMy).forEach(([id,val])=>{const el=$(id);if(el)el.value=val})}
  document.querySelectorAll('#view details[id]').forEach(el=>{if(el.id in (window._dOpen||{}))el.open=window._dOpen[el.id]});
  if(!window._finFold){window._finFold=1;document.addEventListener('click',e=>{const d=document.getElementById('monthlyFinance');if(d&&d.open&&!e.target.closest('#monthlyFinance summary'))d.open=false})}
  animateCounts();
@@ -3080,7 +3111,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=154').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=155').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
