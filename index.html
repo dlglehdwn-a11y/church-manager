@@ -1129,7 +1129,7 @@ const DEFAULT_DEPTS=['장년','청년','청소년','유초등부','유아유치'
 const POSITIONS=['목사','전도사','부장','총무','회계','서기','교사','장로','권사','안수집사','집사','성도','청년','학생','어린이'];
 const MEMBER_STATUS=['활동','새신자','휴면','전출'];
 const EXPENSE_CATS=['예배·행사','교육','선교·구제','시설·관리','사무·행정','식사·교제','기타'];
-const VISIT_TYPES=['가정','병원','전화','교회상담','사업장'];
+const VISIT_TYPES=['가정','병원','전화','SNS','교회상담','사업장'];
 const SERVICES=['주일예배','주일오후예배','수요예배','금요기도회','새벽예배','유초등부','중고등부','청년부'];
 S.finMonth=today().slice(0,7);S.reportMonth=today().slice(0,7);S.excelMonth=today().slice(0,7);S.monthlyMonth=today().slice(0,7);
 S.finTab='income';S.careTab='visits';S.memberFilter='전체';S.memberSearch='';
@@ -1374,7 +1374,7 @@ function saveMember(){
 function saveVisit(){stopMic();
  const name=$('vName').value.trim();
  if(!name){alert('심방 대상을 입력해 주세요.');return}
- saveForm('visits',{name,date:$('vDate').value||today(),visitType:window._vType||'가정',visitor:$('vVisitor').value.trim(),nextDate:$('vNext').value,memo:$('vMemo').value});
+ saveForm('visits',{name,date:$('vDate').value||today(),visitType:window._vType||'가정',visitor:$('vVisitor').value.trim(),memo:$('vMemo').value});
 }
 function savePrayer(){stopMic();
  const title=$('pTitle').value.trim();
@@ -1792,14 +1792,8 @@ function answerQuestion(raw){
  // 심방
  if(has('심방')){
   if(!can('visits'))return qaDenied('심방');
-  if(has('예정','다음','앞으로')){
-   const up=list('visits').filter(x=>(x[1].nextDate||'')>=today()).sort((a,b)=>a[1].nextDate.localeCompare(b[1].nextDate));
-   if(!up.length)return qaDept()+'예정된 심방이 없습니다.';
-   return qaDept()+'심방 예정은 '+up.length+'건입니다.\n'+up.slice(0,10).map(x=>x[1].nextDate+' '+x[1].name).join('\n');
-  }
   const cnt=list('visits').filter(x=>(x[1].date||'').startsWith(m)).length;
-  const up=list('visits').filter(x=>(x[1].nextDate||'')>=today()).length;
-  return qaDept()+ml+' 심방은 '+cnt+'건이고, 예정된 심방은 '+up+'건입니다.';
+  return qaDept()+ml+' 심방은 '+cnt+'건입니다.';
  }
  // 반별 인원·교사
  if(has('반별')&&has('인원','몇명','수','교사','선생님')){
@@ -2444,7 +2438,6 @@ function renderInner(){const _dOpen={};document.querySelectorAll('#view details[
   const actDef=[['members','교인등록'],['offerings','수입입력'],['expenses','지출입력'],['visits','심방기록'],['prayers','기도제목'],['prayersPrivate','기도제목(비공개)'],['talentLedger','달란트']];
   actDef.forEach(([k,label])=>{if(canKind(k))list(k).forEach(x=>acts.push({label,name:x[1].name||x[1].title||'',by:authorName(x[1]),when:(x[1].createdAt||x[1].date||'').slice(0,10),sort:x[1].createdAt||x[1].date||''}))});
   acts.sort((a,b)=>b.sort.localeCompare(a.sort));
-  const nextVisits=can('visits')?list('visits').filter(x=>(x[1].nextDate||'')>=today()).sort((a,b)=>a[1].nextDate.localeCompare(b[1].nextDate)).slice(0,3):[];
   const months6=[5,4,3,2,1,0].map(d=>shiftMonth(thisMonth,-d));
   const vals6=months6.map(mm=>[sumMonth('offerings',mm),sumMonth('expenses',mm)]);
   const max6=Math.max(1,...vals6.flat());
@@ -2459,7 +2452,7 @@ function renderInner(){const _dOpen={};document.querySelectorAll('#view details[
   const officerHtml=(homeMinisters.length+homeOfficers.length)>0?`<div class="card"><h3>담당 교역자·부서 임원·교사</h3><div class="teacherstrip">${homeMinisters.map(m=>`<button class="teachercard">${avatarHtml(m,18)}<span><b>${esc(m.name)}</b> <span class="badge amber">${esc(m.officerRole)}</span></span></button>`).join('')}</div><div class="teacherstrip">${homeOfficers.map(x=>`<button class="teachercard" onclick="openClass('${esc(x[1].group||'전체')}')">${avatarHtml(x[1],18)}<span><b>${esc(x[1].name)}</b> <span class="badge amber">${memberKind(x[1])}</span><small>${x[1].group?classIcon(x[1].group)+' '+esc(x[1].group):esc(deptName(S.deptId))}</small></span></button>`).join('')}</div></div>`:'';
   const homeClasses=(talentEnabled()&&can('members'))?deptClassNames():[];
   const classHtml=homeClasses.length?`<div class="card"><h3>반별 바로가기</h3><small>반 아이콘을 누르면 그 반으로 바로 들어갑니다.</small><div class="menu" style="margin-top:10px">${homeClasses.map(g=>{const ck=mems.filter(x=>isChildMember(x[1])&&classNameOf(x[1])===g).length;const ct=mems.filter(x=>isTeacherMember(x[1])&&classNameOf(x[1])===g).length;return `<button onclick="openClass('${esc(g)}')"><i>${classIcon(g)}</i><b>${esc(g)}</b><br><small>아이 ${ck}명 · 교사 ${ct}명</small></button>`}).join('')}</div></div>`:'';
-  const careHtml=((nextVisits.length||birthdays.length)?`<div class="card"><h3>챙길 것</h3>${nextVisits.map(x=>`<div class="row"><span>🏠 다음 심방 · <b>${esc(x[1].name)}</b></span><small>${esc(x[1].nextDate)}</small></div>`).join('')}${birthdays.slice(0,10).map(x=>`<div class="row"><span>🎂 ${esc(x[1].name)} <small>${+(x[1].birth||'').slice(5,7)===_bm?'이달':'다음달'} ${esc((x[1].birth||'').slice(5))}</small></span>${x[1].phone?`<a href="tel:${esc(String(x[1].phone).replace(/[^0-9+]/g,''))}"><button class="sub" style="padding:6px 12px;font-size:13px">전화걸기</button></a>`:''}</div>`).join('')}</div>`:'');
+  const careHtml=((birthdays.length)?`<div class="card"><h3>챙길 것</h3>${birthdays.slice(0,10).map(x=>`<div class="row"><span>🎂 ${esc(x[1].name)} <small>${+(x[1].birth||'').slice(5,7)===_bm?'이달':'다음달'} ${esc((x[1].birth||'').slice(5))}</small></span>${x[1].phone?`<a href="tel:${esc(String(x[1].phone).replace(/[^0-9+]/g,''))}"><button class="sub" style="padding:6px 12px;font-size:13px">전화걸기</button></a>`:''}</div>`).join('')}</div>`:'');
   const menuHtml=menu.length?`<div class="card"><h3>빠른 메뉴</h3><div class="menu">${menu.map(m=>`<button onclick="${m[2]}"><i>${m[0]}</i>${m[1]}${badgeHtml(m[3]||0)}</button>`).join('')}</div></div>`:'';
   v.innerHTML=`<div style="margin:4px 2px 8px"><small>지금 보는 부서</small> <b>${esc(deptName(S.deptId))}</b></div>`
   +(can('members')?tickerHtml()+pinnedNoticeHtml():'')
@@ -2603,11 +2596,10 @@ function renderInner(){const _dOpen={};document.querySelectorAll('#view details[
    <div class="formgrid"><label>날짜<input id="vDate" type="date" value="${esc(ed.date||today())}"></label>
    <label>심방자<input id="vVisitor" value="${esc(ed.visitor||'')}" placeholder="심방한 분"></label></div>
    <label>종류</label><div class="chips" id="vTypeChips">${VISIT_TYPES.map(t=>`<button type="button" class="${curType===t?'on':''}" onclick="setVisitType(this,'${t}')">${t}</button>`).join('')}</div>
-   <label>다음 예정일<input id="vNext" type="date" value="${esc(ed.nextDate||'')}"></label>
    <label>내용</label><div class="microw"><textarea id="vMemo" placeholder="심방 내용 (마이크 버튼을 눌러 말로 입력할 수 있어요)">${esc((ed&&ed.memo)||'')}</textarea>${micBtn('vMemo')}</div>
    <button onclick="saveVisit()">${S.edit&&S.edit.kind==='visits'?'수정 저장':'심방 저장'}</button>
    ${S.edit&&S.edit.kind==='visits'?'<button class="sub" onclick="cancelEdit()">취소</button>':''}</div>
-   <div class="card"><h3>심방 목록</h3>${list('visits').map(x=>{const o=x[1];return `<div class="row" style="align-items:flex-start"><span><b>${esc(o.name)}</b> <span class="badge">${esc(o.visitType||'가정')}</span><br><small>${[o.date,o.visitor?'심방자 '+o.visitor:'',o.nextDate?'다음 '+o.nextDate:'',authorName(o)?'입력 '+authorName(o):'',o.updatedBy?'최종 수정 '+storedName(o.updatedBy):''].filter(Boolean).map(esc).join(' · ')}</small>${(o&&o.memo)?'<br><small>'+esc(o.memo)+'</small>':''}</span><span style="white-space:nowrap">${editBtn('visits',x[0])} ${delBtn('visits',x[0])}</span></div>`}).join('')||'<p>심방 기록이 없습니다.</p>'}</div>`;
+   <div class="card"><h3>심방 목록</h3>${list('visits').map(x=>{const o=x[1];return `<div class="row" style="align-items:flex-start"><span><b>${esc(o.name)}</b> <span class="badge">${esc(o.visitType||'가정')}</span><br><small>${[o.date,o.visitor?'심방자 '+o.visitor:'',authorName(o)?'입력 '+authorName(o):'',o.updatedBy?'최종 수정 '+storedName(o.updatedBy):''].filter(Boolean).map(esc).join(' · ')}</small>${(o&&o.memo)?'<br><small>'+esc(o.memo)+'</small>':''}</span><span style="white-space:nowrap">${editBtn('visits',x[0])} ${delBtn('visits',x[0])}</span></div>`}).join('')||'<p>심방 기록이 없습니다.</p>'}</div>`;
   }else{
    const edKind=S.edit&&(S.edit.kind==='prayers'||S.edit.kind==='prayersPrivate')?S.edit.kind:null;
    const ed=edKind?(D()[edKind][S.edit.id]||{}):{};
@@ -3153,7 +3145,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=162').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=163').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
