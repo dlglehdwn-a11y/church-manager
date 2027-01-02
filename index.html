@@ -1184,6 +1184,8 @@ function isOfficerMember(x){return !!x&&['부장','총무','회계','서기'].in
 function isMinisterMember(x){return !!x&&(['목사','전도사'].includes(x.position)||['담당 목사','담당 전도사'].includes(x.officerRole))}
 function isChildMember(x){return !!x&&!isTeacherMember(x)&&!isOfficerMember(x)&&!isMinisterMember(x)}
 function memberKind(x){const parts=[];if(isMinisterMember(x))parts.push(x.officerRole&&x.officerRole.startsWith('담당')?x.officerRole:x.position);if(isOfficerMember(x))parts.push(x.officerRole);if(isTeacherMember(x))parts.push('교사');return parts.join('·')||'아이'}
+function officerOrder(x){const r=String((x&&x.officerRole)||''),pos=String((x&&x.position)||'');if(r==='담당 목사'||pos==='목사')return 0;if(r==='담당 전도사'||pos==='전도사')return 1;if(r==='부장')return 2;if(r==='총무')return 3;if(r==='회계')return 4;if(r==='서기')return 5;return 6}
+function officerSort(a,b){const oa=a&&a.o?a.o:(Array.isArray(a)?a[1]:a),ob=b&&b.o?b.o:(Array.isArray(b)?b[1]:b);return officerOrder(oa)-officerOrder(ob)||String((oa&&oa.name)||'').localeCompare(String((ob&&ob.name)||''),'ko')}
 function classNameOf(x){return String((x&&x.group)||'').trim()}
 function classSort(a,b){if(a==='(반 없음)')return 1;if(b==='(반 없음)')return -1;return String(a).localeCompare(String(b),'ko',{numeric:true})}
 function teacherClassNames(){
@@ -2512,8 +2514,8 @@ function renderInner(){const _dOpen={};document.querySelectorAll('#view details[
   ${can('financeView')?`<small>최근 6개월 수입(파랑)·지출(주황)</small><div class="minibars">${months6.map((mm,i)=>`<div class="barcol"><small>${fmtShort(vals6[i][0])}</small><div class="barpair"><div class="bar" style="height:${Math.max(2,Math.round(vals6[i][0]/max6*56))}px"></div><div class="bar out" style="height:${Math.max(2,Math.round(vals6[i][1]/max6*56))}px"></div></div><small>${mm.slice(5)}월</small></div>`).join('')}</div>`:''}
   ${can('attendance')&&attSeries.length?`<small>최근 출석 인원 추이</small><div class="minibars">${attSeries.map(r=>`<div class="barcol"><small>${r.count}명</small><div class="barpair"><div class="bar" style="height:${Math.max(2,Math.round(r.count/maxAtt*56))}px"></div></div><small>${r.date.slice(5)}</small></div>`).join('')}</div>`:''}
   </div>`:'';
-  const homeOfficers=mems.filter(x=>isOfficerMember(x[1])||isTeacherMember(x[1]));
-  const homeMinisters=mems.filter(x=>isMinisterMember(x[1])).map(x=>x[1]);
+  const homeOfficers=mems.filter(x=>isOfficerMember(x[1])||isTeacherMember(x[1])).sort(officerSort);
+  const homeMinisters=mems.filter(x=>isMinisterMember(x[1])).map(x=>x[1]).sort(officerSort);
   const officerHtml=(homeMinisters.length+homeOfficers.length)>0?`<div class="card"><h3>담당 교역자·부서 임원·교사</h3><div class="teacherstrip">${homeMinisters.map(m=>`<button class="teachercard">${avatarHtml(m,18)}<span><b>${esc(m.name)}</b> <span class="badge amber">${esc(m.officerRole)}</span></span></button>`).join('')}</div><div class="teacherstrip">${homeOfficers.map(x=>`<button class="teachercard" onclick="openClass('${esc(x[1].group||'전체')}')">${avatarHtml(x[1],18)}<span><b>${esc(x[1].name)}</b> <span class="badge amber">${memberKind(x[1])}</span><small>${x[1].group?classIcon(x[1].group)+' '+esc(x[1].group):esc(deptName(S.deptId))}</small></span></button>`).join('')}</div></div>`:'';
   const homeClasses=(talentEnabled()&&can('members'))?deptClassNames():[];
   const classHtml=homeClasses.length?`<div class="card"><h3>반별 바로가기</h3><small>반 아이콘을 누르면 그 반으로 바로 들어갑니다.</small><div class="menu" style="margin-top:10px">${homeClasses.map(g=>{const ck=mems.filter(x=>isChildMember(x[1])&&classNameOf(x[1])===g).length;const ct=mems.filter(x=>isTeacherMember(x[1])&&classNameOf(x[1])===g).length;return `<button onclick="openClass('${esc(g)}')"><i>${classIcon(g)}</i><b>${esc(g)}</b><br><small>아이 ${ck}명 · 교사 ${ct}명</small></button>`}).join('')}</div></div>`:'';
@@ -2900,7 +2902,7 @@ function renderInner(){const _dOpen={};document.querySelectorAll('#view details[
   const people=list('members').map(x=>({id:x[0],o:x[1],att:memberAttendance(x[0]),bal:bals[x[0]]||0,teacher:isTeacherMember(x[1]),officer:isOfficerMember(x[1]),child:isChildMember(x[1]),cls:classNameOf(x[1])||(isTeacherMember(x[1])?String(x[1].name||'').trim():'')||'(반 없음)'}));
   const kids=people.filter(k=>k.child);
   const teachers=people.filter(k=>k.teacher);
-  const officers=people.filter(k=>k.officer);
+  const officers=people.filter(k=>k.officer).sort(officerSort);
   if(S.kidId){
    const kid=people.find(k=>k.id===S.kidId);
    if(kid){
@@ -2981,7 +2983,7 @@ function renderInner(){const _dOpen={};document.querySelectorAll('#view details[
   <p><button onclick="openMemberForm(S.kidsGroup||'')">＋ 아이·교사 등록</button> <small>등록할 때 구분을 아이/교사로 고르고 반을 적으면 여기에 나뉘어 보입니다.</small></p></details></div>
   ${visibleGroups.map(g=>{
    const arr=byGroup[g].kids.slice().sort((a,b)=>a.o.name.localeCompare(b.o.name,'ko'));
-   const tarr=byGroup[g].teachers.slice().sort((a,b)=>a.o.name.localeCompare(b.o.name,'ko'));
+   const tarr=byGroup[g].teachers.slice().sort(officerSort);
    const s=classSummary(g);
    return `<div class="card" ${S.kidsGroup===g?'id="classCard"':''}><div class="classhead"><div><h3>${S.kidsGroup===g?`<span style="font-size:22px"><span style="font-size:30px;vertical-align:-4px">${classIcon(g)}</span> ${esc(g)}</span>`:`<button class="sub" style="font-size:22px;padding:8px 14px" onclick="openClass('${esc(g)}')"><span style="font-size:30px;vertical-align:-4px">${classIcon(g)}</span> ${esc(g)} 들어가기 →</button>`}</h3><small>아이 ${s.kids}명 · 교사 ${s.teachers}명${sunday?' · 최근 주일 출석 아이 '+s.att+'명':''}${can('talent')&&s.kids?' · 달란트 평균 '+s.avg.toLocaleString(undefined,{minimumFractionDigits:1,maximumFractionDigits:1}):''}</small></div>
    ${canManageClasses()&&g!=='(반 없음)'?`<span style="display:inline-flex;gap:6px;align-items:center"><select aria-label="반 아이콘" style="width:auto;padding:8px;font-size:20px" onchange="setClassIcon('${esc(g)}',this.value)">${CLASS_ICONS.map(ic=>`<option value="${ic}" ${classIcon(g)===ic?'selected':''}>${ic}</option>`).join('')}</select><button class="sub" onclick="renameClass('${esc(g)}')">반 이름 바꾸기</button></span>`:''}</div>
@@ -3217,7 +3219,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=173').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=174').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
