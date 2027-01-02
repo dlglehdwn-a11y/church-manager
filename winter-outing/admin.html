@@ -1,0 +1,599 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#1B3350" />
+<meta name="robots" content="noindex, nofollow" />
+<title>겨울 나들이 임원 대시보드 · 금천중앙교회 유초등부</title>
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="assets/style.css" />
+</head>
+<body class="admin-page">
+
+<!-- ══════════════ 로그인 화면 ══════════════ -->
+<section id="loginView" class="login-wrap">
+  <div class="login-hero">
+    <img src="assets/kids.webp" width="1200" height="675" alt="눈썰매를 든 아이들과 눈 덮인 통나무집" />
+  </div>
+  <div class="login-card">
+    <span class="badge">임원 전용</span>
+    <h1>겨울 나들이<br>임원 대시보드</h1>
+    <p class="lead">church-manager에서 쓰는 계정으로 그대로 로그인해 주세요. <b>유초등부 교사·임원·관리자</b>만 들어올 수 있어요.</p>
+
+    <button type="button" class="btn-google" id="googleBtn">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.2-2.1 3.5-5.2 3.5-8.8z"/><path fill="#34A853" d="M12 24c3.2 0 6-.8 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.9-2.1-6.8-5H1.1v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.2 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.1a12 12 0 0 0 0 10.8l4.1-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.4.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.1 6.6l4.1 3.1c.9-2.9 3.6-4.9 6.8-4.9z"/></svg>
+      구글 계정으로 로그인
+    </button>
+
+    <div class="or-line">또는 이메일 · 비밀번호</div>
+
+    <form class="login-form" id="loginForm" novalidate>
+      <input class="input" id="emailInput" type="email" inputmode="email" autocomplete="username" placeholder="이메일" aria-label="이메일" />
+      <input class="input" id="pwInput" type="password" autocomplete="current-password" placeholder="비밀번호" aria-label="비밀번호" />
+      <button type="submit" class="btn-navy" id="loginBtn">로그인</button>
+    </form>
+
+    <div class="login-msg" id="loginMsg" role="alert"></div>
+
+    <div class="login-foot">
+      <a href="index.html">← 학부모 신청 페이지로</a>
+    </div>
+  </div>
+  <p class="page-footer">금천중앙교회 유초등부 · 2027 겨울 나들이</p>
+</section>
+
+<!-- ══════════════ 권한 없음 화면 ══════════════ -->
+<section id="noPermView" class="no-perm" hidden>
+  <div class="card">
+    <div class="done-check" style="background:var(--orange-soft);border-color:#F5C9A8" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#E8611A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>
+    </div>
+    <h2>임원 권한이 없어요</h2>
+    <p>이 계정으로는 겨울 나들이 명단을 볼 수 없습니다.<br><b>유초등부 교사·임원·관리자</b> 계정으로 로그인해 주세요.</p>
+    <span class="who" id="noPermEmail"></span>
+    <div class="done-actions">
+      <button type="button" class="btn-ghost" id="noPermLogout">다른 계정으로 로그인</button>
+      <a class="btn-ghost" href="index.html">신청 페이지로 가기</a>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ 대시보드 ══════════════ -->
+<div id="appView" hidden>
+  <header class="admin-top">
+    <div class="admin-inner">
+      <div class="admin-top-row">
+        <h1 class="admin-title"><span class="snow" aria-hidden="true">⛄</span> 겨울 나들이 임원 대시보드</h1>
+        <div class="admin-user">
+          <span class="email" id="userEmail"></span>
+          <button type="button" class="logout-btn" id="logoutBtn">로그아웃</button>
+        </div>
+      </div>
+      <div class="admin-sub">
+        <span class="church">금천중앙교회 유초등부 · 2027년 1월</span>
+        <span class="sync-state"><span class="sync-dot" id="syncDot"></span><span id="syncText">실시간 동기화 중</span></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="admin-body">
+    <!-- 16일안 / 23일안 탭 -->
+    <div class="plan-tabs" role="tablist" aria-label="날짜 선택">
+      <button type="button" class="plan-tab" id="tab16" role="tab" aria-selected="true" data-plan="16">
+        <span>16일안 <span class="cnt" id="cnt16">0</span></span>
+        <small>1월 16일 (토) · 1월 10일 마감</small>
+      </button>
+      <button type="button" class="plan-tab" id="tab23" role="tab" aria-selected="false" data-plan="23">
+        <span>23일안 <span class="cnt" id="cnt23">0</span></span>
+        <small>1월 23일 (토) · 1월 17일 마감</small>
+      </button>
+    </div>
+
+    <!-- 요약 카드 -->
+    <section class="stats" aria-label="신청 현황 요약">
+      <div class="stat total">
+        <span class="sl">총 신청 인원</span>
+        <span class="sv"><span id="stTotal">0</span><small>명</small></span>
+      </div>
+      <div class="stat paid">
+        <span class="sbar" aria-hidden="true"></span>
+        <span class="sl">입금 완료</span>
+        <span class="sv"><span id="stPaid">0</span><small>명</small></span>
+      </div>
+      <button type="button" class="stat unpaid" id="stUnpaidBtn" aria-pressed="false" title="눌러서 미입금만 보기">
+        <span class="sbar" aria-hidden="true"></span>
+        <span class="sl">미입금</span>
+        <span class="sv"><span id="stUnpaid">0</span><small>명</small></span>
+      </button>
+      <div class="stat insured">
+        <span class="sbar" aria-hidden="true"></span>
+        <span class="sl">보험 가입 완료</span>
+        <span class="sv"><span id="stInsured">0</span><small>명</small></span>
+      </div>
+      <div class="stat boarded">
+        <span class="sbar" aria-hidden="true"></span>
+        <span class="sl">당일 탑승</span>
+        <span class="sv"><span id="stBoarded">0</span><small>명</small></span>
+      </div>
+    </section>
+
+    <!-- 검색 · 필터 · 내보내기 -->
+    <div class="toolbar">
+      <div class="search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg>
+        <input type="search" id="searchInput" placeholder="이름·학년·입금자명 검색" aria-label="이름, 학년, 입금자명으로 검색" autocomplete="off" />
+      </div>
+      <div class="tool-row">
+        <button type="button" class="btn-tool" id="unpaidToggle" aria-pressed="false">미입금만</button>
+        <button type="button" class="btn-tool" id="btnCsvInsurance">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10M8 10.5l4 4 4-4M5 19.5h14"/></svg>
+          보험 가입용 CSV
+        </button>
+        <button type="button" class="btn-tool" id="btnCsvAll">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10M8 10.5l4 4 4-4M5 19.5h14"/></svg>
+          전체 명단 CSV
+        </button>
+        <button type="button" class="btn-tool danger" id="btnDeleteAll">이 안 명단 전체 삭제</button>
+      </div>
+    </div>
+
+    <div class="list-meta">
+      <span id="listMeta">불러오는 중…</span>
+      <span id="listUpdated"></span>
+    </div>
+
+    <div class="stu-list" id="stuList"></div>
+    <div class="empty" id="emptyState" hidden>
+      <span class="em" aria-hidden="true">⛄</span>
+      <b id="emptyTitle">아직 신청한 학생이 없어요.</b>
+      <span id="emptySub">신청이 들어오면 이곳에 바로 나타납니다.</span>
+    </div>
+
+    <p class="page-footer">
+      <a class="back-link" href="index.html" style="margin-top:0">← 학부모 신청 페이지</a><br>
+      명단은 행사 종료 후 <b>「이 안 명단 전체 삭제」</b>로 바로 파기해 주세요.
+    </p>
+  </main>
+</div>
+
+<!-- ══════════════ 전체 삭제 확인 모달 ══════════════ -->
+<div class="modal-back" id="delModal" hidden role="dialog" aria-modal="true" aria-labelledby="delTitle">
+  <div class="modal">
+    <h2 id="delTitle">⚠️ <span id="delModalTitle">명단 전체 삭제</span></h2>
+    <p id="delModalText"></p>
+    <label class="sr-only" for="delConfirmInput">확인 문구 입력</label>
+    <input class="input" id="delConfirmInput" type="text" autocomplete="off" spellcheck="false" />
+    <p class="hint" id="delHint"></p>
+    <div class="modal-actions">
+      <button type="button" class="btn-cancel" id="delCancelBtn">취소</button>
+      <button type="button" class="btn-danger" id="delConfirmBtn" disabled>삭제하기</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="assets/config.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+(function () {
+  "use strict";
+  var WO = window.WO;
+  var $ = function (id) { return document.getElementById(id); };
+  var PLAN_KEYS = ["16", "23"];
+
+  firebase.initializeApp(WO.FB);
+  var auth = firebase.auth();
+  var db = firebase.database();
+
+  var currentPlan = "16";
+  var unpaidOnly = false;
+  var query = "";
+  var state = { "16": { loaded: false, items: [] }, "23": { loaded: false, items: [] } };
+  var subs = {};
+  var toastTimer = null;
+
+  function toast(msg) {
+    var t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2600);
+  }
+
+  // ── 화면 전환
+  function showLogin() { $("loginView").hidden = false; $("noPermView").hidden = true; $("appView").hidden = true; }
+  function showNoPerm(user) {
+    $("loginView").hidden = true; $("appView").hidden = true; $("noPermView").hidden = false;
+    $("noPermEmail").textContent = (user && user.email) ? user.email : "";
+  }
+  function showApp() { $("loginView").hidden = true; $("noPermView").hidden = true; $("appView").hidden = false; }
+
+  function setSync(ok) {
+    $("syncDot").classList.toggle("off", !ok);
+    $("syncText").textContent = ok ? "실시간 동기화 중" : "연결이 끊겼어요";
+  }
+
+  function loginMsg(msg, info) {
+    var el = $("loginMsg");
+    if (!msg) { el.classList.remove("show"); el.textContent = ""; return; }
+    el.textContent = msg;
+    el.classList.toggle("info", !!info);
+    el.classList.add("show");
+  }
+  function authErrText(e) {
+    var c = e && e.code || "";
+    if (c === "auth/popup-blocked") return "로그인 창이 막혔어요. 아래 이메일·비밀번호로 로그인해 주세요.";
+    if (c === "auth/popup-closed-by-user" || c === "auth/cancelled-popup-request") return "로그인 창이 닫혔어요. 다시 시도해 주세요.";
+    if (c === "auth/invalid-credential" || c === "auth/wrong-password" || c === "auth/user-not-found" || c === "auth/invalid-email") return "이메일 또는 비밀번호가 맞지 않아요.";
+    if (c === "auth/too-many-requests") return "로그인 시도가 많았어요. 잠시 뒤 다시 시도해 주세요.";
+    if (c === "auth/network-request-failed") return "인터넷 연결을 확인해 주세요.";
+    if (c === "auth/operation-not-allowed") return "이 로그인 방법이 사용 중지되어 있어요.";
+    return "로그인하지 못했어요. 다시 시도해 주세요." + (c ? " (" + c + ")" : "");
+  }
+
+  // ── 로그인
+  $("googleBtn").addEventListener("click", function () {
+    loginMsg("");
+    var provider = new firebase.auth.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
+    auth.signInWithPopup(provider).catch(function (e) {
+      if (e && e.code === "auth/popup-blocked") {
+        auth.signInWithRedirect(provider);
+      } else {
+        loginMsg(authErrText(e));
+      }
+    });
+  });
+
+  $("loginForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    loginMsg("");
+    var email = $("emailInput").value.trim();
+    var pw = $("pwInput").value;
+    if (!email || !pw) { loginMsg("이메일과 비밀번호를 모두 입력해 주세요."); return; }
+    $("loginBtn").disabled = true;
+    $("loginBtn").textContent = "로그인 중…";
+    auth.signInWithEmailAndPassword(email, pw).catch(function (e) {
+      loginMsg(authErrText(e));
+    }).then(function () {
+      $("loginBtn").disabled = false;
+      $("loginBtn").textContent = "로그인";
+    });
+  });
+
+  function logout() {
+    unsubscribeAll();
+    state = { "16": { loaded: false, items: [] }, "23": { loaded: false, items: [] } };
+    auth.signOut();
+  }
+  $("logoutBtn").addEventListener("click", logout);
+  $("noPermLogout").addEventListener("click", logout);
+
+  function unsubscribeAll() {
+    Object.keys(subs).forEach(function (k) { try { subs[k].off(); } catch (e) {} });
+    subs = {};
+  }
+
+  // ── 로그인 상태
+  auth.getRedirectResult().catch(function () {});
+  auth.onAuthStateChanged(function (user) {
+    if (!user) {
+      showLogin();
+      return;
+    }
+    $("userEmail").textContent = user.email || user.displayName || "";
+    showApp();
+    subscribeAll();
+  });
+
+  function subscribeAll() {
+    unsubscribeAll();
+    setSync(true);
+    PLAN_KEYS.forEach(function (p) {
+      var ref = db.ref(WO.NS + "/" + p + "/submissions");
+      subs[p] = ref;
+      ref.on("value", function (snap) {
+        var items = [];
+        snap.forEach(function (ch) {
+          var v = ch.val() || {};
+          v._id = ch.key;
+          items.push(v);
+        });
+        items.sort(function (a, b) {
+          var ta = num(a.createdAt), tb = num(b.createdAt);
+          if (ta !== tb) return ta - tb;
+          return String(a.name || "").localeCompare(String(b.name || ""), "ko");
+        });
+        state[p].items = items;
+        state[p].loaded = true;
+        $("cnt" + p).textContent = items.length;
+        if (p === currentPlan) render();
+      }, function (err) {
+        if (err && (err.code === "PERMISSION_DENIED" || /permission_denied/i.test(err.message || ""))) {
+          unsubscribeAll();
+          showNoPerm(auth.currentUser);
+        } else {
+          setSync(false);
+          toast("명단을 불러오지 못했어요: " + (err && err.message || ""));
+        }
+      });
+    });
+  }
+  function num(v) { return typeof v === "number" && isFinite(v) ? v : 0; }
+
+  // ── 탭
+  PLAN_KEYS.forEach(function (p) {
+    $("tab" + p).addEventListener("click", function () {
+      if (currentPlan === p) return;
+      currentPlan = p;
+      PLAN_KEYS.forEach(function (k) { $("tab" + k).setAttribute("aria-selected", k === p ? "true" : "false"); });
+      render();
+    });
+  });
+
+  // ── 요약 · 목록 렌더
+  function esc(s) { return String(s == null ? "" : s); }
+
+  function render() {
+    var st = state[currentPlan];
+    var items = st.items || [];
+    var total = items.length;
+    var paid = items.filter(function (x) { return x.paid === true; }).length;
+    var insured = items.filter(function (x) { return x.insured === true; }).length;
+    var boarded = items.filter(function (x) { return x.boarded === true; }).length;
+    $("stTotal").textContent = total;
+    $("stPaid").textContent = paid;
+    $("stUnpaid").textContent = total - paid;
+    $("stInsured").textContent = insured;
+    $("stBoarded").textContent = boarded;
+
+    $("stUnpaidBtn").classList.toggle("active", unpaidOnly);
+    $("stUnpaidBtn").setAttribute("aria-pressed", unpaidOnly ? "true" : "false");
+    $("unpaidToggle").classList.toggle("on", unpaidOnly);
+    $("unpaidToggle").setAttribute("aria-pressed", unpaidOnly ? "true" : "false");
+
+    var has = total > 0;
+    $("btnCsvInsurance").disabled = !has;
+    $("btnCsvAll").disabled = !has;
+    $("btnDeleteAll").disabled = !has;
+
+    var q = query.trim().toLowerCase();
+    var filtered = items.filter(function (x) {
+      if (unpaidOnly && x.paid === true) return false;
+      if (!q) return true;
+      var hay = [esc(x.name), esc(x.grade), esc(x.payer)].join(" ").toLowerCase();
+      return hay.indexOf(q) !== -1;
+    });
+
+    var list = $("stuList");
+    list.textContent = "";
+
+    $("listMeta").textContent = st.loaded
+      ? (filtered.length === total ? total + "명" : filtered.length + "명 / 전체 " + total + "명")
+      : "불러오는 중…";
+
+    if (!has) {
+      $("emptyState").hidden = false;
+      $("emptyTitle").textContent = "아직 신청한 학생이 없어요.";
+      $("emptySub").textContent = "신청이 들어오면 이곳에 바로 나타납니다.";
+      return;
+    }
+    if (!filtered.length) {
+      $("emptyState").hidden = false;
+      $("emptyTitle").textContent = unpaidOnly && !q ? "미입금 신청이 없어요. 모두 입금 확인됐습니다!" : "검색 결과가 없어요.";
+      $("emptySub").textContent = "검색어나 필터를 바꿔 보세요.";
+      return;
+    }
+    $("emptyState").hidden = true;
+
+    filtered.forEach(function (x) { list.appendChild(studentCard(x)); });
+  }
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  function checkMark() {
+    var m = el("span", "mark");
+    m.setAttribute("aria-hidden", "true");
+    m.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l5 5 10-11"/></svg>';
+    return m;
+  }
+
+  function studentCard(x) {
+    var card = el("article", "stu " + (x.paid === true ? "st-paid" : "st-unpaid"));
+    card.setAttribute("data-id", x._id);
+
+    var head = el("div", "stu-head");
+    var nameRow = el("div", "stu-name-row");
+    nameRow.appendChild(el("span", "stu-name", esc(x.name) || "(이름 없음)"));
+    var g = el("span", "tag-gender " + (x.gender === "남" ? "boy" : "girl"), esc(x.gender) || "-");
+    nameRow.appendChild(g);
+    if (x.grade) nameRow.appendChild(el("span", "tag-grade", esc(x.grade)));
+    nameRow.appendChild(el("span", "tag-paid " + (x.paid === true ? "y" : "n"), x.paid === true ? "입금완료" : "미입금"));
+    head.appendChild(nameRow);
+
+    var del = el("button", "del-btn");
+    del.type = "button";
+    del.setAttribute("aria-label", esc(x.name) + " 신청 삭제");
+    del.title = "이 신청 삭제";
+    del.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 7h15M9.5 7V4.8h5V7M6.8 7l.9 12.2h8.6L17.2 7M10 10.5v5M14 10.5v5"/></svg>';
+    del.addEventListener("click", function () { deleteOne(x); });
+    head.appendChild(del);
+    card.appendChild(head);
+
+    var dl = el("dl", "stu-info");
+    function info(label, value, cls) {
+      dl.appendChild(el("dt", null, label));
+      var dd = el("dd", cls || null, value);
+      dl.appendChild(dd);
+      return dd;
+    }
+    info("생년월일", esc(x.birth) || "-");
+    dl.appendChild(el("dt", null, "보호자"));
+    var ddGuard = el("dd", null);
+    ddGuard.appendChild(document.createTextNode((esc(x.guardian) || "-") + " · "));
+    if (x.phone) {
+      var a = el("a", null, esc(x.phone));
+      a.href = "tel:" + String(x.phone).replace(/[^\d+]/g, "");
+      ddGuard.appendChild(a);
+    } else { ddGuard.appendChild(document.createTextNode("-")); }
+    dl.appendChild(ddGuard);
+    info("입금자명", esc(x.payer) || "-");
+    info("알레르기·건강", x.allergy ? esc(x.allergy) : "없음", x.allergy ? "allergy" : "allergy none");
+    card.appendChild(dl);
+
+    var status = el("div", "stu-status");
+    status.appendChild(toggleBtn(x, "paid", "입금확인"));
+    status.appendChild(toggleBtn(x, "insured", "보험가입"));
+    status.appendChild(toggleBtn(x, "boarded", "탑승"));
+    card.appendChild(status);
+
+    return card;
+  }
+
+  function toggleBtn(x, field, label) {
+    var b = el("button", "tgl " + field);
+    b.type = "button";
+    b.setAttribute("aria-pressed", x[field] === true ? "true" : "false");
+    b.setAttribute("aria-label", esc(x.name) + " " + label);
+    b.appendChild(checkMark());
+    b.appendChild(document.createTextNode(label));
+    b.addEventListener("click", function () { toggleStatus(x, field, b); });
+    return b;
+  }
+
+  function toggleStatus(x, field, btn) {
+    if (btn.classList.contains("busy")) return;
+    btn.classList.add("busy");
+    var next = !(x[field] === true);
+    db.ref(WO.NS + "/" + currentPlan + "/submissions/" + x._id).update(upd(field, next))
+      .then(function () {
+        btn.classList.remove("busy");
+      }).catch(function (err) {
+        btn.classList.remove("busy");
+        toast("저장하지 못했어요. " + (err && err.code === "PERMISSION_DENIED" ? "권한을 확인해 주세요." : "다시 시도해 주세요."));
+      });
+  }
+  function upd(field, val) { var o = {}; o[field] = val; return o; }
+
+  function deleteOne(x) {
+    var ok = window.confirm("[" + currentPlan + "일안] " + esc(x.name) + " 학생의 신청을 삭제할까요?\n삭제하면 되돌릴 수 없어요.");
+    if (!ok) return;
+    db.ref(WO.NS + "/" + currentPlan + "/submissions/" + x._id).remove()
+      .then(function () { toast(esc(x.name) + " 신청을 삭제했어요"); })
+      .catch(function () { toast("삭제하지 못했어요. 권한을 확인해 주세요."); });
+  }
+
+  // ── 검색 · 필터
+  $("searchInput").addEventListener("input", function () { query = this.value; render(); });
+  function toggleUnpaid() { unpaidOnly = !unpaidOnly; render(); }
+  $("unpaidToggle").addEventListener("click", toggleUnpaid);
+  $("stUnpaidBtn").addEventListener("click", toggleUnpaid);
+
+  // ── CSV 내보내기
+  function csvCell(v) {
+    var s = String(v == null ? "" : v);
+    if (/[",\r\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+  function kstNow() {
+    var d = new Date(Date.now() + 9 * 3600 * 1000);
+    return d.toISOString().slice(0, 10);
+  }
+  function fmtWhen(ts) {
+    if (!ts) return "";
+    try {
+      return new Date(ts).toLocaleString("ko-KR", { timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
+    } catch (e) { return ""; }
+  }
+  function downloadCSV(filename, rows) {
+    var text = rows.map(function (r) { return r.map(csvCell).join(","); }).join("\r\n");
+    var blob = new Blob(["\uFEFF" + text + "\r\n"], { type: "text/csv;charset=utf-8" });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 500);
+  }
+  function byName(a, b) { return String(a.name || "").localeCompare(String(b.name || ""), "ko"); }
+
+  $("btnCsvInsurance").addEventListener("click", function () {
+    var items = (state[currentPlan].items || []).slice().sort(byName);
+    if (!items.length) return;
+    var rows = [["이름", "생년월일", "성별"]];
+    items.forEach(function (x) { rows.push([x.name || "", x.birth || "", x.gender || ""]); });
+    downloadCSV("겨울나들이-보험가입용-" + currentPlan + "일안-" + kstNow() + ".csv", rows);
+    toast("보험 가입용 CSV를 내려받았어요 (" + items.length + "명 · 이름·생년월일·성별)");
+  });
+
+  $("btnCsvAll").addEventListener("click", function () {
+    var items = (state[currentPlan].items || []).slice();
+    if (!items.length) return;
+    var rows = [["번호", "이름", "학년(반)", "생년월일", "성별", "보호자", "보호자 연락처", "알레르기·건강 특이사항", "입금자명", "입금확인", "보험가입", "탑승", "신청일시"]];
+    items.forEach(function (x, i) {
+      rows.push([
+        i + 1, x.name || "", x.grade || "", x.birth || "", x.gender || "", x.guardian || "", x.phone || "",
+        x.allergy || "", x.payer || "",
+        x.paid === true ? "완료" : "미입금", x.insured === true ? "완료" : "", x.boarded === true ? "탑승" : "",
+        fmtWhen(x.createdAt)
+      ]);
+    });
+    downloadCSV("겨울나들이-전체명단-" + currentPlan + "일안-" + kstNow() + ".csv", rows);
+    toast("전체 명단 CSV를 내려받았어요 (" + items.length + "명)");
+  });
+
+  // ── 전체 삭제 (2단계: 모달 + 문구 입력)
+  var delModal = $("delModal");
+  var delInput = $("delConfirmInput");
+  var delConfirm = $("delConfirmBtn");
+  var requiredPhrase = "";
+
+  function openDelModal() {
+    var n = (state[currentPlan].items || []).length;
+    if (!n) return;
+    requiredPhrase = currentPlan + "일안 전체삭제";
+    $("delModalTitle").textContent = currentPlan + "일안 명단 전체 삭제";
+    $("delModalText").textContent = "";
+    $("delModalText").appendChild(document.createTextNode("「" + currentPlan + "일안」 신청 " + n + "명의 명단을 모두 삭제합니다. "));
+    $("delModalText").appendChild(el("b", null, "삭제한 신청은 되돌릴 수 없어요."));
+    $("delHint").textContent = "계속하려면 아래에 「" + requiredPhrase + "」라고 똑같이 적어 주세요.";
+    delInput.setAttribute("placeholder", requiredPhrase);
+    delInput.value = "";
+    delConfirm.disabled = true;
+    delConfirm.textContent = "삭제하기";
+    delModal.hidden = false;
+    setTimeout(function () { delInput.focus(); }, 60);
+  }
+  function closeDelModal() { delModal.hidden = true; delInput.value = ""; delConfirm.disabled = true; }
+
+  $("btnDeleteAll").addEventListener("click", openDelModal);
+  $("delCancelBtn").addEventListener("click", closeDelModal);
+  delModal.addEventListener("click", function (ev) { if (ev.target === delModal) closeDelModal(); });
+  document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && !delModal.hidden) closeDelModal(); });
+  delInput.addEventListener("input", function () { delConfirm.disabled = delInput.value.trim() !== requiredPhrase; });
+  delInput.addEventListener("keydown", function (ev) {
+    if (ev.key === "Enter" && !delConfirm.disabled) { ev.preventDefault(); delConfirm.click(); }
+  });
+  delConfirm.addEventListener("click", function () {
+    if (delInput.value.trim() !== requiredPhrase) return;
+    delConfirm.disabled = true; delConfirm.textContent = "삭제하는 중…";
+    db.ref(WO.NS + "/" + currentPlan + "/submissions").remove().then(function () {
+      closeDelModal();
+      toast(currentPlan + "일안 명단을 모두 삭제했어요");
+    }).catch(function () {
+      delConfirm.disabled = false; delConfirm.textContent = "삭제하기";
+      toast("전체 삭제에 실패했어요. 권한을 확인해 주세요.");
+    });
+  });
+})();
+</script>
+</body>
+</html>
