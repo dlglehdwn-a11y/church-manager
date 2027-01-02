@@ -42,6 +42,7 @@ nav{position:fixed;left:0;right:0;bottom:0;background:#fff;display:flex;box-shad
 nav button{flex:1;background:none;color:#64748b;border-radius:0;padding:10px 0 12px;font-size:13px}
 nav button i{display:block;font-size:22px;font-style:normal}nav button.on{color:#1e3a5f;font-weight:700}
 .row{display:flex;justify-content:space-between;gap:8px;padding:11px 0;border-bottom:1px solid #eef2f7;align-items:center}
+.bdaygrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}.bdaycell{display:flex;align-items:center;gap:5px;padding:8px 0;border-bottom:1px solid #eef2f7;min-width:0}.bdaycell>span{min-width:0;word-break:keep-all;line-height:1.35}.bdaycell small{white-space:nowrap}.bdaycell a{margin-left:auto;flex:none}.bdaycell button{padding:5px 9px;font-size:12px;white-space:nowrap}
 small{color:#64748b}.hide{display:none!important}.warn{background:#fff7e0;border-radius:12px;padding:12px}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.chips button{background:#e8eef7;color:#334155;padding:9px 14px;font-size:14px}.chips button.on{background:#1e3a5f;color:#fff}.talent-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.talent-chips button{padding:9px 6px;line-height:1.35;word-break:keep-all}
 @media(max-width:600px){.grid{grid-template-columns:repeat(3,1fr)}.menu{grid-template-columns:repeat(4,1fr)}}
@@ -111,7 +112,7 @@ html[data-theme="dark"] button.del{background:#3d1f1f;color:#f2c4c4;border:1px s
 html[data-theme="dark"] nav{background:#181818;border-top:1px solid #2e2e2e;box-shadow:0 -4px 18px #000a}
 html[data-theme="dark"] nav button{color:#c4c4c4;background:none;font-weight:400}
 html[data-theme="dark"] nav button.on{color:#f0c46a;font-weight:700}
-html[data-theme="dark"] .row{border-bottom-color:#2e2e2e}
+html[data-theme="dark"] .row,html[data-theme="dark"] .bdaycell{border-bottom-color:#2e2e2e}
 html[data-theme="dark"] .warn{background:#3d2f12;color:#f3e2c2;border:1px solid #7a5f24}
 html[data-theme="dark"] .badge{background:#2b2b2b;color:#f3e2c2;border:1px solid #4a4a4a}
 html[data-theme="dark"] .badge.green{background:#1e3324;color:#bfe3c6;border-color:#356044}
@@ -2519,7 +2520,7 @@ function renderInner(){const _dOpen={};document.querySelectorAll('#view details[
   const officerHtml=(homeMinisters.length+homeOfficers.length)>0?`<div class="card"><h3>담당 교역자·부서 임원·교사</h3><div class="teacherstrip">${homeMinisters.map(m=>`<button class="teachercard">${avatarHtml(m,18)}<span><b>${esc(m.name)}</b> <span class="badge amber">${esc(m.officerRole)}</span></span></button>`).join('')}</div><div class="teacherstrip">${homeOfficers.map(x=>`<button class="teachercard" onclick="openClass('${esc(x[1].group||'전체')}')">${avatarHtml(x[1],18)}<span><b>${esc(x[1].name)}</b> <span class="badge amber">${memberKind(x[1])}</span><small>${x[1].group?classIcon(x[1].group)+' '+esc(x[1].group):esc(deptName(S.deptId))}</small></span></button>`).join('')}</div></div>`:'';
   const homeClasses=(talentEnabled()&&can('members'))?deptClassNames():[];
   const classHtml=homeClasses.length?`<div class="card"><h3>반별 바로가기</h3><small>반 아이콘을 누르면 그 반으로 바로 들어갑니다.</small><div class="menu" style="margin-top:10px">${homeClasses.map(g=>{const ck=mems.filter(x=>isChildMember(x[1])&&classNameOf(x[1])===g).length;const ct=mems.filter(x=>isTeacherMember(x[1])&&classNameOf(x[1])===g).length;return `<button onclick="openClass('${esc(g)}')"><i>${classIcon(g)}</i><b>${esc(g)}</b><br><small>아이 ${ck}명 · 교사 ${ct}명</small></button>`}).join('')}</div></div>`:'';
-  const careHtml=((birthdays.length)?`<div class="card"><h3>생일자</h3>${birthdays.slice(0,10).map(x=>`<div class="row"><span>🎂 ${esc(x[1].name)} <small>${+(x[1].birth||'').slice(5,7)===_bm?'이달':'다음달'} ${esc((x[1].birth||'').slice(5))}</small></span>${x[1].phone?`<a href="tel:${esc(String(x[1].phone).replace(/[^0-9+]/g,''))}"><button class="sub" style="padding:6px 12px;font-size:13px">전화걸기</button></a>`:''}</div>`).join('')}</div>`:'');
+  const careHtml=((birthdays.length)?`<div class="card"><h3>생일자</h3><div class="bdaygrid">${birthdays.slice(0,10).map(x=>`<div class="bdaycell"><span>🎂 <b>${esc(x[1].name)}</b> <small>${+(x[1].birth||'').slice(5,7)}월 ${+(x[1].birth||'').slice(8,10)}일</small></span>${x[1].phone?`<a href="tel:${esc(String(x[1].phone).replace(/[^0-9+]/g,''))}"><button class="sub">전화걸기</button></a>`:''}</div>`).join('')}</div></div>`:'');
   const menuHtml=menu.length?`<div class="card"><h3>빠른 메뉴</h3><div class="menu">${menu.map(m=>`<button onclick="${m[2]}"><i>${m[0]}</i>${m[1]}${badgeHtml(m[3]||0)}</button>`).join('')}</div></div>`:'';
   v.innerHTML=`<div style="margin:4px 2px 8px"><small>지금 보는 부서</small> <b>${esc(deptName(S.deptId))}</b></div>`
   +(can('members')?tickerHtml()+pinnedNoticeHtml():'')
@@ -3219,7 +3220,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=175').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=176').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
