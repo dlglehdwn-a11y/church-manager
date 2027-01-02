@@ -2154,11 +2154,12 @@ function itemTs(x){if(!x||typeof x!=='object')return '';return x.createdAt||x.at
 function seenMap(){try{return JSON.parse(localStorage.getItem('cm-seen-v1')||'{}')}catch(e){return{}}}
 function seenAt(key){const m=seenMap();const d=(S.deptId&&m[S.deptId])||{};if(!d[key]){markSeen(key);return new Date().toISOString()}return d[key]}
 function markSeen(key){if(!S.deptId||!key)return;try{const m=seenMap();m[S.deptId]=m[S.deptId]||{};m[S.deptId][key]=new Date().toISOString();localStorage.setItem('cm-seen-v1',JSON.stringify(m))}catch(e){}}
-function alertUnreadCount(){const seen=seenMap();let n=0;for(const deptId of Object.keys(S.data.departments||{})){const dd=(S.data.deptData||{})[deptId]||{};const dseen=seen[deptId]||{};for(const kind of ['notices','board','members']){const key=kind==='notices'?'board':kind;const since=dseen[key];if(!since)continue;for(const x of Object.values(dd[kind]||{})){if(!x||(x.by&&S.user&&x.by===S.user.uid))continue;const ts=itemTs(x);if(ts&&ts>since)n++;for(const c of Object.values(x.comments||{})){if(c&&!(c.by&&S.user&&c.by===S.user.uid)&&c.createdAt&&c.createdAt>since)n++}}}}return n}
+function alertUnreadCount(){const seen=seenMap();let n=0;for(const deptId of Object.keys(S.data.departments||{})){const dd=(S.data.deptData||{})[deptId]||{};const dseen=seen[deptId]||{};for(const kind of ['notices','board','members']){if(!kindNotifyOn(kind))continue;const key=kind==='notices'?'board':kind;const since=dseen[key];if(!since)continue;for(const x of Object.values(dd[kind]||{})){if(!x||(x.by&&S.user&&x.by===S.user.uid))continue;const ts=itemTs(x);if(ts&&ts>since)n++;if(notifyOn('comment'))for(const c of Object.values(x.comments||{})){if(c&&!(c.by&&S.user&&c.by===S.user.uid)&&c.createdAt&&c.createdAt>since)n++}}}}return n}
 function badgeCount(key){
  if(!S.deptId||!BADGE_KINDS[key])return 0;
  const since=seenAt(key);let n=0;
  for(const kind of BADGE_KINDS[key]){
+  if(!kindNotifyOn(kind))continue;
   if(!canKind(kind))continue;
   if(kind==='prayers'&&canPrivatePrayer()){/* 비공개는 아래에서 따로 셈 */}
   for(const [id,x] of Object.entries(D()[kind]||{})){if(kind==='members'&&!isChildMember(x))continue;
@@ -2166,10 +2167,10 @@ function badgeCount(key){
    if(!x||typeof x!=='object')continue;
    if(x.updatedBy&&S.user&&x.updatedBy===S.user.uid)continue;
    const ts=itemTs(x);if(ts&&ts>since)n++;
-   if(key==='board'&&(kind==='board'||kind==='notices'))for(const c of Object.values(x.comments||{})){if(c&&typeof c==='object'&&!(c.by&&S.user&&c.by===S.user.uid)&&c.createdAt&&c.createdAt>since)n++}
+   if(key==='board'&&notifyOn('comment')&&(kind==='board'||kind==='notices'))for(const c of Object.values(x.comments||{})){if(c&&typeof c==='object'&&!(c.by&&S.user&&c.by===S.user.uid)&&c.createdAt&&c.createdAt>since)n++}
   }
  }
- if(key==='care'&&canPrivatePrayer()){for(const x of Object.values(D().prayersPrivate||{})){if(x&&typeof x==='object'&&!(x.by&&S.user&&x.by===S.user.uid)){const ts=itemTs(x);if(ts&&ts>since)n++}}}
+ if(key==='care'&&notifyOn('prayer')&&canPrivatePrayer()){for(const x of Object.values(D().prayersPrivate||{})){if(x&&typeof x==='object'&&!(x.by&&S.user&&x.by===S.user.uid)){const ts=itemTs(x);if(ts&&ts>since)n++}}}
  return n;
 }
 function badgeHtml(n){return n>0?'<span class="countbadge">'+(n>99?'99+':n)+'</span>':''}
@@ -2182,6 +2183,7 @@ function deptBadgeCount(deptId){
  if(!can('members'))return 0;
  const since=deptSeenAt(deptId);const dd=deptDataOf(deptId);let n=0;
  for(const kind of ['board','notices','members']){
+  if(!kindNotifyOn(kind))continue;
   for(const x of Object.values(dd[kind]||{})){
    if(!x||typeof x!=='object')continue;
    
@@ -2218,6 +2220,14 @@ function pushDeptIdsSelected(){
  const mine=S.myDeptId||S.deptId;
  return mine&&visible.includes(mine)?[mine]:[];
 }
+const NOTIFY_CATS=[['notice','공지'],['board','게시판 글'],['comment','댓글'],['member','새 등록'],['meeting','월례회 안건'],['prayer','기도'],['visit','심방'],['finance','재정'],['talent','달란트'],['attendance','출석']];
+const KIND_CAT={notices:'notice',board:'board',members:'member',meetingNotes:'meeting',prayers:'prayer',prayersPrivate:'prayer',visits:'visit',offerings:'finance',expenses:'finance',talentLedger:'talent',attendance:'attendance'};
+function pushCatsSelected(){try{const raw=localStorage.getItem('cm-push-cats');if(raw!==null){const arr=JSON.parse(raw);if(Array.isArray(arr))return arr.filter(c=>NOTIFY_CATS.some(([k])=>k===c))}}catch(e){}return NOTIFY_CATS.map(([k])=>k)}
+function notifyOn(cat){return pushCatsSelected().includes(cat)}
+function kindNotifyOn(kind){const c=KIND_CAT[kind];return !c||notifyOn(c)}
+function syncNotifyCatsCache(){try{if(window.caches)caches.open('cm-notify-cats').then(c=>c.put('cats',new Response(JSON.stringify(pushCatsSelected()))))}catch(e){}}
+function pushCatHtml(){syncNotifyCatsCache();const sel=pushCatsSelected();return '<div style="margin-top:8px"><small><b>알림 받을 항목</b> — 체크한 항목만 알림·배지로 받습니다. 전부 켜 두면 지금까지와 같습니다.</small><br>'+NOTIFY_CATS.map(([k,label])=>`<label style="display:inline-block;margin:4px 10px 0 0"><input type="checkbox" style="width:auto" ${sel.includes(k)?'checked':''} onchange="savePushCat('${k}',this.checked)"> ${label}</label>`).join('')+'</div>'}
+async function savePushCat(cat,on){const sel=new Set(pushCatsSelected());if(on)sel.add(cat);else sel.delete(cat);const cats=[...sel];try{localStorage.setItem('cm-push-cats',JSON.stringify(cats))}catch(e){}syncNotifyCatsCache();try{const token=localStorage.getItem('cm-push-token');if(token&&S.ws&&S.user&&!S.demo)await wsRef().child('pushTokens/'+S.user.uid+'/'+tokenHash(token)).update({cats,updatedAt:new Date().toISOString()})}catch(e){console.error('push cat save failed',e)}render()}
 function pushDeptHtml(){
  const opts=pushDeptOptions();if(!opts.length)return '';
  const sel=pushDeptIdsSelected();
@@ -2236,7 +2246,7 @@ async function savePushDept(id,on){
  }catch(e){console.error('push dept save failed',e)}
  render();
 }
-async function refreshPushToken(){try{if(!pushSupported()||Notification.permission!=='granted'||!S.ws||!S.user||S.demo)return;const reg=await navigator.serviceWorker.ready;const token=await firebase.messaging().getToken({vapidKey:PUSH_VAPID_KEY,serviceWorkerRegistration:reg});if(!token)return;await wsRef().child('pushTokens/'+S.user.uid+'/'+tokenHash(token)).set({token,deptId:S.myDeptId||S.deptId||'',deptIds:pushDeptIdsSelected(),isAdmin:isAdmin(),updatedAt:new Date().toISOString(),ua:(navigator.userAgent||'').slice(0,120)});try{localStorage.setItem('cm-push-token',token)}catch(e){}}catch(e){console.error('push refresh failed',e)}}
+async function refreshPushToken(){try{if(!pushSupported()||Notification.permission!=='granted'||!S.ws||!S.user||S.demo)return;const reg=await navigator.serviceWorker.ready;const token=await firebase.messaging().getToken({vapidKey:PUSH_VAPID_KEY,serviceWorkerRegistration:reg});if(!token)return;await wsRef().child('pushTokens/'+S.user.uid+'/'+tokenHash(token)).set({token,deptId:S.myDeptId||S.deptId||'',deptIds:pushDeptIdsSelected(),cats:pushCatsSelected(),isAdmin:isAdmin(),updatedAt:new Date().toISOString(),ua:(navigator.userAgent||'').slice(0,120)});try{localStorage.setItem('cm-push-token',token)}catch(e){}}catch(e){console.error('push refresh failed',e)}}
 async function enablePush(){
  if(!pushSupported()){alert(pushStatusText());return}
  if(!PUSH_VAPID_KEY){alert('푸시 알림 준비 중입니다. Firebase 콘솔에서 웹 푸시 인증서(VAPID 키)를 발급해 넣으면 켤 수 있습니다.');return}
@@ -2248,10 +2258,11 @@ async function enablePush(){
   const token=await messaging.getToken({vapidKey:PUSH_VAPID_KEY,serviceWorkerRegistration:reg});
   if(!token){alert('알림 등록에 실패했습니다. 다시 시도해 주세요.');return}
   if(S.ws&&S.user&&!S.demo){
-   await wsRef().child('pushTokens/'+S.user.uid+'/'+tokenHash(token)).set({token,deptId:S.myDeptId||S.deptId||'',deptIds:pushDeptIdsSelected(),isAdmin:isAdmin(),updatedAt:new Date().toISOString(),ua:(navigator.userAgent||'').slice(0,120)});
+   await wsRef().child('pushTokens/'+S.user.uid+'/'+tokenHash(token)).set({token,deptId:S.myDeptId||S.deptId||'',deptIds:pushDeptIdsSelected(),cats:pushCatsSelected(),isAdmin:isAdmin(),updatedAt:new Date().toISOString(),ua:(navigator.userAgent||'').slice(0,120)});
   }
   try{localStorage.setItem('cm-push-token',token)}catch(e){}
   messaging.onMessage(payload=>{
+   const _cat=(payload&&payload.data&&(payload.data.cat||payload.data.category||KIND_CAT[payload.data.kind]))||'';if(_cat&&!notifyOn(_cat))return;
    const n=(payload&&payload.notification)||{};const d=(payload&&payload.data)||{};
    if(reg.showNotification)reg.showNotification(n.title||d.title||'교회 관리 앱',{body:n.body||d.body||'',icon:'icon-192.png',data:{url:d.url||'./'}});
   });
@@ -2274,7 +2285,7 @@ function pendingJoinCount(){if(!isAdmin())return 0;const ownerUid=S.data.meta.ad
 function tickerHtml(){
  const items=[];
  try{
-  const push=(kind,prefix,nameKey)=>{if(!canKind(kind))return;Object.entries(D()[kind]||{}).forEach(([id,x])=>{if(x&&typeof x==='object')items.push({ts:itemTs(x),text:prefix+(x[nameKey]||''),kind,id})})};
+  const push=(kind,prefix,nameKey)=>{if(!kindNotifyOn(kind)||!canKind(kind))return;Object.entries(D()[kind]||{}).forEach(([id,x])=>{if(x&&typeof x==='object')items.push({ts:itemTs(x),text:prefix+(x[nameKey]||''),kind,id})})};
   push('notices','📢 공지: ','title');push('board','📌 게시글: ','title');push('members','🌱 새 등록: ','name');
  }catch(e){}
  items.sort((a,b)=>String(b.ts).localeCompare(String(a.ts))); // 최신순
@@ -2723,8 +2734,8 @@ function renderInner(){const _dOpen={};document.querySelectorAll('#view details[
  if(S.tab==='alerts'){
   const seen=(seenMap()[S.deptId]||{});const items=[];
   const addItems=(kind,icon,label,field,target)=>{for(const [id,x] of Object.entries(D()[kind]||{})){const ts=itemTs(x);items.push({icon,label,text:x[field]||'',date:x.date||'',ts,unread:!!ts&&ts>(seen[kind==='notices'?'board':kind]||''),target,kind,id})}};
-  addItems('notices','📢','공지','title','board');addItems('board','📌','새 글','title','board');addItems('members','🌱','새 등록','name','members');for(const [id,x] of Object.entries(D().meetingNotes||{})){if(x.byName&&x.byName===myName())continue;const ts=x.updatedAt||'';items.push({icon:'🗂️',label:'월례회 안건',text:(x.month||'')+' 안건 기록',date:String(ts).slice(0,10),ts,unread:!!ts&&ts>(seen.monthly||''),target:'monthly',kind:'meetingNotes',id})}
-  for(const kind of ['board','notices'])for(const [pid,x] of Object.entries(D()[kind]||{}))for(const c of Object.values((x&&x.comments)||{})){items.push({icon:'💬',label:'댓글',text:(x.title||'')+' — '+(c.body||''),date:String(c.createdAt||'').slice(0,10),ts:c.createdAt||'',unread:!!c.createdAt&&c.createdAt>(seen.board||''),target:'board',kind,id:pid})}
+  if(notifyOn('notice'))addItems('notices','📢','공지','title','board');if(notifyOn('board'))addItems('board','📌','새 글','title','board');if(notifyOn('member'))addItems('members','🌱','새 등록','name','members');for(const [id,x] of Object.entries(notifyOn('meeting')?(D().meetingNotes||{}):{})){if(x.byName&&x.byName===myName())continue;const ts=x.updatedAt||'';items.push({icon:'🗂️',label:'월례회 안건',text:(x.month||'')+' 안건 기록',date:String(ts).slice(0,10),ts,unread:!!ts&&ts>(seen.monthly||''),target:'monthly',kind:'meetingNotes',id})}
+  if(notifyOn('comment'))for(const kind of ['board','notices'])for(const [pid,x] of Object.entries(D()[kind]||{}))for(const c of Object.values((x&&x.comments)||{})){items.push({icon:'💬',label:'댓글',text:(x.title||'')+' — '+(c.body||''),date:String(c.createdAt||'').slice(0,10),ts:c.createdAt||'',unread:!!c.createdAt&&c.createdAt>(seen.board||''),target:'board',kind,id:pid})}
   items.sort((a,b)=>String(b.ts).localeCompare(String(a.ts)));
   html=`<div class="card"><button class="sub" onclick="go('home')">← 첫 화면으로</button><h2 style="cursor:pointer" onclick="go('home')">🔔 알림 <small>(다시 누르면 첫 화면)</small></h2>${items.slice(0,50).map(x=>`<div class="row" style="cursor:pointer;${x.unread?'background:#fff7e6':''}" onclick="${x.kind==='board'||x.kind==='notices'?`openPost('${x.kind}','${x.id}')`:x.kind==='members'?`S.kidId='${x.id}';go('kids')`:`go('${x.target}')`}"><span>${x.icon} <b>${esc(x.label)}</b> ${esc(x.text)}<br><small>${esc(x.date)}</small></span>${x.unread?'<span class="countbadge" style="position:static">새</span>':''}</div>`).join('')||'<p>알림이 없습니다.</p>'}</div>`;
   v.innerHTML=html;for(const d of Object.keys(S.data.departments||{})){const cur=S.deptId;S.deptId=d;markSeen('board');markSeen('members');markSeen('monthly');markDeptSeen(d);S.deptId=cur}if($('headBell'))$('headBell').innerHTML='🔔';try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}
@@ -2985,7 +2996,7 @@ ${selBal?`<div class="card" id="talentHistory"><h3>${esc(selBal.name)} 적립·�
   <p>${(S.auth&&S.auth.currentUser&&(S.auth.currentUser.providerData||[]).some(x=>x.providerId==='google.com'))?'<small>✅ 구글 계정 연결됨 — 구글로 로그인해도 같은 교회로 들어옵니다.</small>':'<button class="sub" onclick="linkGoogle()">구글 계정 연결하기</button> <small>연결하면 다음부터 비밀번호 없이 구글로 로그인할 수 있습니다.</small>'}</p>
   <p><small>로그인 상태는 이 기기에 저장돼 있어 앱을 다시 열면 자동 로그인됩니다. 다른 사람과 함께 쓰는 기기에서는 로그아웃해 주세요.</small></p>
   <p><button class="sub" onclick="installApp()">📱 내 폰에 앱으로 설치하기</button></p>
-  <p><button class="sub" onclick="enablePush()">🔔 푸시 알림 켜기</button> <button class="sub" onclick="disablePush()">끄기</button><br><small>${esc(pushStatusText())}</small>${pushDeptHtml()}</p>
+  <p><button class="sub" onclick="enablePush()">🔔 푸시 알림 켜기</button> <button class="sub" onclick="disablePush()">끄기</button><br><small>${esc(pushStatusText())}</small>${pushDeptHtml()}${pushCatHtml()}</p>
   <label>비밀번호 정하기·바꾸기<input id="myNewPw" type="password" placeholder="6자 이상" autocomplete="new-password"></label><small>아이패드처럼 구글 로그인이 막히는 기기에서는 이 비밀번호로 로그인하세요.</small><p><button class="sub" onclick="changeMyPassword()">비밀번호 저장</button></p>
   <p><button class="sub" onclick="logout()">로그아웃</button></p></div>
   <div class="card"><h3>테마</h3><div class="tabs2"><button id="themeBtn-light" onclick="setTheme('light')">밝게</button><button id="themeBtn-dark" onclick="setTheme('dark')">어둡게</button></div><small>이 기기에만 저장됩니다.</small></div>
@@ -3141,7 +3152,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=159').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=160').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
