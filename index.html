@@ -1171,7 +1171,7 @@ function toggleMic(targetId){
 }
 let _navStack=[];let _navBack=false;
 function navSnap(){return {tab:S.tab,planMonth:S.planMonth,planItem:S.planItem,postKind:S.postKind,postId:S.postId,kidsGroup:S.kidsGroup,kidId:S.kidId}}
-function go(tab,opts){stopMic();if(tab!=='members'){S.edit=null;S.memberFormOpen=false}if(tab==='members'&&S.tab!=='members'&&!S.edit&&!(opts&&opts.memberFilter))S.memberFilter='전체';if(tab==='board'){S.boardWrite=false;S.noticeWrite=false}if(TAB_BADGE_KEY[tab])markSeen(TAB_BADGE_KEY[tab]);if(tab==='money'){markSeen('income');markSeen('expense')}if(tab==='report')markSeen('money');if(tab==='care')markSeen('care');if(tab==='allmembers')Object.keys(S.data.departments||{}).forEach(markDeptSeen);if(!_navBack&&S.tab&&S.tab!==tab){_navStack.push(navSnap());try{history.pushState({tab},'')}catch(e){}}_navBack=false;S.tab=tab;if(opts)Object.assign(S,opts);render();window.scrollTo(0,0)}
+function go(tab,opts){stopMic();if(tab!=='members'){S.edit=null;S.memberFormOpen=false}S.visitFormOpen=false;S.prayerFormOpen=false;if(tab==='members'&&S.tab!=='members'&&!S.edit&&!(opts&&opts.memberFilter))S.memberFilter='전체';if(tab==='board'){S.boardWrite=false;S.noticeWrite=false}if(TAB_BADGE_KEY[tab])markSeen(TAB_BADGE_KEY[tab]);if(tab==='money'){markSeen('income');markSeen('expense')}if(tab==='report')markSeen('money');if(tab==='care')markSeen('care');if(tab==='allmembers')Object.keys(S.data.departments||{}).forEach(markDeptSeen);if(!_navBack&&S.tab&&S.tab!==tab){_navStack.push(navSnap());try{history.pushState({tab},'')}catch(e){}}_navBack=false;S.tab=tab;if(opts)Object.assign(S,opts);render();window.scrollTo(0,0)}
 window.addEventListener('popstate',()=>{if(window._photoClosing){window._photoClosing=false;return}const ph=document.getElementById('photoOverlay');if(ph){ph.remove();return}const dash=document.getElementById('dashOverlay');if(dash){dash.remove();return}if(S.selMode){S.selMode=false;S.sel={};render();return}const prev=_navStack.pop();if(prev){_navBack=true;go(prev.tab,prev)}else if(S.tab!=='home'){_navBack=true;go('home')}});
 function searchDebounce(id){clearTimeout(window._sd);window._sd=setTimeout(()=>renderKeep(id),700)}
 function renderKeep(id){render();const el=$(id);if(el){el.focus();try{el.setSelectionRange(el.value.length,el.value.length)}catch(e){}}}
@@ -1285,14 +1285,21 @@ function put(kind,id,obj){D()[kind][id]=obj;persist('deptData/'+S.deptId+'/'+kin
 function editObj(kind){return S.edit&&S.edit.kind===kind?(D()[kind][S.edit.id]||{}):null}
 function startEdit(kind,id){
  if(!canEditRecord(kind,id)){alert(editScopeMsg());return}
- const o=D()[kind][id]||{};window._skipRestore=true;S.edit={kind,id};
+ const o=D()[kind][id]||{};window._skipRestore=true;
  if(kind==='offerings'){window._oKind=offeringType(o)||'주일헌금';go('money',{finTab:'income'})}
  else if(kind==='expenses'){window._eCat=o.category||'기타';go('money',{finTab:'expense'})}
- else if(kind==='members'){S._photo=undefined;go('members');setTimeout(()=>{const el=document.getElementById('memberEditCard');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},80)}
- else if(kind==='visits'){window._vType=o.visitType||'가정';go('care',{careTab:'visits'});setTimeout(()=>{const el=document.getElementById('visitFormCard');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},80)}
- else if(kind==='prayers'||kind==='prayersPrivate')go('care',{careTab:'prayers'});
+ else if(kind==='members'){S._photo=undefined;S.edit={kind,id};go('members')}
+ else if(kind==='visits'){window._vType=o.visitType||'가정';go('care',{careTab:'visits'});S.visitFormOpen=true}
+ else if(kind==='prayers'||kind==='prayersPrivate'){go('care',{careTab:'prayers'});S.prayerFormOpen=true}
+ S.edit={kind,id};window._skipRestore=true;render();
+ const fid=kind==='members'?'memberEditCard':kind==='visits'?'visitFormCard':(kind==='prayers'||kind==='prayersPrivate')?'prayerFormCard':null;
+ if(fid)setTimeout(()=>{const el=document.getElementById(fid);if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},80);
 }
-function cancelEdit(){S.edit=null;S._photo=undefined;window._skipRestore=true;render()}
+function cancelEdit(){S.edit=null;S._photo=undefined;S.visitFormOpen=false;S.prayerFormOpen=false;window._skipRestore=true;render()}
+function openVisitForm(){window._skipRestore=true;S.edit=null;window._vType='가정';S.visitFormOpen=true;render();setTimeout(()=>{const el=document.getElementById('visitFormCard');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},80)}
+function closeVisitForm(){stopMic();S.edit=null;S.visitFormOpen=false;window._skipRestore=true;render()}
+function openPrayerForm(){window._skipRestore=true;S.edit=null;S.prayerFormOpen=true;render();setTimeout(()=>{const el=document.getElementById('prayerFormCard');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},80)}
+function closePrayerForm(){stopMic();S.edit=null;S.prayerFormOpen=false;window._skipRestore=true;render()}
 function openMemberForm(group){window._skipRestore=true;S.edit=null;S._photo=undefined;S.memberFormOpen=true;S.memberPrefillGroup=(group&&group!=='전체'&&group!=='(반 없음)')?group:(S.className||'');go('members')}
 function editBtn(kind,id){return canWriteKind(kind)&&canEditRecord(kind,id)?`<button class="sub" style="padding:${kind==='visits'?'10px 16px':'6px 10px'};font-size:${kind==='visits'?'15px':'13px'};font-weight:700" onclick="startEdit('${kind}','${id}')">${kind==='visits'?'✏️ 수정':'수정'}</button>`:''}
 function saveForm(kind,obj){
@@ -1374,7 +1381,11 @@ function saveMember(){
 function saveVisit(){stopMic();
  const name=$('vName').value.trim();
  if(!name){alert('심방 대상을 입력해 주세요.');return}
+ if(!canWriteKind('visits')){alert('이 영역은 권한이 없습니다. 관리자에게 권한을 요청하세요.');return}
+ if(S.edit&&S.edit.kind==='visits'&&!canEditRecord('visits',S.edit.id)){alert(editScopeMsg());S.edit=null;S.visitFormOpen=false;render();return}
+ if(!(S.edit&&S.edit.kind==='visits')&&!S.deptId){alert('먼저 부서를 만드세요.');return}
  saveForm('visits',{name,date:$('vDate').value||today(),visitType:window._vType||'가정',visitor:$('vVisitor').value.trim(),memo:$('vMemo').value});
+ S.visitFormOpen=false;window._skipRestore=true;render();window.scrollTo(0,0);
 }
 function savePrayer(){stopMic();
  const title=$('pTitle').value.trim();
@@ -1385,14 +1396,15 @@ function savePrayer(){stopMic();
  if(kind==='prayers'&&!can('ministry')){alert('공개 기도는 사역 권한이 필요합니다.');return}
  const obj={title,name:$('pName').value.trim(),memo:$('pMemo').value,date:$('pDate').value||today(),status:$('pStatus').value,visibility:vis};
  const edKind=S.edit&&(S.edit.kind==='prayers'||S.edit.kind==='prayersPrivate')?S.edit.kind:null;
- if(edKind&&!canEditRecord(edKind,S.edit.id)){alert(editScopeMsg());S.edit=null;render();return}
+ if(edKind&&!canEditRecord(edKind,S.edit.id)){alert(editScopeMsg());S.edit=null;S.prayerFormOpen=false;render();return}
  if(edKind){
   const ed=D()[edKind][S.edit.id]||{};
   const merged=Object.assign({},ed,obj,{updatedBy:myName(),updatedAt:new Date().toISOString()});
   if(edKind!==kind){delete D()[edKind][S.edit.id];persist('deptData/'+S.deptId+'/'+edKind+'/'+S.edit.id,null);put(kind,S.edit.id,merged)}
   else put(kind,S.edit.id,merged);
   S.edit=null;render();
- }else add(kind,obj);
+ }else{if(!S.deptId){alert('먼저 부서를 만드세요.');return}add(kind,obj)}
+ S.prayerFormOpen=false;window._skipRestore=true;render();window.scrollTo(0,0);
 }
 function markAnswered(id,kind){kind=kind||'prayers';const o=D()[kind][id];if(!o)return;put(kind,id,Object.assign({},o,{status:'응답',answeredAt:today()}));render()}
 function allPrayers(){
@@ -2591,20 +2603,22 @@ function renderInner(){const _dOpen={};document.querySelectorAll('#view details[
   const tabs2=`<div class="tabs2">${can('visits')?`<button class="${S.careTab==='visits'?'on':''}" onclick="S.careTab='visits';render()">심방기록</button>`:''}${(can('ministry')||canPrivatePrayer())?`<button class="${S.careTab==='prayers'?'on':''}" onclick="S.careTab='prayers';render()">기도제목</button>`:''}</div>`;
   if(S.careTab==='visits'&&can('visits')){
    const ed=editObj('visits')||{};const curType=ed.visitType||window._vType||'가정';window._vType=curType;
-   v.innerHTML=tabs2+`<div class="card" id="visitFormCard"><h3>${S.edit&&S.edit.kind==='visits'?'심방 기록 수정':'심방 기록'}</h3>
+   const vFormOpen=S.visitFormOpen||(S.edit&&S.edit.kind==='visits');
+   const vForm=vFormOpen?`<div class="card" id="visitFormCard"><h3>${S.edit&&S.edit.kind==='visits'?'심방 기록 수정':'심방 기록'}</h3>
    <label>대상 *<input id="vName" list="memberNames" value="${esc(ed.name||'')}" placeholder="이름 검색 또는 직접 입력"></label>${can('members')?memberDatalist():''}
    <div class="formgrid"><label>날짜<input id="vDate" type="date" value="${esc(ed.date||today())}"></label>
    <label>심방자<input id="vVisitor" value="${esc(ed.visitor||'')}" placeholder="심방한 분"></label></div>
    <label>종류</label><div class="chips" id="vTypeChips">${VISIT_TYPES.map(t=>`<button type="button" class="${curType===t?'on':''}" onclick="setVisitType(this,'${t}')">${t}</button>`).join('')}</div>
    <label>내용</label><div class="microw"><textarea id="vMemo" placeholder="심방 내용 (마이크 버튼을 눌러 말로 입력할 수 있어요)">${esc((ed&&ed.memo)||'')}</textarea>${micBtn('vMemo')}</div>
    <button onclick="saveVisit()">${S.edit&&S.edit.kind==='visits'?'수정 저장':'심방 저장'}</button>
-   ${S.edit&&S.edit.kind==='visits'?'<button class="sub" onclick="cancelEdit()">취소</button>':''}</div>
-   <div class="card"><h3>심방 목록</h3>${list('visits').map(x=>{const o=x[1];return `<div class="row" style="align-items:flex-start"><span><b>${esc(o.name)}</b> <span class="badge">${esc(o.visitType||'가정')}</span><br><small>${[o.date,o.visitor?'심방자 '+o.visitor:'',authorName(o)?'입력 '+authorName(o):'',o.updatedBy?'최종 수정 '+storedName(o.updatedBy):''].filter(Boolean).map(esc).join(' · ')}</small>${(o&&o.memo)?'<br><small>'+esc(o.memo)+'</small>':''}</span><span style="white-space:nowrap">${editBtn('visits',x[0])} ${delBtn('visits',x[0])}</span></div>`}).join('')||'<p>심방 기록이 없습니다.</p>'}</div>`;
+   <button class="sub" onclick="closeVisitForm()">취소</button></div>`:'';
+   v.innerHTML=tabs2+`<div class="card"><div class="headbar" style="align-items:center;margin-bottom:8px"><h3 style="margin:0">심방 목록</h3><button onclick="openVisitForm()" style="padding:12px 20px;font-size:16px;font-weight:700;white-space:nowrap">✏️ 기록하기</button></div>${list('visits').map(x=>{const o=x[1];return `<div class="row" style="align-items:flex-start"><span><b>${esc(o.name)}</b> <span class="badge">${esc(o.visitType||'가정')}</span><br><small>${[o.date,o.visitor?'심방자 '+o.visitor:'',authorName(o)?'입력 '+authorName(o):'',o.updatedBy?'최종 수정 '+storedName(o.updatedBy):''].filter(Boolean).map(esc).join(' · ')}</small>${(o&&o.memo)?'<br><small>'+esc(o.memo)+'</small>':''}</span><span style="white-space:nowrap">${editBtn('visits',x[0])} ${delBtn('visits',x[0])}</span></div>`}).join('')||'<p>심방 기록이 없습니다.</p>'}</div>`+vForm;
   }else{
    const edKind=S.edit&&(S.edit.kind==='prayers'||S.edit.kind==='prayersPrivate')?S.edit.kind:null;
    const ed=edKind?(D()[edKind][S.edit.id]||{}):{};
    const curVis=edKind==='prayersPrivate'?'비공개':(ed.visibility||(can('ministry')?'공개':'비공개'));
-   v.innerHTML=tabs2+`<div class="card"><h3>${edKind?'기도 수정':'기도 제목'}</h3>
+   const pFormOpen=S.prayerFormOpen||!!edKind;
+   const pForm=pFormOpen?`<div class="card" id="prayerFormCard"><h3>${edKind?'기도 수정':'기도 제목'}</h3>
    <label>제목 *<input id="pTitle" value="${esc(ed.title||'')}" placeholder="기도 제목"></label>
    <label>대상자<input id="pName" list="memberNames" value="${esc(ed.name||'')}" placeholder="대상자 이름"></label>${can('members')?memberDatalist():''}
    <label>내용</label><div class="microw"><textarea id="pMemo" placeholder="기도 내용 (마이크 버튼을 눌러 말로 입력할 수 있어요)">${esc((ed&&ed.memo)||'')}</textarea>${micBtn('pMemo')}</div>
@@ -2613,8 +2627,8 @@ function renderInner(){const _dOpen={};document.querySelectorAll('#view details[
    <label>공개 범위<select id="pVisibility">${can('ministry')?`<option ${curVis==='공개'?'selected':''}>공개</option>`:''}${canPrivatePrayer()?`<option ${curVis==='비공개'?'selected':''}>비공개</option>`:''}</select></label>
    <small>비공개 기도는 최고 관리자와 사역자 권한이 있는 사람만 봅니다.</small><br>
    <button onclick="savePrayer()">${edKind?'수정 저장':'기도 저장'}</button>
-   ${edKind?'<button class="sub" onclick="cancelEdit()">취소</button>':''}</div>
-   <div class="card"><h3>기도 목록</h3>${allPrayers().map(x=>{const o=x.o;const st=prayerStatus(o);const priv=x.kind==='prayersPrivate';return `<div class="row" style="align-items:flex-start"><span><b>${esc(o.title||(o&&o.memo)||o.name||'')}</b> <span class="badge ${st==='응답'?'green':'amber'}">${st}</span> <span class="badge ${priv?'red':''}">${priv?'비공개':'공개'}</span><br><small>${[o.name,o.date,authorName(o)?'입력 '+authorName(o):'',o.updatedBy?'최종 수정 '+storedName(o.updatedBy):''].filter(Boolean).map(esc).join(' · ')}</small>${o.title&&(o&&o.memo)?'<br><small>'+esc(o.memo)+'</small>':''}</span><span style="white-space:nowrap">${st==='기도중'?`<button class="sub" style="padding:6px 10px;font-size:13px" onclick="markAnswered('${x.id}','${x.kind}')">응답으로 표시</button>`:''} ${editBtn(x.kind,x.id)} ${delBtn(x.kind,x.id)}</span></div>`}).join('')||'<p>기도 제목이 없습니다.</p>'}</div>`;
+   <button class="sub" onclick="closePrayerForm()">취소</button></div>`:'';
+   v.innerHTML=tabs2+`<div class="card"><div class="headbar" style="align-items:center;margin-bottom:8px"><h3 style="margin:0">기도 목록</h3><button onclick="openPrayerForm()" style="padding:12px 20px;font-size:16px;font-weight:700;white-space:nowrap">✏️ 기록하기</button></div>${allPrayers().map(x=>{const o=x.o;const st=prayerStatus(o);const priv=x.kind==='prayersPrivate';return `<div class="row" style="align-items:flex-start"><span><b>${esc(o.title||(o&&o.memo)||o.name||'')}</b> <span class="badge ${st==='응답'?'green':'amber'}">${st}</span> <span class="badge ${priv?'red':''}">${priv?'비공개':'공개'}</span><br><small>${[o.name,o.date,authorName(o)?'입력 '+authorName(o):'',o.updatedBy?'최종 수정 '+storedName(o.updatedBy):''].filter(Boolean).map(esc).join(' · ')}</small>${o.title&&(o&&o.memo)?'<br><small>'+esc(o.memo)+'</small>':''}</span><span style="white-space:nowrap">${st==='기도중'?`<button class="sub" style="padding:6px 10px;font-size:13px" onclick="markAnswered('${x.id}','${x.kind}')">응답으로 표시</button>`:''} ${editBtn(x.kind,x.id)} ${delBtn(x.kind,x.id)}</span></div>`}).join('')||'<p>기도 제목이 없습니다.</p>'}</div>`+pForm;
   }
  }
  if(S.tab==='att'){
@@ -3145,7 +3159,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=163').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=164').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
