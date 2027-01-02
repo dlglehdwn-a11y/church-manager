@@ -1467,7 +1467,8 @@ function attLoadDraft(){
  const key=attStoreKey(S.attDate,S.attService);
  if(S.attKey!==key){S.attKey=key;S.attDraft=Object.assign({},attRecord(S.attDate,S.attService));S.attBase=Object.assign({},S.attDraft)}
 }
-function attMine(id){if(!isPlainTeacher())return true;const o=D().members[id]||{};return id===S.memberId||classNameOf(o)===S.className}
+function attClassOf(o){if(!isYuchodeungDept())return classNameOf(o);const g=normalizeTalentClass(classNameOf(o),YUCHODEUNG_TALENT_CLASSES);if(g)return g;const nm=String((o&&o.name)||'').trim();if(nm&&(isTeacherMember(o)||isOfficerMember(o))){const hit=YUCHODEUNG_TALENT_CLASSES.find(k=>k.split(' ').includes(nm));if(hit)return hit}return ''}
+function attMine(id){const myRec=S.memberId?(D().members[S.memberId]||{}):{};if(isAdmin()||['부장','총무','담당 목사','담당 전도사'].includes(S.officerRole)||['부장','총무'].includes(myRec.officerRole))return true;if(!isPlainTeacher())return true;const o=D().members[id]||{};if(id===S.memberId)return true;if(isYuchodeungDept()){const mine=normalizeTalentClass(S.className,YUCHODEUNG_TALENT_CLASSES)||attClassOf(myRec);return !!mine&&attClassOf(o)===mine}return classNameOf(o)===S.className}
 async function attToggle(id){
  if(!attMine(id)){alert('다른 반 출석은 수정할 수 없습니다. 자기 반만 체크할 수 있습니다.');return}
  attLoadDraft();
@@ -1480,7 +1481,7 @@ async function attToggle(id){
  if(S.attDraft[id])delete S.attDraft[id];else S.attDraft[id]=1;
  render();
 }
-function attAll(on){attLoadDraft();const q=(S.attSearch||'').trim();const shown=list('members').filter(x=>attMine(x[0])).filter(x=>!q||String(x[1].name||'').includes(q)).filter(x=>!S.attClass||classNameOf(x[1])===S.attClass);const saved=attRecord(S.attDate,S.attService);shown.forEach(x=>{if(on)S.attDraft[x[0]]=1;else if(!saved[x[0]])delete S.attDraft[x[0]]});render()}
+function attAll(on){attLoadDraft();const q=(S.attSearch||'').trim();const shown=list('members').filter(x=>attMine(x[0])).filter(x=>!q||String(x[1].name||'').includes(q)).filter(x=>!S.attClass||attClassOf(x[1])===S.attClass);const saved=attRecord(S.attDate,S.attService);shown.forEach(x=>{if(on)S.attDraft[x[0]]=1;else if(!saved[x[0]])delete S.attDraft[x[0]]});render()}
 async function attSave(){
  if(!can('attendance')){alert('출석 권한이 없습니다.');return}
  attLoadDraft();
@@ -2682,7 +2683,7 @@ function renderInner(){const _dOpen={};document.querySelectorAll('#view details[
   attLoadDraft();
   const mems=can('members')?list('members'):[];
   const q=S.attSearch.trim();
-  const shown=mems.filter(x=>!q||String(x[1].name||'').includes(q)).filter(x=>!S.attClass||classNameOf(x[1])===S.attClass||isTeacherMember(x[1])&&classNameOf(x[1])===S.attClass);
+  const attClasses=isYuchodeungDept()?YUCHODEUNG_TALENT_CLASSES.slice():deptClassNames();if(S.attClass&&!attClasses.includes(S.attClass))S.attClass='';const shown=mems.filter(x=>!q||String(x[1].name||'').includes(q)).filter(x=>!S.attClass||attClassOf(x[1])===S.attClass);
   const count=Object.keys(S.attDraft||{}).length;
   const teacherMems=mems.filter(x=>isTeacherMember(x[1])||isOfficerMember(x[1]));
   const kidMems=mems.filter(x=>isChildMember(x[1]));
@@ -2696,7 +2697,7 @@ function renderInner(){const _dOpen={};document.querySelectorAll('#view details[
   v.innerHTML=`<div class="card"><h3>출석 체크</h3>
   <div class="formgrid"><label>날짜<input type="date" value="${S.attDate}" onchange="S.attDate=this.value;S.attKey='';render()"></label>
   <label>예배<select onchange="S.attService=this.value;S.attKey='';render()">${SERVICES.map(s2=>`<option ${S.attService===s2?'selected':''}>${s2}</option>`).join('')}</select></label></div>
-  ${can('members')?`${isClassDept()?`<div class="chips"><button class="${!S.attClass?'on':''}" onclick="S.attClass='';render()">전체 반</button>${deptClassNames().map(g=>`<button class="${S.attClass===g?'on':''}" onclick="S.attClass='${esc(g)}';render()">${classIcon(g)} ${esc(g)}</button>`).join('')}</div><small>반 선생님·부장·총무 모두 반별로 출결을 체크할 수 있습니다.</small>`:''}<input id="attSearch" placeholder="이름 검색" value="${esc(S.attSearch)}" oninput="S.attSearch=this.value;searchDebounce('attSearch')" oncompositionend="S.attSearch=this.value;searchDebounce('attSearch')">
+  ${can('members')?`${isClassDept()?`<div class="chips talent-chips"><button class="${!S.attClass?'on':''}" onclick="S.attClass='';render()">전체 반</button>${attClasses.map(g=>`<button class="${S.attClass===g?'on':''}" onclick="S.attClass=S.attClass==='${esc(g)}'?'':'${esc(g)}';render()">${esc(g)}</button>`).join('')}</div><small>반별 출석부 · 부장·총무는 전 반 입력 가능 · 반 선생님은 자기 반만 수정할 수 있습니다.</small>`:''}<input id="attSearch" placeholder="이름 검색" value="${esc(S.attSearch)}" oninput="S.attSearch=this.value;searchDebounce('attSearch')" oncompositionend="S.attSearch=this.value;searchDebounce('attSearch')">
   <p><b>출석 ${count}명</b> / 전체 ${mems.length}명 · 교사·임원 ${teacherCount}/${teacherMems.length}명 · 아이 ${kidCount}/${kidMems.length}명</p>
   ${isClassDept()?`<h4>👩‍🏫 교사·임원 출석</h4>${shownTeachers.length?`<div class="attgrid">${shownTeachers.map(attBtn).join('')}</div>`:'<p style="margin:6px 0;color:#64748b">등록된 교사·임원이 없습니다. 교인 등록에서 구분을 교사로 정하거나 임원으로 지정하세요.</p>'}
   <h4>🧒 아이 출석</h4>${shownKids.length?`<div class="attgrid">${shownKids.map(attBtn).join('')}</div>`:'<p style="margin:6px 0;color:#64748b">등록된 아이가 없습니다.</p>'}
@@ -3210,7 +3211,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=170').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=171').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
