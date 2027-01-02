@@ -17,7 +17,7 @@
     <img src="assets/kids.webp" width="1200" height="675" alt="눈썰매를 든 아이들과 눈 덮인 통나무집" />
   </div>
   <div class="login-card">
-    <span class="badge">임원 전용</span>
+    <span class="badge" id="loginBadge">임원 전용</span>
     <h1>겨울 나들이<br>임원 대시보드</h1>
     <p class="lead">church-manager에서 쓰는 계정으로 그대로 로그인해 주세요. <b>유초등부 교사·임원·관리자</b>만 들어올 수 있어요.</p>
 
@@ -64,22 +64,22 @@
   <header class="admin-top">
     <div class="admin-inner">
       <div class="admin-top-row">
-        <h1 class="admin-title"><span class="snow" aria-hidden="true">⛄</span> 겨울 나들이 임원 대시보드</h1>
+        <h1 class="admin-title" id="adminTitle"><span class="snow" aria-hidden="true">⛄</span> 겨울 나들이 임원 대시보드</h1>
         <div class="admin-user">
           <span class="email" id="userEmail"></span>
           <button type="button" class="logout-btn" id="logoutBtn">로그아웃</button>
         </div>
       </div>
       <div class="admin-sub">
-        <span class="church">금천중앙교회 유초등부 · 2027년 1월</span>
+        <span class="church" id="churchLine">금천중앙교회 유초등부 · 2027년 1월</span>
         <span class="sync-state"><span class="sync-dot" id="syncDot"></span><span id="syncText">실시간 동기화 중</span></span>
       </div>
     </div>
   </header>
 
   <main class="admin-body">
-    <!-- 16일안 / 23일안 탭 -->
-    <div class="plan-tabs" role="tablist" aria-label="날짜 선택">
+    <!-- 16일안 / 23일안 탭 (전용 URL ?plan=16 / ?plan=23 에서는 숨김) -->
+    <div class="plan-tabs" id="planTabs" role="tablist" aria-label="날짜 선택">
       <button type="button" class="plan-tab" id="tab16" role="tab" aria-selected="true" data-plan="16">
         <span>16일안 <span class="cnt" id="cnt16">0</span></span>
         <small>1월 16일 (토) · 1월 10일 마감</small>
@@ -89,6 +89,9 @@
         <small>1월 23일 (토) · 1월 17일 마감</small>
       </button>
     </div>
+
+    <!-- 전용 URL 고정 표시 (?plan=16 / ?plan=23 일 때만 보임) -->
+    <p class="lock-chip" id="lockChip" hidden style="margin:10px 0 0;text-align:center;font-size:12.5px;font-weight:800;color:#1F4E78;background:#DCE9F5;border:1px solid #B9D2E8;border-radius:999px;padding:6px 12px;"></p>
 
     <!-- 요약 카드 -->
     <section class="stats" aria-label="신청 현황 요약">
@@ -152,7 +155,8 @@
 
     <p class="page-footer">
       <a class="back-link" href="index.html" style="margin-top:0">← 학부모 신청 페이지</a><br>
-      명단은 행사 종료 후 <b>「이 안 명단 전체 삭제」</b>로 바로 파기해 주세요.
+      <a class="back-link" id="allPlansLink" href="admin.html" hidden style="margin-top:2px">← 16일안 · 23일안 전체 보기</a><br id="allPlansBr" hidden>
+      명단은 행사 종료 후 <b id="delNoteName">「이 안 명단 전체 삭제」</b>로 바로 파기해 주세요.
     </p>
   </main>
 </div>
@@ -184,12 +188,22 @@
   var WO = window.WO;
   var $ = function (id) { return document.getElementById(id); };
   var PLAN_KEYS = ["16", "23"];
+  var PLAN_DATE = { "16": "1월 16일(토)", "23": "1월 23일(토)" };
+  var PLAN_DEADLINE = { "16": "1월 10일 마감", "23": "1월 17일 마감" };
+
+  // ── 전용 URL: ?plan=16 / ?plan=23 → 그 날짜에 완전히 고정 (탭 숨김, 다른 안은 구독조차 안 함)
+  var lockedPlan = null;
+  try {
+    var qp = new URLSearchParams(window.location.search).get("plan");
+    if (qp === "16" || qp === "23") lockedPlan = qp;
+  } catch (e) {}
+  var activePlans = lockedPlan ? [lockedPlan] : PLAN_KEYS;
 
   firebase.initializeApp(WO.FB);
   var auth = firebase.auth();
   var db = firebase.database();
 
-  var currentPlan = "16";
+  var currentPlan = lockedPlan || "16";
   var unpaidOnly = false;
   var query = "";
   var state = { "16": { loaded: false, items: [] }, "23": { loaded: false, items: [] } };
@@ -293,7 +307,7 @@
   function subscribeAll() {
     unsubscribeAll();
     setSync(true);
-    PLAN_KEYS.forEach(function (p) {
+    activePlans.forEach(function (p) {
       var ref = db.ref(WO.NS + "/" + p + "/submissions");
       subs[p] = ref;
       ref.on("value", function (snap) {
@@ -325,15 +339,43 @@
   }
   function num(v) { return typeof v === "number" && isFinite(v) ? v : 0; }
 
-  // ── 탭
-  PLAN_KEYS.forEach(function (p) {
-    $("tab" + p).addEventListener("click", function () {
-      if (currentPlan === p) return;
-      currentPlan = p;
-      PLAN_KEYS.forEach(function (k) { $("tab" + k).setAttribute("aria-selected", k === p ? "true" : "false"); });
-      render();
+  // ── 탭 (쿼리 없는 기본 화면에서만)
+  if (!lockedPlan) {
+    PLAN_KEYS.forEach(function (p) {
+      $("tab" + p).addEventListener("click", function () {
+        if (currentPlan === p) return;
+        currentPlan = p;
+        PLAN_KEYS.forEach(function (k) { $("tab" + k).setAttribute("aria-selected", k === p ? "true" : "false"); });
+        render();
+      });
     });
-  });
+  }
+
+  // ── 전용 URL이면 제목·부제·버튼을 그 날짜로 고정하고 탭 숨김
+  function applyLockedPlan() {
+    if (!lockedPlan) return;
+    var dateLabel = PLAN_DATE[lockedPlan];
+    document.title = "겨울 나들이 임원 대시보드 · " + dateLabel + " · 금천중앙교회 유초등부";
+    $("loginBadge").textContent = "임원 전용 · " + dateLabel;
+    var title = $("adminTitle");
+    title.textContent = "";
+    var snow = document.createElement("span");
+    snow.className = "snow";
+    snow.setAttribute("aria-hidden", "true");
+    snow.textContent = "⛄";
+    title.appendChild(snow);
+    title.appendChild(document.createTextNode(" 겨울 나들이 · " + dateLabel));
+    $("churchLine").textContent = "금천중앙교회 유초등부 · " + dateLabel + " 전용 임원 대시보드";
+    var chip = $("lockChip");
+    chip.textContent = dateLabel + " 전용 대시보드 · " + PLAN_DEADLINE[lockedPlan] + " · 다른 날짜와 섞이지 않아요";
+    chip.hidden = false;
+    $("planTabs").hidden = true;
+    $("btnDeleteAll").textContent = lockedPlan + "일안 명단 전체 삭제";
+    $("delNoteName").textContent = "「" + lockedPlan + "일안 명단 전체 삭제」";
+    $("allPlansLink").hidden = false;
+    $("allPlansBr").hidden = false;
+  }
+  applyLockedPlan();
 
   // ── 요약 · 목록 렌더
   function esc(s) { return String(s == null ? "" : s); }
