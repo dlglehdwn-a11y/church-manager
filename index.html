@@ -508,6 +508,7 @@ function canEditRecord(kind,id){
   return isPlainTeacher()&&!!S.className&&(classNameOf(mem)===S.className||o.group===S.className);
  }
  if(kind==='offerings'||kind==='expenses')return false;
+ if(kind==='visits'){const me=String(myName()||'').trim();return !!((S.user&&o.by&&o.by===S.user.uid)||(me&&((o.byName||'').trim()===me||(o.visitor||'').trim()===me)))}
  return !!(S.user&&o.by&&o.by===S.user.uid);
 }
 function editScopeMsg(){return '다른 선생님 반 아이와 다른 사람이 쓴 기록은 수정할 수 없습니다. 자기 반 아이와 본인이 쓴 것만 수정할 수 있습니다.'}
@@ -1288,12 +1289,12 @@ function startEdit(kind,id){
  if(kind==='offerings'){window._oKind=offeringType(o)||'주일헌금';go('money',{finTab:'income'})}
  else if(kind==='expenses'){window._eCat=o.category||'기타';go('money',{finTab:'expense'})}
  else if(kind==='members'){S._photo=undefined;go('members');setTimeout(()=>{const el=document.getElementById('memberEditCard');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},80)}
- else if(kind==='visits'){window._vType=o.visitType||'가정';go('care',{careTab:'visits'})}
+ else if(kind==='visits'){window._vType=o.visitType||'가정';go('care',{careTab:'visits'});setTimeout(()=>{const el=document.getElementById('visitFormCard');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},80)}
  else if(kind==='prayers'||kind==='prayersPrivate')go('care',{careTab:'prayers'});
 }
 function cancelEdit(){S.edit=null;S._photo=undefined;window._skipRestore=true;render()}
 function openMemberForm(group){window._skipRestore=true;S.edit=null;S._photo=undefined;S.memberFormOpen=true;S.memberPrefillGroup=(group&&group!=='전체'&&group!=='(반 없음)')?group:(S.className||'');go('members')}
-function editBtn(kind,id){return canWriteKind(kind)&&canEditRecord(kind,id)?`<button class="sub" style="padding:6px 10px;font-size:13px" onclick="startEdit('${kind}','${id}')">수정</button>`:''}
+function editBtn(kind,id){return canWriteKind(kind)&&canEditRecord(kind,id)?`<button class="sub" style="padding:${kind==='visits'?'10px 16px':'6px 10px'};font-size:${kind==='visits'?'15px':'13px'};font-weight:700" onclick="startEdit('${kind}','${id}')">${kind==='visits'?'✏️ 수정':'수정'}</button>`:''}
 function saveForm(kind,obj){
  if(!canWriteKind(kind)){alert('이 영역은 권한이 없습니다. 관리자에게 권한을 요청하세요.');return}
  const ed=editObj(kind);
@@ -2597,7 +2598,7 @@ function renderInner(){const _dOpen={};document.querySelectorAll('#view details[
   const tabs2=`<div class="tabs2">${can('visits')?`<button class="${S.careTab==='visits'?'on':''}" onclick="S.careTab='visits';render()">심방기록</button>`:''}${(can('ministry')||canPrivatePrayer())?`<button class="${S.careTab==='prayers'?'on':''}" onclick="S.careTab='prayers';render()">기도제목</button>`:''}</div>`;
   if(S.careTab==='visits'&&can('visits')){
    const ed=editObj('visits')||{};const curType=ed.visitType||window._vType||'가정';window._vType=curType;
-   v.innerHTML=tabs2+`<div class="card"><h3>${S.edit&&S.edit.kind==='visits'?'심방 수정':'심방 기록'}</h3>
+   v.innerHTML=tabs2+`<div class="card" id="visitFormCard"><h3>${S.edit&&S.edit.kind==='visits'?'심방 기록 수정':'심방 기록'}</h3>
    <label>대상 *<input id="vName" list="memberNames" value="${esc(ed.name||'')}" placeholder="이름 검색 또는 직접 입력"></label>${can('members')?memberDatalist():''}
    <div class="formgrid"><label>날짜<input id="vDate" type="date" value="${esc(ed.date||today())}"></label>
    <label>심방자<input id="vVisitor" value="${esc(ed.visitor||'')}" placeholder="심방한 분"></label></div>
@@ -3152,7 +3153,7 @@ async function installApp(){
  if(/iPhone|iPad|iPod/i.test(ua))alert('아이폰·아이패드에서는 Safari로 이 페이지를 열고, 아래 공유 버튼 → 홈 화면에 추가 → 추가를 누르세요.');
  else alert('크롬 오른쪽 위 점 세 개(⋮) → 앱 설치 또는 홈 화면에 추가를 누르세요. 메뉴 이름은 폰마다 조금 다를 수 있습니다.');
 }
-if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=161').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
+if('serviceWorker' in navigator){let _swReloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(_swReloaded)return;_swReloaded=true;location.reload()});window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js?v=162').then(r=>{r.update();setInterval(()=>r.update(),60000)}).catch(e=>console.error('sw failed',e)))}
 function clearPushBadge(){try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}try{if(window.caches)caches.open('cm-badge-count').then(c=>c.put('count',new Response('0')))}catch(e){}try{if('serviceWorker' in navigator)navigator.serviceWorker.ready.then(r=>r.getNotifications&&r.getNotifications()).then(ns=>(ns||[]).forEach(n=>n.close())).catch(()=>{})}catch(e){}}
 // 알림으로 들어와도 종 숫자 배지는 알림 목록을 열 때까지 남긴다. 앱 아이콘 배지도 그때 지운다.
 (function init(){
